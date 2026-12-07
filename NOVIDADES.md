@@ -1,3 +1,16 @@
+## Novidades da versão 3.3
+
+- **Abertura animada:** ao abrir, um emblema hextech se desenha, os anéis giram e o núcleo acende. Clique para pular.
+- **Fundo vivo:** brasas douradas e faíscas arcanas sobem devagar atrás de todas as telas.
+- **Revelação do campeão:** quando a recomendação muda, a arte entra com um feixe de luz e anéis de energia, as letras do nome caem uma a uma, a nota sobe contando e as barras se enchem com brilho.
+- **Cards em 3D:** os cards de campeões, comps e Arena inclinam seguindo o mouse, com um reflexo de luz.
+- **Menu:** o destaque dourado desliza até a seção escolhida e o ícone dá um pulo.
+- **Entradas animadas:** cards, listas e campeões do seletor aparecem em sequência ao trocar de tela.
+- **Botões:** onda de luz ao clicar, e faíscas nos botões principais.
+- **Tela de espera:** um núcleo hextech pulsando, com anéis girando.
+- **Inimigos:** cada campeão inimigo que aparece entra com um "pop" brilhante.
+- **Efeitos leves:** em Ajustes, escolha entre efeitos completos e leves (para computadores mais fracos). Se o Windows estiver com animações reduzidas, os efeitos ficam desligados.
+
 ## Novidades da versão 3.2.1
 
 - **Loja do TFT:** a faixa lida foi recalibrada com uma captura real da loja (antes cortava o começo do primeiro nome). O programa agora acha a janela do jogo sozinho, então a leitura começa mesmo se o aviso do cliente não chegar, e funciona em janela também. Cada carta é lida separadamente, o que deixa o reconhecimento mais preciso.

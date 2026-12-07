@@ -745,6 +745,12 @@ class Backend:
             webbrowser.open(url)
         return True
 
+    def set_fx(self, level):
+        with self._lock:
+            self._cfg["fx"] = "lite" if level == "lite" else "full"
+            self._save()
+        return True
+
     def set_arena_auto(self, enabled):
         with self._lock:
             self._cfg["arena_auto_build"] = bool(enabled)
@@ -881,6 +887,7 @@ class Backend:
                 "pool": self._cfg["pool"],
                 "matchups": self._cfg["matchups"],
                 "compact": bool(self._cfg.get("compact", False)),
+                "fx": self._cfg.get("fx", "full"),
                 "tftDeck": self._cfg.get("tft_deck"),
                 "tftInGame": self._tft_in_game,
                 "settings": {
