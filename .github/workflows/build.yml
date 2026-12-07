@@ -2,6 +2,7 @@ name: Gerar instalador
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -43,16 +44,18 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           & $iscc "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer.iss
 
-      - name: Publicar a versão
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publicar a versão (se for nova)
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = if (Test-Path NOVIDADES.md) { "NOVIDADES.md" } else { $null }
+          $tag = "v${{ steps.ver.outputs.version }}"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Host "A versão $tag já foi publicada."; exit 0 }
           $exe = Get-ChildItem Output\*.exe | Select-Object -First 1
-          if ($notes) { gh release create "${{ github.ref_name }}" $exe.FullName --title "LoL Pick Helper ${{ steps.ver.outputs.version }}" --notes-file $notes }
-          else { gh release create "${{ github.ref_name }}" $exe.FullName --title "LoL Pick Helper ${{ steps.ver.outputs.version }}" --generate-notes }
+          $notes = if (Test-Path NOVIDADES.md) { "NOVIDADES.md" } else { "" }
+          if ($notes) { gh release create $tag $exe.FullName --target "${{ github.sha }}" --title "LoL Pick Helper ${{ steps.ver.outputs.version }}" --notes-file $notes }
+          else { gh release create $tag $exe.FullName --target "${{ github.sha }}" --title "LoL Pick Helper ${{ steps.ver.outputs.version }}" --generate-notes }
 
       - uses: actions/upload-artifact@v4
         with:
