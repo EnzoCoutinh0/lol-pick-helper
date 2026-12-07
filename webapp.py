@@ -22,6 +22,7 @@ import webview
 
 import core
 import opgg
+import shop
 import stats
 
 
@@ -222,6 +223,11 @@ class Backend:
         self._draft_open = None   # seleção em andamento
         self._last_game = None
         self._update = None
+        self._overlay_win = None
+        self._tft_owned = set()
+        self._tft_in_game = False
+        self._shop = shop.ShopReader(self._shop_targets)
+        self._shop.offset_y = float(self._cfg.get("shop_offset", 0.0))
         self._summary_rev = -1
         self._summary = None
 
@@ -540,12 +546,32 @@ class Backend:
         comfort = self._pool_comfort(cfg)
         taken = {self._id(n) for n in allies + banned}
         duo = ally_ids[:1]
+        try:
+            meta = self._opgg.arena_meta()
+        except Exception:
+            meta = {"rows": [], "url": None, "patch": None}
+        meta_by_id = {}
+        for i, r in enumerate(meta["rows"]):
+            mid = self._id(r["name"])
+            if mid is not None:
+                meta_by_id[mid] = (i, r)
+        # campeões fortes da Arena entram na conta mesmo fora da sua lista
+        cands = dict(comfort)
+        for mid in meta_by_id:
+            cands.setdefault(mid, 0.0)
         results = []
-        for cid, cmf in sorted(comfort.items(), key=lambda kv: -kv[1]):
+        for cid, cmf in sorted(cands.items(), key=lambda kv: -kv[1]):
             if cid in taken:
                 continue
             name = self._champs.get(cid, {}).get("name") or str(cid)
-            parts, reasons = {"comfort": (cmf - 3) * core.COMFORT_POINTS}, [f"{int(cmf)} estrela{'s' if int(cmf) != 1 else ''} na sua lista"]
+            if cmf:
+                parts, reasons = {"comfort": (cmf - 3) * core.COMFORT_POINTS}, [f"{int(cmf)} estrela{'s' if int(cmf) != 1 else ''} na sua lista"]
+            else:
+                parts, reasons = {"comfort": -2.0}, ["fora da sua lista"]
+            if cid in meta_by_id:
+                rank, r = meta_by_id[cid]
+                parts["meta"] = 3.0 - rank * 0.25
+                reasons.insert(0, f"top {rank + 1} da Arena agora" + (f" ({r['win_rate'] * 100:.1f}% de 1º lugar)".replace(".", ",") if r.get("win_rate") else ""))
             if duo:
                 d1, d2 = self._dmg(duo[0]), self._dmg(cid)
                 if d1 and d2 and d1 != d2:
@@ -555,14 +581,18 @@ class Backend:
                     parts["comp"] = parts.get("comp", 0) + 1.0
                     reasons.append("dá linha de frente para a dupla")
             results.append({"champ": name, "alias": self._alias(name), "score": round(sum(parts.values()), 2),
-                            "comfort": cmf, "reasons": reasons, "parts": {k: round(v, 2) for k, v in parts.items()}})
+                            "comfort": cmf, "reasons": reasons, "parts": {k: round(v, 2) for k, v in parts.items()},
+                            "inPool": bool(cmf), "meta": cid in meta_by_id})
         results.sort(key=lambda r: -r["score"])
+        arena_meta = [{**self._champ_obj(r["name"]), "tier": r["tier"], "win_rate": r["win_rate"],
+                       "pick_rate": r["pick_rate"], "url": r["url"]} for r in meta["rows"]]
         return {
             "mode": "arena", "modeLabel": "Arena", "position": "", "posLabel": "Arena", "posHasPool": True,
             "enemies": [], "allies": [self._champ_obj(n) for n in allies], "banned": [self._champ_obj(n) for n in banned],
             "notOwned": [], "lane": None, "hasStats": False, "bans": [], "phase": s.get("phase", ""),
             "myAction": s.get("my_action"), "source": "own", "statsLoading": False, "results": results[:8],
             "duo": self._champ_obj(allies[0]) if allies else None,
+            "arenaMeta": arena_meta, "arenaUrl": meta.get("url"), "arenaPatch": meta.get("patch"),
         }
 
     def _load_ddragon(self):
@@ -636,6 +666,15 @@ class Backend:
                             self._window.show()
                         except Exception:
                             pass
+                elif kind == "game_start":
+                    if data == "tft":
+                        self._tft_in_game = True
+                        self._tft_owned = set()
+                        threading.Thread(target=self._on_tft_start, daemon=True).start()
+                elif kind == "game_stop":
+                    if self._tft_in_game:
+                        self._tft_in_game = False
+                        self._shop.stop()
                 elif kind == "game_end":
                     self._game_ended(data)
                     self._stats_rev += 1
@@ -781,6 +820,8 @@ class Backend:
                 "pool": self._cfg["pool"],
                 "matchups": self._cfg["matchups"],
                 "compact": bool(self._cfg.get("compact", False)),
+                "tftDeck": self._cfg.get("tft_deck"),
+                "tftInGame": self._tft_in_game,
                 "settings": {
                     "weights": self._cfg.get("weights", {}),
                     "install_dir": self._cfg.get("install_dir", ""),
@@ -1127,6 +1168,150 @@ class Backend:
         except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
             return {"ok": False, "msg": f"Não consegui buscar os itens ({e})."}
 
+    # ---- TFT: janela por cima do jogo e leitura da loja -------------------
+    def _tft_deck(self):
+        deck_id = self._cfg.get("tft_deck")
+        hit = self._opgg._compare_cache.get(("tft",))
+        if not deck_id or not hit:
+            return None, hit[1] if hit else None
+        meta = hit[1]
+        return next((d for d in meta["decks"] if d.get("id") == deck_id), None), meta
+
+    def tft_unit_name(self, key):
+        core_ = re.sub(r"^DA_\d+_", "", str(key))
+        core_ = re.sub(r"^DA_|^TFT\d+_", "", core_)
+        core_ = re.sub(r"\d+", "", core_).strip("_")
+        base = core_.split("_")[0]
+        cid = self._id(base)
+        if cid is not None:
+            return self._champs[cid]["name"]
+        for n, i in sorted(self._names_index.items(), key=lambda kv: -len(kv[0])):
+            if len(n) >= 3 and core.norm(base).startswith(n):
+                return self._champs[i]["name"]
+        return re.sub(r"([a-z])([A-Z])", r"\1 \2", core_.replace("_", " "))
+
+    def _shop_targets(self):
+        deck, _ = self._tft_deck()
+        if not deck:
+            return {"units": {}, "wanted": set()}
+        keys = {u["key"] for u in deck.get("units", [])}
+        for phase in ("early", "middle"):
+            for u in (deck.get(phase) or {}).get("units", []):
+                keys.add(u.get("characterId"))
+        units = {k: self.tft_unit_name(k) for k in keys if k}
+        wanted = {u["key"] for u in deck.get("units", [])} - self._tft_owned
+        return {"units": units, "wanted": wanted}
+
+    def _on_tft_start(self):
+        try:
+            self._opgg.tft_meta()
+        except Exception:
+            pass
+        if self._cfg.get("tft_auto_overlay", True):
+            self.open_tft_overlay()
+        if self._cfg.get("tft_shop_reader", True) and self._cfg.get("tft_deck"):
+            self._shop.start()
+
+    def tft_select(self, deck_id):
+        with self._lock:
+            self._cfg["tft_deck"] = str(deck_id)
+            self._save()
+        self._tft_owned = set()
+        if self._tft_in_game and self._cfg.get("tft_shop_reader", True):
+            self._shop.start()
+        return True
+
+    def tft_toggle_owned(self, key):
+        if key in self._tft_owned:
+            self._tft_owned.discard(key)
+        else:
+            self._tft_owned.add(key)
+        return sorted(self._tft_owned)
+
+    def set_tft_options(self, opts):
+        with self._lock:
+            for k in ("tft_auto_overlay", "tft_shop_reader"):
+                if k in opts:
+                    self._cfg[k] = bool(opts[k])
+            if "shop_offset" in opts:
+                self._cfg["shop_offset"] = max(-0.1, min(0.1, float(opts["shop_offset"])))
+                self._shop.offset_y = self._cfg["shop_offset"]
+            self._save()
+        if not self._cfg.get("tft_shop_reader", True):
+            self._shop.stop()
+        elif self._tft_in_game and self._cfg.get("tft_deck"):
+            self._shop.start()
+        return True
+
+    def tft_shop_test(self):
+        """Lê a loja agora (para testar com o jogo aberto) e salva uma imagem da faixa lida."""
+        if not self._shop.available():
+            return {"ok": False, "msg": self._shop.state.get("error") or "Leitura da loja indisponível."}
+        try:
+            path = self._shop.snapshot(os.path.join(core.data_dir(), "loja.png"))
+            slots, _reg = self._shop.read_once()
+        except Exception as e:
+            return {"ok": False, "msg": f"Não consegui ler a loja: {e}"}
+        found = [s["text"] or "(vazio)" for s in slots]
+        return {"ok": True, "msg": "Loja lida: " + " | ".join(found), "image": path}
+
+    def tft_overlay_state(self):
+        deck, meta = self._tft_deck()
+        st = self._shop.state
+        names = {}
+        if deck:
+            for u in deck.get("units", []):
+                names[u["key"]] = self.tft_unit_name(u["key"])
+            for phase in ("early", "middle"):
+                for u in (deck.get(phase) or {}).get("units", []):
+                    names[u["characterId"]] = self.tft_unit_name(u["characterId"])
+        return {
+            "deck": deck, "names": names, "items": (meta or {}).get("items", {}), "set": (meta or {}).get("set"),
+            "decks": [{"id": d.get("id"), "name": (d.get("name") or {}).get("pt_BR") or (d.get("name") or {}).get("en_US"),
+                       "tier": (d.get("stat") or {}).get("opTier")} for d in (meta or {}).get("decks", [])],
+            "owned": sorted(self._tft_owned), "inGame": self._tft_in_game,
+            "shop": {"running": st.get("running"), "error": st.get("error"), "updated": st.get("updated"),
+                     "slots": [{**s, "name": names.get(s["unit"]) if s.get("unit") else None} for s in st.get("slots", [])]},
+            "options": {"auto": bool(self._cfg.get("tft_auto_overlay", True)),
+                        "shop": bool(self._cfg.get("tft_shop_reader", True)),
+                        "offset": float(self._cfg.get("shop_offset", 0.0))},
+        }
+
+    def open_tft_overlay(self):
+        """Abre a janela pequena da comp, sempre por cima do jogo."""
+        try:
+            self._opgg.tft_meta()
+        except Exception:
+            pass
+        if self._overlay_win is not None:
+            try:
+                self._overlay_win.show()
+                self._overlay_win.restore()
+                return True
+            except Exception:
+                self._overlay_win = None
+        try:
+            import ctypes
+            sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
+        except Exception:
+            sw = 1920
+        win = webview.create_window(
+            "LoL Pick Helper - TFT", url=core.resource_path(os.path.join("ui", "overlay.html")), js_api=self,
+            width=360, height=640, x=max(0, sw - 390), y=70, on_top=True, frameless=True, easy_drag=True,
+            min_size=(300, 360), background_color="#050E1A")
+        win.events.closed += lambda: setattr(self, "_overlay_win", None)
+        self._overlay_win = win
+        return True
+
+    def close_tft_overlay(self):
+        if self._overlay_win is not None:
+            try:
+                self._overlay_win.destroy()
+            except Exception:
+                pass
+            self._overlay_win = None
+        return True
+
     def refresh_opgg(self):
         self._opgg.expire()
         self._prefetch()
@@ -1190,6 +1375,8 @@ class Backend:
     def shutdown(self):
         self._stop.set()
         self._stats_stop.set()
+        self._shop.stop()
+        self.close_tft_overlay()
 
 
 def run():

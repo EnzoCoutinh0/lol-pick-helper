@@ -137,6 +137,14 @@ main{position:relative;overflow:hidden}
 .aug b{font:600 15px var(--display)}
 .aug p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
 .aug .perf{float:right;font:600 13px var(--display);color:var(--gold)}
+.arena-top{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;max-width:760px}
+.at{background:var(--deep);border:1px solid var(--line);border-radius:8px;overflow:hidden;text-align:center;padding-bottom:8px}
+.at .pic{height:76px;position:relative}
+.at .pic img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.at .pic .ini{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+.at .tierp{position:absolute;top:6px;left:6px;font:700 12px var(--display);background:var(--gold);color:var(--abyss);border-radius:4px;padding:1px 6px}
+.at b{display:block;font:600 14px var(--display);margin-top:6px}
+.at small{color:var(--muted);font-size:10.5px}
 .note-box{border-left:2px solid var(--gold-dim);padding:6px 12px;color:var(--muted);font-size:13px;max-width:640px;margin:0 0 16px}
 .tft-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 .tft-tools .seg{margin:0}
@@ -476,6 +484,51 @@ body.compact .waiting h2{font-size:26px}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
+
+/* ---------- efeitos ---------- */
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index:0;opacity:.55;
+  background:radial-gradient(40% 35% at 20% 10%,#1A3A66 0%,transparent 70%),radial-gradient(35% 30% at 85% 90%,#3A2A12 0%,transparent 70%),radial-gradient(30% 25% at 70% 20%,#0F3B45 0%,transparent 70%);
+  animation:aurora 26s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate(4%,-3%) rotate(4deg) scale(1.06)}}
+.view{z-index:1}
+.view.on{animation:viewIn .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.art{isolation:isolate}
+.art::before{content:"";position:absolute;inset:-2px;z-index:2;pointer-events:none;border-radius:6px;padding:2px;
+  background:conic-gradient(from var(--ang),transparent 0 60%,#F2D27C 75%,#FFF6DD 80%,#C8AA6E 85%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spinb 4.5s linear infinite}
+@keyframes spinb{to{--ang:360deg}}
+.art.swap img{animation:artIn .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes artIn{from{filter:brightness(2.2) saturate(.3);transform:scale(1.12)}to{filter:none;transform:none}}
+.art.swap .art-tag{animation:viewIn .6s .15s both}
+.card,.cand,.comp,.pick .face,.hex{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s}
+.card:hover{transform:translateY(-4px);border-color:var(--gold-dim);box-shadow:0 14px 34px #0009,0 0 0 1px #C8AA6E33,0 0 26px #C8AA6E22}
+.card .pic img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.card:hover .pic img{transform:scale(1.07)}
+.card::after,.comp::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:linear-gradient(115deg,transparent 35%,#FFF3D622 48%,#FFF3D60a 52%,transparent 62%);background-size:250% 100%;background-position:150% 0}
+.card:hover::after,.comp:hover::after{animation:shine .9s ease}
+@keyframes shine{to{background-position:-60% 0}}
+.comp{position:relative;overflow:hidden}
+.comp:hover{border-color:var(--gold-dim);box-shadow:0 10px 30px #0008,0 0 22px #C8AA6E1c}
+.cand:hover{transform:translateX(3px);border-color:#2E4A70}
+.cand.best{position:relative;background:linear-gradient(90deg,#C8AA6E1f,var(--deep) 55%);box-shadow:0 0 0 1px #C8AA6E44,0 0 24px #C8AA6E22}
+.cand.best::before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:3px;border-radius:2px;background:linear-gradient(var(--gold),#FFF3D6,var(--gold));box-shadow:0 0 10px var(--gold)}
+.pick:hover .face{transform:scale(1.08);box-shadow:0 0 0 2px var(--gold-dim),0 6px 18px #000a}
+.nav{transition:color .15s,background .15s}
+.nav[aria-current="page"] svg{filter:drop-shadow(0 0 6px #C8AA6E88)}
+.btn.primary{position:relative;overflow:hidden}
+.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#FFFFFF55 50%,transparent 70%);background-size:250% 100%;background-position:150% 0;pointer-events:none}
+.btn.primary:hover::after{animation:shine .8s ease}
+.cmp-loading{position:relative;overflow:hidden}
+.cmp-loading::before,.skel{background:linear-gradient(90deg,transparent,#1F335066,transparent);background-size:200% 100%;animation:skel 1.3s linear infinite}
+.cmp-loading::before{content:"";position:absolute;inset:0}
+.skel{border-radius:8px;min-height:64px;margin-bottom:10px;border:1px solid var(--line)}
+@keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
+.logo{animation:logoGlow 5s ease-in-out infinite}
+@keyframes logoGlow{50%{filter:drop-shadow(0 0 8px #C8AA6E99)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -543,7 +596,8 @@ body.compact .waiting h2{font-size:26px}
     <!-- TFT -->
     <section class="view" id="v-tft" aria-label="Comps de TFT">
       <div class="view-head"><div><h1>Comps de TFT</h1><p id="tftSub">As composições mais fortes do meta, pelo OP.GG.</p></div>
-        <button class="btn" id="tftReload">Atualizar</button></div>
+        <div class="btns" style="margin:0"><button class="btn" id="tftOverlay">Abrir janela no jogo</button><button class="btn" id="tftReload">Atualizar</button></div></div>
+      <p class="note-box">Escolha uma comp com <b>Usar no jogo</b>. Durante a partida, uma janela pequena fica por cima do TFT com as unidades por nível, os itens e, em beta, o destaque das unidades da comp que aparecerem na loja. Para a janela aparecer por cima, deixe o TFT em <b>tela cheia sem bordas</b>.</p>
       <div class="tft-tools"><div class="seg" id="tftTier" role="group" aria-label="Tier"></div>
         <select class="inp" id="tftSort" aria-label="Ordenar"><option value="tier">Ordenar por tier</option><option value="place">Melhor colocação média</option><option value="top4">Mais top 4</option><option value="pick">Mais escolhidas</option></select></div>
       <div id="tftOut"></div>
@@ -747,12 +801,29 @@ function renderView(){
   else if(S.view==="stats"){ renderSource(); renderStatsLive(); }
 }
 function show(view){
+  if(view===S.view) return;
   S.view=view;
   setTimeout(renderView,0);
   if(view==="compare"){ if(!S.cmp.a && !S.cmp.b) S.cmp.pos = S.poolPos; renderCompareControls(); if(!$("cmpOut").innerHTML) runCompare(); }
   document.querySelectorAll(".nav").forEach(b => b.dataset.view===view ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id==="v-"+view));
 }
+
+/* contadores animados nos números grandes */
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function countUp(el){
+  if(reduceMotion || el.dataset.counted===el.textContent) return;
+  const m = el.textContent.match(/^(\D*)(\d+(?:[.,]\d+)?)(.*)$/s); if(!m) return;
+  const target = parseFloat(m[2].replace(",", ".")), dec = (m[2].split(/[.,]/)[1]||"").length, sep = m[2].includes(",")?",":".";
+  const final = el.textContent; el.dataset.counted = final; const t0 = performance.now();
+  const step = now => { const k = Math.min(1,(now-t0)/700), e = 1-Math.pow(1-k,3);
+    el.textContent = m[1] + (target*e).toFixed(dec).replace(".", sep) + m[3];
+    if(k<1) requestAnimationFrame(step); else el.textContent = final; };
+  requestAnimationFrame(step);
+}
+new MutationObserver(muts => { for(const mu of muts) for(const n of mu.addedNodes){ if(n.nodeType!==1) continue;
+  (n.matches&&n.matches(".big-nums b, [data-count]") ? [n] : []).concat([...n.querySelectorAll(".big-nums b, [data-count]")]).forEach(countUp); } })
+  .observe(document.querySelector("main"), {childList:true, subtree:true});
 
 /* ---------------- dados ---------------- */
 async function loadChamps(){
@@ -883,7 +954,14 @@ function modeHtml(L){
     <p>${L.mode==="arena"?"Arena: duplas, sem rotas.":L.mode==="mayhem"?"ARAM: Caos, com aprimoramentos.":"ARAM: um campeão aleatório, com troca pelo banco."}</p></div>
     <div class="status-line">${esc(S.state.status.text)}</div></div>`;
   if(L.mode==="arena"){
-    html+=`<p class="note-box">O OP.GG não publica estatísticas de campeão para a Arena. A sugestão abaixo usa o seu domínio de cada campeão${L.duo?` e o equilíbrio com o seu duo, ${esc(L.duo.name)}`:""}.</p>`;
+    const am=L.arenaMeta||[];
+    if(am.length){
+      html+=`<div class="alts-head">Mais fortes na Arena agora${L.arenaPatch?` (patch ${esc(L.arenaPatch)})`:""}</div>
+        <div class="arena-top">${am.map(c=>`<div class="at"><div class="pic">${pic(c.name,"tiles",c.alias)}<span class="tierp">${esc(c.tier||"")}</span></div>
+          <b>${esc(c.name)}</b><small>${c.win_rate!=null?(c.win_rate*100).toFixed(1).replace(".",",")+"% de 1º":""}${c.pick_rate!=null?`, ${(c.pick_rate*100).toFixed(1).replace(".",",")}% escolha`:""}</small></div>`).join("")}</div>
+        <p class="credit">Dados da Arena: <button class="link" style="color:var(--gold)" onclick="api('open_url','${esc(L.arenaUrl||"https://metabot.gg")}')">MetaBot.GG</button></p>`;
+    }
+    html+=`<div class="alts-head">Sugestão para você${L.duo?`, jogando com ${esc(L.duo.name)}`:""}</div>`;
     html+= res.length?`<div class="cands">${res.map((r,i)=>candRow(r,i,false)).join("")}</div>`:`<p class="cmp-empty">Adicione campeões em Seus campeões para receber sugestões na Arena.</p>`;
     return html;
   }
@@ -1197,7 +1275,7 @@ function traitChip(t){
 const pctT = v => v==null?"–":`${(v*100).toFixed(1).replace(".",",")}%`;
 async function loadTft(force){
   if(S.tft && !force){ renderTft(); return; }
-  $("tftOut").innerHTML=`<p class="cmp-empty"><span class="spin"></span>Buscando as comps no OP.GG…</p>`;
+  $("tftOut").innerHTML=`<p class="note"><span class="spin"></span>Buscando as comps no OP.GG…</p>`+'<div class="skel" style="min-height:120px"></div>'.repeat(4);
   let r; try{ r=await api("tft_meta"); }catch(e){ r={ok:false,msg:String(e)}; }
   if(!r.ok){ $("tftOut").innerHTML=`<p class="cmp-empty">${esc(r.msg)}</p>`; return; }
   if(!r.set){ const m=/TFTSet(\d+)/.exec((r.decks[0]||{}).teamCode||""); r.set=m?+m[1]:19; }
@@ -1229,7 +1307,8 @@ function compHtml(d){
       <div class="pt">${unitImg(u.key)}${u.tier>1?`<span class="stars">${"★".repeat(u.tier)}</span>`:""}</div>
       <div class="nm">${esc(unitName(u.key))}</div><div class="its">${(u.items||[]).filter(Boolean).map(tftItem).join("")}</div></button>`).join("")}</div>
     <div class="traits">${(d.traits||[]).filter(t=>t.style>0).sort((a,b)=>b.style-a.style||b.numUnits-a.numUnits).map(traitChip).join("")}</div>
-    <div class="comp-more"><button class="link" style="color:var(--gold)" onclick="toggleComp('${esc(d.id)}')">${open?"Esconder posicionamento":"Ver posicionamento e itens"}</button></div>
+    <div class="comp-more"><button class="btn ${S.state&&S.state.tftDeck===d.id?"":"primary"}" onclick="useComp('${esc(d.id)}')">${S.state&&S.state.tftDeck===d.id?"Em uso: abrir janela":"Usar no jogo"}</button>
+      <button class="link" style="color:var(--gold);margin-left:12px" onclick="toggleComp('${esc(d.id)}')">${open?"Esconder posicionamento":"Ver posicionamento e itens"}</button></div>
     ${open?boardHtml(d):""}</div>`;
 }
 function boardHtml(d){
@@ -1241,6 +1320,7 @@ function boardHtml(d){
   return `<div class="seg" style="margin-top:12px">${phases.map(([k,l])=>`<button aria-pressed="${k===ph}" onclick="S.tftPhase['${esc(d.id)}']='${k}';renderTft()">${l}${k!=="final"&&d[k]&&d[k].level?` (nível ${esc(d[k].level)})`:""}</button>`).join("")}</div>
     <div class="board-wrap"><div class="board">${rows}</div><div class="ubuilds" id="ub-${esc(d.id)}"><p class="rp-sub">Clique numa unidade para ver os melhores itens dela.</p></div></div>`;
 }
+async function useComp(id){ await api("tft_select", id); await api("open_tft_overlay"); if(S.state) S.state.tftDeck=id; renderTft(); toast("Comp escolhida. A janela de TFT fica por cima do jogo."); }
 function toggleComp(id){ S.tftOpen[id]=!S.tftOpen[id]; renderTft(); }
 async function tftUnit(deckId, key){
   if(!S.tftOpen[deckId]){ S.tftOpen[deckId]=true; renderTft(); }
@@ -1255,6 +1335,7 @@ async function tftUnit(deckId, key){
 $("tftTier").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return; S.tftTier=b.dataset.t; renderTft(); });
 $("tftSort").addEventListener("change", renderTft);
 $("tftReload").addEventListener("click", ()=>loadTft(true));
+$("tftOverlay").addEventListener("click", ()=>api("open_tft_overlay"));
 
 /* ---------------- comparar ---------------- */
 S.cmp = {a:null, b:null, pos:"middle", data:null, loading:false, err:null, seq:0};

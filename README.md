@@ -16,8 +16,8 @@ O programa **só sugere**: não clica, não escolhe e não trava campeões por v
 
 **Outros modos**
 - **ARAM e ARAM: Caos:** compara o seu campeão com os do banco e diz se vale trocar; no Caos, mostra os melhores aprimoramentos.
-- **Arena:** sugestão pela sua lista e pelo equilíbrio com o seu duo.
-- **TFT:** comps do meta com tier, estatísticas, itens, traços e posicionamento no tabuleiro.
+- **Arena:** os campeões mais fortes agora (MetaBot.GG) combinados com a sua lista e o seu duo.
+- **TFT:** comps do meta com tier, estatísticas, itens, traços e posicionamento no tabuleiro, mais uma janela por cima do jogo com a comp escolhida e o destaque (beta) das unidades que aparecem na loja.
 
 **Seu jogo**
 - Monta a lista dos seus campeões sozinho a partir do seu Riot ID, com estrelas calculadas pelo seu desempenho.
@@ -60,8 +60,10 @@ Com Python 3 e Inno Setup 6 instalados, rode `build.bat`. O instalador fica na p
 - **Formas de jogar:** em cada campeão (em Seus campeões, na Seleção ou na tela Comparar), mostra os estilos de jogo que aparecem nos confrontos mais comuns dele na rota, agrupados por runa principal e árvore secundária (ex.: *Conquistador com Determinação*, com Demolir e Osso Revestido), cada um com taxa de vitória, % dos jogos e a página completa; mais as combinações de feitiços e de itens principais.
 - **Comparar matchup:** escolha dois campeões e a rota (ex.: Hwei x Akali no Mid ou no Top) e veja, com dados globais do OP.GG: a taxa de vitória de cada um nesse confronto e em quantas partidas, quem tem vantagem na rota e mais abates solo, o estilo recomendado, a força de cada um na rota (vitória, escolha, banimento, KDA, tier), a vitória por duração da partida e a build, runas, feitiços e ordem de habilidades mais usadas contra o outro. Na Seleção, clique num inimigo (ou em “Ver o confronto em detalhe”) para abrir direto essa comparação.
 - **ARAM e ARAM: Caos:** o programa reconhece o modo sozinho. Compara o seu campeão com os do banco usando as estatísticas de ARAM do OP.GG (taxa de vitória e tier), a composição do seu time e o seu domínio, e diz se vale ficar ou trocar. Mostra runas, feitiços e itens de ARAM, com os botões de aplicar. No ARAM: Caos, mostra também os melhores aprimoramentos para o campeão.
-- **Arena:** o OP.GG não publica estatísticas de campeão para a Arena, então a sugestão usa o seu domínio de cada campeão e o equilíbrio (dano físico/mágico e linha de frente) com o seu duo, e o programa avisa isso na tela.
+- **Arena:** mostra os campeões mais fortes da Arena agora, com tier, taxa de 1º lugar e de escolha, pelos dados públicos do [MetaBot.GG](https://metabot.gg/pt_BR/league/arena/tier-list). A sugestão junta isso com o seu domínio de cada campeão e o equilíbrio (dano físico/mágico e linha de frente) com o seu duo.
 - **Comps de TFT:** as composições do meta, com tier, colocação média, top 4, vitória e escolha; unidades com estrelas e itens, traços ativos, dificuldade e nível de reroll. Abra uma comp para ver o posicionamento no tabuleiro no início, no meio e no final, e clique numa unidade para ver os melhores itens dela.
+- **Janela de TFT no jogo:** clique em **Usar no jogo** numa comp. Quando a partida de TFT começar, uma janela pequena abre por cima do jogo com as unidades por nível (5, 7 e final), itens e traços. Toque numa unidade quando já tiver; troque de comp pela lista no topo.
+- **Destaque na loja (beta):** o programa tira uma imagem só da faixa da loja e lê os nomes das cartas com o reconhecimento de texto do Windows. As unidades da sua comp que faltam ganham uma moldura dourada com "COMPRAR". Ele não lê a memória do jogo, não clica e não compra nada por você. Deixe o TFT em tela cheia sem bordas ou em janela; se a moldura ficar fora do lugar, use **Testar leitura** na janela e ajuste a altura da loja.
 - **Sugestões de ban:** na sua vez de banir (ou antes de o time inimigo escolher), mostra os 3 campeões que mais atrapalham a sua lista na sua rota.
 - **Pick às cegas, composição e sinergia:** sem adversário de rota conhecido, a nota pesa o pior matchup comum; também considera o equilíbrio de dano físico/mágico do seu time, a falta de linha de frente e a sinergia com os aliados já escolhidos.
 - **Aplicar no cliente:** os botões *Aplicar runas no cliente* e *Aplicar feitiços* criam a página de runas "LoL Pick Helper" e trocam os feitiços (mantendo o Flash na tecla que você já usa). Só acontece quando você clica.

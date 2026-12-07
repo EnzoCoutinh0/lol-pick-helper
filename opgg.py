@@ -174,8 +174,9 @@ def opgg_name(english_name):
 # Cliente do protocolo (JSON-RPC por HTTP)
 # --------------------------------------------------------------------------
 class Client:
-    def __init__(self, endpoint=ENDPOINT, timeout=25):
+    def __init__(self, endpoint=ENDPOINT, timeout=25, send_client_app=True):
         self.endpoint = endpoint
+        self.send_client_app = send_client_app
         self.timeout = timeout
         self.session_id = None
         self._next_id = 0
@@ -223,7 +224,7 @@ class Client:
 
     def call(self, tool, arguments):
         """Chama uma ferramenta e devolve os dados já convertidos."""
-        args = dict(arguments, client_app=CLIENT_APP)
+        args = dict(arguments, client_app=CLIENT_APP) if self.send_client_app else dict(arguments)
         with self._lock:
             for attempt in range(2):
                 try:
@@ -246,6 +247,8 @@ class Client:
                         continue
                     raise OPGGError(_friendly(msg))
                 result = resp.get("result") or {}
+                if result.get("structuredContent") and not result.get("isError"):
+                    return result["structuredContent"]
                 texts = [c.get("text", "") for c in result.get("content", []) if c.get("type") == "text"]
                 if result.get("isError"):
                     raise OPGGError(_friendly(texts[0] if texts else "erro"))
@@ -1004,6 +1007,33 @@ class Provider:
         result = [{"id": a.get("id"), "name": a.get("name"), "desc": re.sub(r"<[^>]+>", "", str(a.get("desc") or "")),
                    "tier": a.get("tier"), "performance": a.get("performance"), "popular": a.get("popular")} for a in rows[:8]]
         self._compare_cache[key] = (time.time(), result)
+        return result
+
+    # ---- Arena (MetaBot.GG) ---------------------------------------------------
+    METABOT = "https://metabot.gg/api/mcp"
+
+    def arena_meta(self):
+        """Campeões mais fortes da Arena agora (MetaBot.GG, que pede crédito com link)."""
+        hit = self._compare_cache.get(("arena",))
+        if hit and time.time() - hit[0] < 6 * 3600:
+            return hit[1]
+        if getattr(self, "_metabot", None) is None:
+            self._metabot = Client(endpoint=self.METABOT, send_client_app=False)
+        sc = self._metabot.call("get_game_meta", {"game": "league", "mode": "arena", "lang": "pt_BR"})
+        def num(v):
+            try:
+                return float(str(v).replace("%", "").replace(",", ".")) / 100
+            except ValueError:
+                return None
+        rows = []
+        for e in sc.get("entries") or []:
+            st = {x.get("label", "").lower(): x.get("value") for x in e.get("stats") or []}
+            rows.append({"name": e.get("name"), "tier": e.get("tier"), "url": e.get("url"),
+                         "win_rate": num(st.get("win rate") or st.get("taxa de vitória")),
+                         "pick_rate": num(st.get("pick rate") or st.get("taxa de escolha"))})
+        result = {"rows": rows, "patch": sc.get("patch"), "url": (sc.get("cta") or {}).get("url")
+                  or "https://metabot.gg/pt_BR/league/arena/tier-list"}
+        self._compare_cache[("arena",)] = (time.time(), result)
         return result
 
     # ---- TFT ------------------------------------------------------------------

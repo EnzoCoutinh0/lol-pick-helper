@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "3.1.0"
+APP_VERSION = "3.2.0"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -412,6 +412,8 @@ def detect_mode(gameflow):
     mode = str(q.get("gameMode") or ((gameflow or {}).get("map") or {}).get("gameMode") or "").upper()
     desc = f"{q.get('description', '')} {q.get('detailedDescription', '')} {q.get('type', '')}".lower()
     qid = q.get("id")
+    if mode == "TFT" or "tft" in desc or "teamfight" in desc:
+        return "tft"
     if mode == "CHERRY" or qid in (1700, 1710) or "arena" in desc:
         return "arena"
     if mode == "KIWI" or qid == 2400 or "mayhem" in desc or "caos" in desc:
@@ -510,6 +512,10 @@ def watch_client(q, get_install_dir, stop):
                 result = _end_of_game(eog, id2name)
                 if result:
                     q.put(("game_end", result))
+            if phase == "InProgress" and last_phase != "InProgress":
+                q.put(("game_start", detect_mode(lcu.get("/lol-gameflow/v1/session"))))
+            elif last_phase == "InProgress" and phase != "InProgress":
+                q.put(("game_stop", phase))
             last_phase = phase
 
             session = lcu.get("/lol-champ-select/v1/session")

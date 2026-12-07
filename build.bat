@@ -9,12 +9,12 @@ where py >nul 2>nul
 if errorlevel 1 goto nopython
 
 echo [1/3] Instalando o PyInstaller e o pywebview...
-py -m pip install --upgrade pyinstaller pywebview
+py -m pip install --upgrade pyinstaller pywebview pillow winrt-runtime winrt-Windows.Media.Ocr winrt-Windows.Globalization winrt-Windows.Graphics.Imaging winrt-Windows.Storage.Streams winrt-Windows.Foundation winrt-Windows.Foundation.Collections
 if errorlevel 1 goto fail
 
 echo.
 echo [2/3] Criando o programa (.exe)...
-py -m PyInstaller --noconfirm --clean --onedir --windowed --name LoLPickHelper --icon app.ico --add-data "default_config.json;." --add-data "ui;ui" --collect-all webview --hidden-import app main.py
+py -m PyInstaller --noconfirm --clean --onedir --windowed --name LoLPickHelper --icon app.ico --add-data "default_config.json;." --add-data "ui;ui" --collect-all webview --collect-submodules winrt --hidden-import shop --hidden-import PIL.ImageGrab --hidden-import app main.py
 if errorlevel 1 goto fail
 
 echo.
