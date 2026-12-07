@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoL Pick Helper</title>
+<style>
+:root{
+  --abyss:#050E1A; --deep:#0B1B2E; --deep2:#10243B; --line:#1F3350;
+  --gold:#C8AA6E; --gold-dim:#785A28; --parch:#F0E6D2; --muted:#8D9AAF;
+  --good:#2FD4C0; --bad:#E84057; --warn:#E8C25A;
+  --display:"Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow","Segoe UI",sans-serif;
+  --body:"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--abyss);color:var(--parch);font:14px/1.45 var(--body);overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+img{display:block}
+
+.app{display:grid;grid-template-columns:64px 1fr;height:100vh}
+
+/* barra lateral */
+.rail{background:linear-gradient(180deg,#081526,#050E1A);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px}
+.logo{width:36px;height:40px;margin-bottom:14px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,var(--gold),var(--gold-dim));display:grid;place-items:center;color:var(--abyss);font:700 15px var(--display)}
+.nav{width:44px;height:44px;border:0;background:none;border-radius:10px;display:grid;place-items:center;color:var(--muted);cursor:pointer;position:relative}
+.nav svg{width:22px;height:22px}
+.nav:hover{color:var(--parch);background:#0F2136}
+.nav[aria-current="page"]{color:var(--gold);background:#11253C}
+.nav[aria-current="page"]::before{content:"";position:absolute;left:-10px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--gold)}
+.nav .tip{position:absolute;left:54px;white-space:nowrap;background:var(--deep2);border:1px solid var(--line);padding:4px 8px;border-radius:6px;font-size:12px;color:var(--parch);opacity:0;pointer-events:none;transition:opacity .12s}
+.nav:hover .tip,.nav:focus-visible .tip{opacity:1}
+.rail .spacer{flex:1}
+.conn{width:12px;height:12px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 4px #E8C25A22;cursor:help}
+.conn.good{background:var(--good);box-shadow:0 0 0 4px #2FD4C022}
+.conn.bad{background:var(--bad);box-shadow:0 0 0 4px #E8405722}
+
+main{position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;padding:22px 28px 28px;display:none}
+.view.on{display:block}
+.view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;position:relative;z-index:1}
+.view-head h1{font:600 30px/1 var(--display);margin:0;letter-spacing:.01em}
+.view-head p{margin:6px 0 0;color:var(--muted)}
+.status-line{color:var(--muted);font-size:12px;text-align:right}
+
+/* ---------- seleção ---------- */
+.backdrop{position:absolute;inset:0;background-size:cover;background-position:center 20%;opacity:.22;pointer-events:none}
+.backdrop-shade{position:absolute;inset:0;background:radial-gradient(120% 90% at 70% 0%,transparent 0,#050E1Acc 55%,var(--abyss) 85%);pointer-events:none}
+#v-live .inner{position:relative;z-index:1}
+
+.enemy-row{display:flex;align-items:center;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+.enemy-row .lbl{color:var(--muted);font-size:12px;width:86px}
+.hexes{display:flex;gap:10px}
+.hex{width:58px;text-align:center}
+.hex .shape{width:58px;height:64px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);position:relative}
+.hex .shape img,.hex .shape .ini{position:absolute;inset:2px;clip-path:inherit;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover}
+.hex .shape .ini{background:var(--deep2);display:grid;place-items:center;font:600 16px var(--display);color:var(--muted)}
+.hex.empty .shape{background:repeating-linear-gradient(135deg,#132840 0 6px,#0D1E33 6px 12px)}
+.hex.lane .shape{background:var(--gold)}
+.hex .nm{font-size:11px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hex.lane .nm{color:var(--gold)}
+
+.hero{display:grid;grid-template-columns:auto 1fr;gap:30px;align-items:start}
+.art{width:184px;aspect-ratio:308/560;position:relative;border-radius:4px;overflow:hidden;background:var(--deep);box-shadow:0 0 0 1px var(--gold-dim),0 0 0 4px #050E1A,0 0 0 5px #C8AA6E55,0 24px 60px #000a}
+.art img{width:100%;height:100%;object-fit:cover}
+.art .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 64px var(--display);color:var(--line)}
+.art::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,#050E1AEE)}
+.art .art-tag{position:absolute;left:12px;right:12px;bottom:12px;z-index:1;font-size:12px;color:var(--gold)}
+.art.swap{animation:swap .5s ease}
+@keyframes swap{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+
+.kicker{color:var(--gold);font-size:13px;display:flex;gap:10px;align-items:center}
+.kicker button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:0;font-size:12px}
+.champ-name{font:600 56px/0.95 var(--display);margin:4px 0 8px;letter-spacing:-.01em;color:var(--parch)}
+.verdict{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+.adv{font:600 40px/1 var(--display)}
+.adv.good{color:var(--good)} .adv.bad{color:var(--bad)} .adv.even{color:var(--parch)}
+.adv-label{color:var(--muted);font-size:13px;max-width:200px}
+.stars{color:var(--gold);letter-spacing:2px;font-size:16px}
+.stars .off{color:var(--line)}
+
+.breakdown{display:grid;grid-template-columns:160px 1fr 52px;gap:6px 12px;align-items:center;max-width:520px;margin-bottom:16px}
+.breakdown .k{color:var(--muted);font-size:12.5px}
+.bar{height:8px;background:#0E2035;border-radius:4px;position:relative}
+.bar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.bar i.pos{left:50%;background:var(--good)} .bar i.neg{right:50%;background:var(--bad)}
+.breakdown .v{font:600 14px var(--display);text-align:right}
+.reasons{margin:0;padding:0;list-style:none;color:var(--muted);font-size:12.5px;max-width:520px;columns:2;column-gap:24px}
+.reasons li{break-inside:avoid;padding:2px 0}
+.credit{color:var(--muted);font-size:11.5px;margin:10px 0 0;opacity:.8}
+.bans{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#0B1B2Ecc}
+.bans.turn{border-color:var(--bad);background:linear-gradient(90deg,#E8405718,#0B1B2Ecc 60%)}
+.bans .bl{width:100%;display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px}
+.bans .bl b{color:var(--parch);font-weight:600}
+.ban{display:flex;align-items:center;gap:10px;background:var(--abyss);border:1px solid var(--line);border-radius:8px;padding:6px 12px 6px 6px;min-width:200px;flex:1;cursor:pointer}
+.ban:hover{border-color:var(--bad)}
+.ban .face{width:40px;height:40px;border-radius:6px;overflow:hidden;position:relative;background:var(--deep2);flex:none;filter:saturate(.8)}
+.ban .face img{width:100%;height:100%;object-fit:cover}
+.ban .face::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 46%,#E84057cc 47%,#E84057cc 53%,transparent 54%)}
+.ban b{font:600 16px var(--display);display:block}
+.ban small{color:var(--muted);font-size:11.5px}
+.hsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:18px}
+.hsum div{background:#0B1B2Ecc;border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.hsum b{display:block;font:600 34px/1 var(--display)}
+.hsum span{color:var(--muted);font-size:12.5px}
+.hrow{display:grid;grid-template-columns:92px 70px 1fr 1fr 1fr 90px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #1F335066;font-size:13px}
+.hrow.head{color:var(--muted);font-size:11.5px;border-bottom:1px solid var(--line)}
+.hrow .who{display:flex;align-items:center;gap:8px;min-width:0}
+.hrow .who .face{width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--deep2);position:relative;flex:none}
+.hrow .who .face img{width:100%;height:100%;object-fit:cover}
+.hrow .who .ini{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:var(--muted)}
+.hrow .who span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res{font:600 13px var(--display);padding:2px 10px;border-radius:10px;text-align:center}
+.res.win{color:var(--good);border:1px solid #2FD4C055}
+.res.loss{color:var(--bad);border:1px solid #E8405755}
+.res.none{color:var(--muted);border:1px solid var(--line)}
+.lastgame{display:flex;align-items:center;gap:14px;background:#0B1B2Ecc;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:0 0 20px;max-width:560px}
+.lastgame .face{width:48px;height:48px;border-radius:8px;overflow:hidden;background:var(--deep2);position:relative;flex:none}
+.lastgame .face img{width:100%;height:100%;object-fit:cover}
+.lastgame b{font:600 18px var(--display)}
+.lastgame p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.no-stats{color:var(--muted);font-size:13px;max-width:460px;border-left:2px solid var(--gold-dim);padding-left:12px}
+.no-stats button{background:none;border:0;color:var(--gold);padding:0;cursor:pointer;text-decoration:underline}
+
+.alts-head{margin:20px 0 10px;color:var(--muted);font-size:13px}
+.alts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.alt{border:1px solid var(--line);background:var(--deep);border-radius:6px;overflow:hidden;cursor:pointer;padding:0;text-align:left;position:relative}
+.alt:hover{border-color:var(--gold-dim)}
+.alt[aria-pressed="true"]{border-color:var(--gold)}
+.alt .pic{height:72px;position:relative;overflow:hidden}
+.alt .pic img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.alt .pic .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 30px var(--display);color:var(--line);background:var(--deep2)}
+.alt .meta{padding:8px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.alt .meta b{font:600 16px var(--display);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt .meta span{font:600 16px var(--display)}
+.good-t{color:var(--good)} .bad-t{color:var(--bad)}
+
+.out{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#0D1E33;border:1px solid var(--line);border-radius:20px;padding:2px 10px 2px 2px;font-size:12px;color:var(--muted)}
+.chip img,.chip .ini{width:20px;height:20px;border-radius:50%;object-fit:cover;filter:grayscale(1);opacity:.75}
+.chip .ini{display:grid;place-items:center;background:var(--deep2);font-size:9px}
+
+.waiting{display:grid;grid-template-columns:1fr;justify-items:start;gap:8px;padding-top:4vh;max-width:640px}
+.waiting h2{font:600 40px/1.05 var(--display);margin:0}
+.waiting p{color:var(--muted);margin:0 0 18px;max-width:460px}
+.pulse{width:14px;height:14px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 #C8AA6E88;animation:pulse 2.2s infinite;margin-bottom:12px}
+@keyframes pulse{70%{box-shadow:0 0 0 16px #C8AA6E00}100%{box-shadow:0 0 0 0 #C8AA6E00}}
+.ready{display:flex;flex-wrap:wrap;gap:8px}
+.ready .who{width:52px;height:52px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--deep2);position:relative}
+.ready .who img{width:100%;height:100%;object-fit:cover}
+.ready .who .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 16px var(--display);color:var(--muted)}
+.ready-lbl{color:var(--muted);font-size:12px;margin:10px 0 6px}
+
+/* ---------- campeões ---------- */
+.acct{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;background:#0B1B2Ecc;border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+.acct.empty{border-color:var(--gold-dim);background:linear-gradient(90deg,#C8AA6E14,#0B1B2Ecc 60%)}
+.acct .who{flex:1;min-width:260px}
+.acct .who b{font:600 18px var(--display)}
+.acct .who p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.acct .who p.err{color:var(--bad)}
+.acct .inline{flex:1;min-width:320px}
+.acct .inline .inp:first-child{flex:2}
+.acct .toggle{margin:0}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--gold-dim);border-top-color:var(--gold);border-radius:50%;animation:rot 1s linear infinite;margin-right:6px;vertical-align:-1px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.metric{color:var(--muted);font-size:12px;margin-top:4px;min-height:17px}
+.metric b{color:var(--parch);font-weight:600}
+.tag{display:inline-block;white-space:nowrap;font-size:10.5px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
+.tag.auto{border-color:#2FD4C055;color:var(--good)}
+.tag.manual{border-color:var(--gold-dim);color:var(--gold)}
+.ins h3{font:600 15px var(--display);margin:16px 0 6px;color:var(--gold)}
+.ins h3:first-child{margin-top:4px}
+.ins .note{color:var(--muted);font-size:12px;margin:0 0 4px}
+.irow{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:5px 0}
+.irow .face{width:30px;height:30px;border-radius:50%;overflow:hidden;background:var(--deep2);position:relative}
+.irow .face img{width:100%;height:100%;object-fit:cover}
+.irow .ini{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:var(--muted)}
+.irow .val{font:600 15px var(--display)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.seg{display:inline-flex;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px;margin-bottom:18px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:6px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:#16304D;color:var(--parch)}
+.seg button small{color:var(--muted);margin-left:4px}
+.pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.card{background:var(--deep);border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative}
+.card .pic{height:150px;position:relative}
+.card .pic img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.card .pic .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 44px var(--display);color:var(--line);background:var(--deep2)}
+.card .pic::after{content:"";position:absolute;inset:auto 0 0;height:55%;background:linear-gradient(transparent,var(--deep))}
+.card .body{padding:0 12px 12px;margin-top:-26px;position:relative;z-index:1}
+.card h3{margin:0 0 4px;font:600 20px var(--display)}
+.rate{display:flex;gap:1px}
+.rate button{border:0;background:none;padding:0 1px;font-size:18px;line-height:1;cursor:pointer;color:var(--line)}
+.rate button.on{color:var(--gold)}
+.rate button:hover{transform:scale(1.15)}
+.card .row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.link{background:none;border:0;padding:0;color:var(--muted);font-size:12px;cursor:pointer}
+.link:hover{color:var(--parch)}
+.card-links{justify-content:flex-start!important;gap:14px;white-space:nowrap}
+.card-links .link{color:var(--gold)}
+.x{position:absolute;top:8px;right:8px;z-index:2;width:28px;height:28px;border-radius:50%;border:1px solid #ffffff22;background:#050E1Acc;color:var(--parch);cursor:pointer;opacity:0;transition:opacity .15s}
+.card:hover .x,.x:focus-visible{opacity:1}
+.add{border:1px dashed var(--gold-dim);background:transparent;border-radius:6px;color:var(--gold);cursor:pointer;min-height:220px;display:grid;place-items:center;font-size:14px}
+.add:hover{background:#C8AA6E0D}
+.add b{display:block;font:300 44px/1 var(--display)}
+.hint{color:var(--muted);font-size:12px;margin-top:16px}
+
+/* ---------- formulários ---------- */
+.cmp-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:18px}
+.cmp-controls .seg{margin:0 0 0 auto}
+.slot{display:flex;align-items:center;gap:10px;min-width:210px;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:6px 14px 6px 6px;cursor:pointer;text-align:left}
+.slot:hover{border-color:var(--gold-dim)}
+.slot .face{width:40px;height:40px;border-radius:6px;overflow:hidden;background:var(--deep2);position:relative;flex:none}
+.slot .face img{width:100%;height:100%;object-fit:cover}
+.slot .face .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 14px var(--display);color:var(--muted)}
+.slot b{font:600 18px var(--display)}
+.slot small{display:block;color:var(--muted);font-size:11.5px}
+.slot.empty b{color:var(--gold);font-weight:400;font-size:15px}
+.swap{padding:8px 12px;font-size:16px}
+.duel{position:relative;display:grid;grid-template-columns:1fr 1fr;height:220px;border-radius:8px 8px 0 0;overflow:hidden;border:1px solid var(--line);border-bottom:0;background:var(--deep)}
+.duel .side{position:relative;background-size:cover;background-position:center 18%;display:flex;flex-direction:column;justify-content:flex-end;padding:18px 26px}
+.duel .side::before{content:"";position:absolute;inset:0}
+.duel .side.l::before{background:linear-gradient(90deg,#050E1AF2 0%,#050E1Aa6 45%,#050E1A33 100%),linear-gradient(0deg,#050E1A 0%,transparent 60%)}
+.duel .side.r::before{background:linear-gradient(270deg,#050E1AF2 0%,#050E1Aa6 45%,#050E1A33 100%),linear-gradient(0deg,#050E1A 0%,transparent 60%)}
+.duel .side > *{position:relative}
+.duel .side.r{text-align:right;align-items:flex-end}
+.duel .nm{font:600 30px/1 var(--display)}
+.duel .wr{font:600 60px/1 var(--display);margin-top:6px}
+.duel .wr.lead{color:var(--gold)}
+.duel .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.duel .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:52px;height:58px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--gold);display:grid;place-items:center;font:700 16px var(--display);color:var(--abyss);z-index:2}
+.split{display:flex;height:8px;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;overflow:hidden}
+.split i{display:block;height:100%}
+.split .a{background:linear-gradient(90deg,var(--gold-dim),var(--gold))}
+.split .b{background:#3A5578}
+.games{color:var(--muted);font-size:12.5px;margin:8px 0 16px}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.fact{background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:170px}
+.fact span{display:block;color:var(--muted);font-size:12px}
+.fact b{font:600 18px var(--display)}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.sidecol{background:#0B1B2Ecc;border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.sidecol h3{margin:0 0 10px;font:600 18px var(--display)}
+.sidecol h4{margin:16px 0 8px;font:600 13px var(--body);color:var(--gold)}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.statgrid div{background:var(--abyss);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.statgrid b{display:block;font:600 19px var(--display)}
+.statgrid span{color:var(--muted);font-size:11.5px}
+.lengths{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;align-items:end;height:92px}
+.lengths div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
+.lengths i{display:block;width:100%;border-radius:3px 3px 0 0;background:#2A4466}
+.lengths i.hi{background:var(--gold)}
+.lengths b{font:600 13px var(--display);color:var(--parch)}
+.items{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.items .it{width:36px;height:36px;border-radius:4px;overflow:hidden;border:1px solid var(--line);background:var(--deep2);position:relative}
+.items .it img{width:100%;height:100%;object-fit:cover}
+.items .it .ini{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;color:var(--muted);text-align:center;line-height:1}
+.items small{color:var(--muted);font-size:12px;margin-left:6px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:13px}
+.kv span{color:var(--muted)}
+.tipbox{margin-top:14px;border-left:2px solid var(--gold-dim);padding-left:12px;color:var(--parch);font-size:13px}
+.cmp-empty{color:var(--muted);padding:30px 0}
+.cmp-loading{display:grid;place-items:center;height:220px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}
+.hex{cursor:pointer}
+.hex:hover .shape{filter:brightness(1.15)}
+.duel-link{background:none;border:0;color:var(--gold);padding:0;margin-top:10px;cursor:pointer;text-decoration:underline;font-size:12.5px}
+@media (max-width:960px){ .sides{grid-template-columns:1fr} .duel .wr{font-size:44px} }
+.rp{display:flex;gap:12px;align-items:center}
+.rp .ks{width:44px;height:44px;border-radius:50%;background:#050E1A;border:1px solid var(--gold-dim);display:grid;place-items:center;flex:none;position:relative;overflow:hidden}
+.rp .ks img{width:40px;height:40px}
+.rp .mins{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.rp .ri{width:26px;height:26px;border-radius:50%;background:#050E1A;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;position:relative}
+.rp .ri img{width:22px;height:22px}
+.rp .ri.sh{width:20px;height:20px}
+.rp .ri.sh img{width:16px;height:16px}
+.rp .ri .ini,.rp .ks .ini{position:absolute;inset:0;display:grid;place-items:center;font-size:8px;color:var(--muted)}
+.rp .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.rp-title{font:600 15px var(--display);margin:0 0 2px}
+.rp-sub{color:var(--muted);font-size:12px}
+.spl{display:flex;align-items:center;gap:6px}
+.spl .si{width:28px;height:28px;border-radius:4px;overflow:hidden;border:1px solid var(--line);background:var(--deep2);position:relative}
+.spl .si img{width:100%;height:100%}
+.spl .si .ini{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;color:var(--muted)}
+.hero-build{margin-top:16px;background:#0B1B2Ecc;border:1px solid var(--line);border-radius:8px;padding:14px 16px;max-width:620px}
+.hero-build h4{margin:0 0 10px;font:600 13px var(--body);color:var(--gold);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hb-grid{display:grid;grid-template-columns:1fr auto;gap:12px 20px;align-items:center}
+.hb-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:10px}
+.mini-list{display:grid;gap:6px;margin-top:6px}
+.mini-list .ml{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;padding:6px 8px;background:var(--abyss);border:1px solid var(--line);border-radius:6px}
+.mini-list .ml span{color:var(--muted)}
+.style-card{background:var(--abyss);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
+.style-card.top{border-color:var(--gold-dim)}
+.style-card .sc-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.style-card .wr{font:600 16px var(--display)}
+.style-card .share{height:4px;background:#0E2035;border-radius:2px;margin:6px 0 10px;overflow:hidden}
+.style-card .share i{display:block;height:100%;background:var(--gold)}
+.style-card .rn{color:var(--muted);font-size:11.5px;margin-top:8px;line-height:1.5}
+.panel[hidden]{display:none}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start}
+.panel{background:#0B1B2Ecc;border:1px solid var(--line);border-radius:8px;padding:18px}
+.panel h2{margin:0 0 4px;font:600 20px var(--display)}
+.panel > p{margin:0 0 14px;color:var(--muted);font-size:12.5px}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
+.inp{width:100%;background:var(--abyss);border:1px solid var(--line);border-radius:6px;padding:8px 10px;color:var(--parch)}
+.inp:focus{border-color:var(--gold-dim);outline:none}
+select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+.inline{display:flex;gap:8px}
+.inline .inp{flex:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:1px solid var(--line);background:#11253C;color:var(--parch);padding:8px 14px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--gold-dim)}
+.btn.primary{background:linear-gradient(180deg,#D7BC7F,#B8954F);color:#1A1205;border-color:#D7BC7F;font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.progress{height:6px;background:var(--abyss);border-radius:3px;margin-top:16px;overflow:hidden;border:1px solid var(--line)}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-dim),var(--gold));transition:width .4s}
+.progress.busy i{background-size:200% 100%;background-image:linear-gradient(90deg,var(--gold-dim),var(--gold),var(--gold-dim));animation:flow 1.6s linear infinite}
+@keyframes flow{to{background-position:-200% 0}}
+.msg{color:var(--muted);font-size:12.5px;margin-top:8px;min-height:18px}
+.big-nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
+.big-nums > div{background:var(--abyss);border:1px solid var(--line);border-radius:6px;padding:12px}
+.big-nums b{display:block;font:600 34px/1 var(--display)}
+.big-nums span{color:var(--muted);font-size:12px}
+.meter{height:4px;background:var(--abyss);border-radius:2px;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--gold)}
+.range-row{display:grid;grid-template-columns:1fr 44px;gap:12px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.range-row output{font:600 18px var(--display);text-align:right}
+.toggle{display:flex;align-items:center;gap:10px;margin-top:14px;cursor:pointer;color:var(--parch)}
+.toggle input{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--parch);transition:left .15s}
+.toggle input:checked{background:var(--gold-dim)}
+.toggle input:checked::after{left:19px;background:var(--gold)}
+
+/* ---------- gaveta e seletor ---------- */
+.scrim{position:fixed;inset:0;background:#02070Fb3;z-index:20;display:none}
+.scrim.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,92vw);background:var(--deep);border-left:1px solid var(--line);z-index:21;transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer header{display:flex;gap:14px;align-items:center;padding:18px;border-bottom:1px solid var(--line)}
+.drawer header .face{width:56px;height:56px;border-radius:6px;overflow:hidden;background:var(--deep2);flex:none;position:relative}
+.drawer header .face img{width:100%;height:100%;object-fit:cover}
+.drawer header h2{margin:0;font:600 24px var(--display)}
+.drawer header p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.drawer .close{margin-left:auto}
+.drawer .list{flex:1;overflow-y:auto;padding:10px 18px}
+.mrow{display:grid;grid-template-columns:36px 1fr 132px 34px 28px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1F335066}
+.mrow .face{width:36px;height:36px;border-radius:50%;overflow:hidden;background:var(--deep2);position:relative}
+.mrow .face img{width:100%;height:100%;object-fit:cover}
+.mrow .ini{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:var(--muted)}
+.mrow output{font:600 16px var(--display);text-align:right}
+.mrow .rm{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px}
+.mrow .rm:hover{color:var(--bad)}
+.drawer footer{padding:14px 18px;border-top:1px solid var(--line)}
+.empty-note{color:var(--muted);font-size:13px;padding:20px 0}
+
+.picker{position:fixed;z-index:30;inset:6vh 50% auto auto;transform:translateX(50%);width:min(760px,92vw);max-height:84vh;background:var(--deep);border:1px solid var(--gold-dim);border-radius:10px;display:none;flex-direction:column;box-shadow:0 30px 80px #000c}
+.picker.on{display:flex}
+.picker header{padding:16px 18px 10px}
+.picker header h2{margin:0 0 10px;font:600 22px var(--display)}
+.grid{overflow-y:auto;padding:6px 18px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px}
+.pick{border:1px solid transparent;background:none;border-radius:6px;padding:4px;cursor:pointer;text-align:center;color:var(--muted)}
+.pick:hover,.pick:focus-visible{border-color:var(--gold-dim);color:var(--parch)}
+.pick .face{width:64px;height:64px;margin:0 auto 4px;border-radius:4px;overflow:hidden;background:var(--deep2);position:relative}
+.pick .face img{width:100%;height:100%;object-fit:cover}
+.pick .face .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 18px var(--display);color:var(--line)}
+.pick span{font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick[disabled]{opacity:.3;cursor:default}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--deep2);border:1px solid var(--gold-dim);color:var(--parch);padding:10px 16px;border-radius:8px;opacity:0;transition:.2s;z-index:40;max-width:80vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-color:var(--bad)}
+
+@media (max-width:960px){
+  .hero{gap:20px}
+  .art{width:140px}
+  .champ-name{font-size:44px}
+  .adv{font-size:32px}
+  .breakdown{grid-template-columns:130px 1fr 48px}
+  .reasons{columns:1}
+}
+@media (max-width:640px){
+  .hero{grid-template-columns:1fr}
+}
+.updbar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:12px;background:var(--deep2);border:1px solid var(--gold);border-radius:8px;padding:8px 10px 8px 14px;box-shadow:0 10px 30px #000a;font-size:13px}
+.updbar[hidden]{display:none}
+/* ---------- modo compacto ---------- */
+.expand{display:none;position:fixed;top:10px;right:10px;z-index:15;padding:5px 10px;font-size:12px}
+body.compact .expand{display:block}
+body.compact .updbar{top:auto;bottom:10px;font-size:12px;padding:6px 8px 6px 10px;gap:8px}
+body.compact .updbar .btn{padding:5px 10px}
+body.compact .app{grid-template-columns:1fr}
+body.compact .rail{display:none}
+body.compact .view{padding:14px 14px 18px}
+body.compact #v-live .view-head h1{font-size:20px}
+body.compact #v-live .view-head p{font-size:12px}
+body.compact .status-line{display:none}
+body.compact .enemy-row{gap:8px;margin-bottom:12px}
+body.compact .enemy-row .lbl{display:none}
+body.compact .hexes{gap:6px}
+body.compact .hex,body.compact .hex .shape{width:44px}
+body.compact .hex .shape{height:49px}
+body.compact .hero{grid-template-columns:96px 1fr;gap:14px}
+body.compact .art{width:96px}
+body.compact .art .art-tag{display:none}
+body.compact .champ-name{font-size:32px}
+body.compact .adv{font-size:28px}
+body.compact .adv-label{display:none}
+body.compact .breakdown{grid-template-columns:96px 1fr 40px;gap:4px 8px}
+body.compact .breakdown .k{font-size:11px}
+body.compact .reasons,body.compact .credit{display:none}
+body.compact .hero-build{grid-column:1 / -1;padding:10px 12px}
+body.compact .hb-grid{grid-template-columns:1fr}
+body.compact .alts{grid-template-columns:repeat(2,1fr);gap:8px}
+body.compact .alt .pic{height:52px}
+body.compact .bans{padding:10px}
+body.compact .ban{min-width:0}
+body.compact .waiting h2{font-size:26px}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Seções">
+    <div class="logo" aria-hidden="true">P</div>
+    <button class="nav" data-view="live" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+      <span class="tip">Seleção</span></button>
+    <button class="nav" data-view="pool">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span class="tip">Seus campeões</span></button>
+    <button class="nav" data-view="compare">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4l9 9M4 4v4M4 4h4M20 4l-9 9M20 4v4M20 4h-4M7 14l-3 3 3 3 3-3M17 14l3 3-3 3-3-3"/></svg>
+      <span class="tip">Comparar matchup</span></button>
+    <button class="nav" data-view="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span class="tip">Histórico</span></button>
+    <button class="nav" data-view="stats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      <span class="tip">Estatísticas</span></button>
+    <button class="nav" data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span class="tip">Ajustes</span></button>
+    <div class="spacer"></div>
+    <button class="nav" id="compactBtn" aria-label="Modo compacto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 7h4"/></svg>
+      <span class="tip">Modo compacto</span></button>
+    <div class="conn" id="conn" title="Procurando o cliente do LoL"></div>
+  </nav>
+
+  <main>
+    <!-- SELEÇÃO -->
+    <section class="view on" id="v-live" aria-label="Seleção de campeões">
+      <div class="backdrop" id="backdrop"></div><div class="backdrop-shade"></div>
+      <div class="inner" id="live"></div>
+    </section>
+
+    <!-- CAMPEÕES -->
+    <section class="view" id="v-pool" aria-label="Seus campeões">
+      <div class="view-head"><div><h1>Seus campeões</h1>
+        <p>A recomendação escolhe entre os campeões desta lista, separados por posição.</p></div></div>
+      <div class="acct" id="acctBar"></div>
+      <div class="seg" id="posSeg" role="group" aria-label="Posição"></div>
+      <div class="pool" id="poolGrid"></div>
+      <p class="hint">As estrelas medem o seu domínio: mais partidas e mais vitórias dão mais estrelas. Clique nelas para ajustar na mão; o seu ajuste não é trocado nas atualizações. Em “Matchups” você vê os seus confrontos e os do OP.GG.</p>
+    </section>
+
+    <!-- COMPARAR -->
+    <section class="view" id="v-compare" aria-label="Comparar matchup">
+      <div class="view-head"><div><h1>Comparar matchup</h1>
+        <p>Quem leva vantagem quando dois campeões se enfrentam na mesma rota, em partidas ranqueadas do OP.GG.</p></div></div>
+      <div class="cmp-controls">
+        <button class="slot" id="slotA"></button>
+        <button class="btn swap" id="swapBtn" title="Inverter os lados" aria-label="Inverter os lados">⇄</button>
+        <button class="slot" id="slotB"></button>
+        <div class="seg" id="cmpPos" role="group" aria-label="Rota"></div>
+      </div>
+      <div id="cmpOut"></div>
+    </section>
+
+    <!-- HISTÓRICO -->
+    <section class="view" id="v-history" aria-label="Histórico">
+      <div class="view-head"><div><h1>Histórico</h1>
+        <p>O que o programa recomendou, o que você escolheu e como terminou cada partida.</p></div></div>
+      <div id="histOut"></div>
+    </section>
+
+    <!-- ESTATÍSTICAS -->
+    <section class="view" id="v-stats" aria-label="Estatísticas">
+      <div class="view-head"><div><h1>Estatísticas</h1>
+        <p>De onde vêm os números que decidem a recomendação.</p></div></div>
+      <div class="seg" id="srcSeg" role="group" aria-label="Fonte das estatísticas">
+        <button data-src="opgg">OP.GG, só com o Riot ID</button>
+        <button data-src="riot">Minhas partidas, com chave da Riot</button>
+      </div>
+      <div class="panels">
+        <div class="panel">
+          <h2>Sua conta</h2>
+          <p>Com o seu Riot ID o programa também considera como você joga com cada campeão.</p>
+          <div class="two">
+            <div><label class="f" for="riotId">Seu Riot ID</label><input class="inp" id="riotId" placeholder="Nome#BR1"></div>
+            <div><label class="f" for="region">Região</label><select class="inp" id="region"></select></div>
+          </div>
+        </div>
+
+        <div class="panel" data-src="opgg">
+          <h2>Dados do OP.GG</h2>
+          <p>Matchups e taxas de vitória de partidas ranqueadas, direto do OP.GG. Não precisa de chave: os dados dos seus campeões são baixados sozinhos e atualizados a cada 12 horas.</p>
+          <div class="big-nums">
+            <div><b id="oMatchups">0</b><span>campeões com matchups</span></div>
+            <div><b id="oMine">–</b><span id="oMineLbl">campeões seus na temporada</span></div>
+          </div>
+          <div class="progress" id="oProgress"><i></i></div>
+          <div class="msg" id="oMsg" aria-live="polite"></div>
+          <div class="btns"><button class="btn" id="oRefresh">Atualizar agora</button>
+            <button class="btn" id="oSite">Abrir o OP.GG</button></div>
+        </div>
+
+        <div class="panel" data-src="riot">
+          <h2>Chave da API</h2>
+          <p>Para baixar partidas você mesmo. A chave é grátis com a sua conta Riot e vale 24 horas.</p>
+          <label class="f" for="apiKey">Chave da API</label>
+          <div class="inline">
+            <input class="inp" id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="RGAPI-...">
+            <button class="btn" id="eye" type="button" aria-label="Mostrar chave">Mostrar</button>
+            <button class="btn" id="getKey" type="button">Pegar chave</button>
+          </div>
+        </div>
+        <div class="panel" data-src="riot">
+          <h2>Baixar partidas</h2>
+          <p>Com a chave grátis, a Riot libera umas 50 partidas por minuto. Pode deixar rodando com o jogo fechado.</p>
+          <div class="two">
+            <div><label class="f" for="sample">Elo das partidas</label><select class="inp" id="sample"></select></div>
+            <div><label class="f" for="target">Quantidade</label><input class="inp" id="target" type="number" min="100" step="500"></div>
+          </div>
+          <div class="btns">
+            <button class="btn primary" id="collect">Baixar partidas</button>
+            <button class="btn" id="history">Importar meu histórico</button>
+            <button class="btn" id="stopStats" disabled>Parar</button>
+          </div>
+          <div class="progress" id="progress"><i></i></div>
+          <div class="msg" id="statsMsg" aria-live="polite"></div>
+        </div>
+        <div class="panel" data-src="riot">
+          <h2>Seu banco de partidas</h2>
+          <div class="big-nums">
+            <div><b id="nTotal">0</b><span>partidas de elo alto</span><div class="meter"><i id="meter"></i></div></div>
+            <div><b id="nMine">0</b><span>partidas suas</span></div>
+          </div>
+          <p class="hint" id="dbHint" style="margin-top:0"></p>
+          <button class="btn" id="clearStats">Apagar estatísticas</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section class="view" id="v-settings" aria-label="Ajustes">
+      <div class="view-head"><div><h1>Ajustes</h1><p>As mudanças são salvas na hora.</p></div></div>
+      <div class="panels">
+        <div class="panel">
+          <h2>O que pesa mais na nota</h2>
+          <p>0 desliga o fator, 1 é o normal, 2 conta o dobro.</p>
+          <label class="f" for="wComfort">Seu domínio do campeão</label>
+          <div class="range-row"><input type="range" id="wComfort" min="0" max="3" step="0.25"><output id="wComfortV"></output></div>
+          <label class="f" for="wMatchup">Matchups (estatísticas e seus ajustes)</label>
+          <div class="range-row"><input type="range" id="wMatchup" min="0" max="3" step="0.25"><output id="wMatchupV"></output></div>
+        </div>
+        <div class="panel">
+          <h2>Cliente do LoL</h2>
+          <p>Deixe vazio para o programa encontrar o jogo sozinho.</p>
+          <label class="f" for="installDir">Pasta de instalação</label>
+          <div class="inline"><input class="inp" id="installDir" placeholder="C:\Riot Games\League of Legends"><button class="btn" id="browse">Procurar</button></div>
+          <label class="toggle"><input type="checkbox" id="onTop"> Manter a janela por cima do jogo</label>
+          <div class="btns"><button class="btn" id="openData">Abrir pasta de dados</button></div>
+        </div>
+      </div>
+      <p class="hint" id="versionLine"></p>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Ajustar matchups" aria-hidden="true"></aside>
+<div class="picker" id="picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <header><h2 id="pickerTitle">Escolher campeão</h2>
+    <input class="inp" id="pickerSearch" placeholder="Buscar campeão" autocomplete="off"></header>
+  <div class="grid" id="pickerGrid"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<button class="btn expand" id="expandBtn" title="Voltar ao tamanho normal">Expandir</button>
+<div class="updbar" id="updBar" hidden></div>
+
+<script>
+const DD = "https://ddragon.leagueoflegends.com/cdn";
+const POS = [["top","Top"],["jungle","Jungle"],["middle","Mid"],["bottom","ADC"],["utility","Suporte"]];
+const PARTS = [["base","Força no patch"],["lane","Matchup de rota"],["blind","Segurança às cegas"],["team","Resto do time inimigo"],["synergy","Sinergia com aliados"],["comp","Composição do time"],["me","Seu histórico"],["comfort","Seu domínio"],["manual","Seus ajustes"]];
+const S = {state:null, champs:[], byNorm:{}, ddVer:null, champsRev:-1, view:"live", focus:null,
+           poolPos:"middle", lastLiveKey:"", lastPoolKey:"", lastBest:null, formsFilled:false, lastEvent:0, drawerChamp:null};
+
+const $ = id => document.getElementById(id);
+const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const esc = s => String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = (name, ...args) => window.pywebview.api[name](...args);
+const fmt = v => (v>0?"+":v<0?"−":"±") + Math.abs(v).toFixed(1);
+const tone = v => v>=1 ? "good" : v<=-1 ? "bad" : "even";
+const initials = n => String(n||"?").replace(/[^A-Za-zÀ-ÿ ]/g," ").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase() || "?";
+
+function aliasOf(name){ const c = S.byNorm[norm(name)]; return c ? c.alias : String(name).replace(/[^A-Za-z0-9]/g,""); }
+// direto do Data Dragon da Riot (plano B da página)
+function ddUrl(alias, kind){
+  if(kind==="icon") return S.ddVer ? `${DD}/${S.ddVer}/img/champion/${alias}.png` : `${DD}/img/champion/tiles/${alias}_0.jpg`;
+  return `${DD}/img/champion/${kind}/${alias}_0.jpg`;
+}
+// pelo programa: guardada no seu PC depois do primeiro download
+function imgUrl(alias, kind){
+  const base = S.state && S.state.imgBase;
+  return base ? `${base}/img/${kind}/${alias}` : ddUrl(alias, kind);
+}
+// se falhar: tenta pelo outro caminho, tenta de novo e só então mostra as iniciais
+function imgFail(img){
+  const tries = +(img.dataset.tries||0);
+  img.dataset.tries = tries+1;
+  if(tries===0 && img.dataset.alt && img.src!==img.dataset.alt){ img.src = img.dataset.alt; return; }
+  if(tries<3){ setTimeout(()=>{ img.src = img.dataset.main + (img.dataset.main.includes("?")?"&":"?") + "r=" + Date.now(); }, 2000*(tries+1)); return; }
+  img.replaceWith(Object.assign(document.createElement("div"),{className:"ini",textContent:img.dataset.ini||"?"}));
+}
+// arte grande que chegou como ícone provisório: tenta de novo em alguns segundos
+function imgLoaded(img){
+  if(!/^(tiles|loading|splash)$/.test(img.dataset.kind||"")) return;
+  const r=+(img.dataset.reload||0);
+  if(img.naturalWidth && img.naturalWidth<=160 && r<4){
+    img.dataset.reload=r+1;
+    setTimeout(()=>{ if(img.isConnected) img.src=img.dataset.main+(img.dataset.main.includes("?")?"&":"?")+"t="+Date.now(); }, 3000*(r+1));
+  }
+}
+function pic(name, kind, alias){
+  const a = alias || aliasOf(name), main = imgUrl(a,kind);
+  return `<img src="${main}" data-main="${main}" data-kind="${kind}" data-alt="${ddUrl(a,kind)}" data-ini="${esc(initials(name))}" alt="" loading="lazy" onload="imgLoaded(this)" onerror="imgFail(this)">`;
+}
+function stars(n){ n=Math.round(n); return `<span class="stars" aria-label="Domínio ${n} de 5">${"★".repeat(n)}<span class="off">${"★".repeat(5-n)}</span></span>`; }
+
+let toastTimer;
+function toast(text, err){
+  const t=$("toast"); t.textContent=text; t.className="toast on"+(err?" err":"");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="toast",3200);
+}
+
+/* ---------------- navegação ---------------- */
+document.querySelectorAll(".nav").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
+// só desenha a tela que está aberta (deixa o programa leve)
+let histKey="";
+async function renderHistory(force){
+  const key=String(S.state.stats.event_id)+"|"+JSON.stringify(S.state.lastGame);
+  if(!force && key===histKey) return; histKey=key;
+  let h; try{ h=await api("get_history"); }catch(e){ return; }
+  const pctH=a=>a.games?`${Math.round(a.wins/a.games*100)}%`:"–";
+  const face=c=>c?`<div class="who"><div class="face">${pic(c.name,"icon",c.alias)}</div><span>${esc(c.name)}</span></div>`:`<span style="color:var(--muted)">–</span>`;
+  const when=t=>t?new Date(t*1000).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+  const rows=h.rows.map(r=>`<div class="hrow"><span>${when(r.ts)}</span><span>${esc(r.posLabel||"")}</span>${face(r.recommended)}${face(r.picked)}${face(r.lane)}
+    <span class="res ${r.result||"none"}">${r.result==="win"?"Vitória":r.result==="loss"?"Derrota":"sem resultado"}</span></div>`).join("");
+  $("histOut").innerHTML = `<div class="hsum">
+      <div><b class="${h.followed.games&&h.followed.wins*2>=h.followed.games?"good-t":""}">${pctH(h.followed)}</b><span>de vitória seguindo a recomendação (${h.followed.games} partidas)</span></div>
+      <div><b>${pctH(h.other)}</b><span>de vitória escolhendo outro campeão (${h.other.games} partidas)</span></div>
+    </div>
+    ${h.rows.length?`<div class="hrow head"><span>Quando</span><span>Rota</span><span>Recomendado</span><span>Você jogou</span><span>Adversário</span><span>Resultado</span></div>${rows}
+      <div class="btns"><button class="btn" onclick="clearHistory()">Apagar histórico</button></div>`
+      :`<p class="cmp-empty">Nenhuma partida registrada ainda. Deixe o programa aberto durante a seleção de campeões e a partida: o resultado aparece aqui quando o jogo termina.</p>`}`;
+}
+async function clearHistory(){ if(!confirm("Apagar o histórico de partidas?")) return; await api("clear_history"); renderHistory(true); }
+function renderView(){
+  if(!S.state) return;
+  if(S.view==="history") renderHistory();
+  if(S.view==="live") renderLive();
+  else if(S.view==="pool") renderPool();
+  else if(S.view==="stats"){ renderSource(); renderStatsLive(); }
+}
+function show(view){
+  S.view=view;
+  setTimeout(renderView,0);
+  if(view==="compare"){ if(!S.cmp.a && !S.cmp.b) S.cmp.pos = S.poolPos; renderCompareControls(); if(!$("cmpOut").innerHTML) runCompare(); }
+  document.querySelectorAll(".nav").forEach(b => b.dataset.view===view ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id==="v-"+view));
+}
+
+/* ---------------- dados ---------------- */
+async function loadChamps(){
+  const r = await api("get_champions");
+  S.ddVer = r.version; S.champs = r.champions; S.byNorm = {};
+  for(const c of S.champs){ S.byNorm[norm(c.name)] = c; S.byNorm[norm(c.alias)] = c; }
+}
+async function poll(){
+  try{
+    const st = await api("get_state");
+    if(st.champsRev !== S.champsRev){ S.champsRev = st.champsRev; await loadChamps(); S.lastPoolKey=""; S.lastLiveKey=""; }
+    const started = !(S.state && S.state.live) && st.live;
+    S.state = st;
+    if(started && S.view!=="live") show("live");   // seleção começou: vai para a tela certa
+    renderStatus(); fillForms(); renderView();
+    const se=st.stats; if(se.event_id!==S.lastEvent){ if(S.lastEvent && se.msg) toast(se.msg, !!se.error); S.lastEvent=se.event_id; }
+    if(S.drawerChamp) renderDrawer();
+  }catch(e){ console.error(e); }
+  setTimeout(poll, 1000);
+}
+
+let updDismissed=false;
+function renderUpdate(){
+  const u=S.state.update, bar=$("updBar");
+  if(!u || updDismissed){ bar.hidden=true; return; }
+  bar.hidden=false;
+  const busy=u.state==="downloading"||u.state==="installing";
+  const label=u.state==="downloading"?"Baixando…":u.state==="installing"?"Instalando…":"Atualizar agora";
+  const html=`<span>Versão <b>${esc(u.version)}</b> disponível.</span><button class="btn primary" id="updGo" ${busy?"disabled":""}>${label}</button>${busy?"":`<button class="link" id="updLater">Depois</button>`}`;
+  if(bar.dataset.html!==html){ bar.innerHTML=html; bar.dataset.html=html;
+    $("updGo").onclick=async()=>{ const r=await api("install_update"); toast(r.msg,!r.ok); };
+    if($("updLater")) $("updLater").onclick=()=>{ updDismissed=true; bar.hidden=true; }; }
+}
+function renderStatus(){
+  renderUpdate();
+  const st=S.state.status, c=$("conn");
+  c.className="conn "+(st.level||"warn"); c.title=st.text;
+}
+
+/* ---------------- seleção ---------------- */
+function renderLive(){
+  const L = S.state.live;
+  const key = JSON.stringify([L, S.focus, S.state.status.text, S.state.pool, S.state.lastGame]);
+  if(key===S.lastLiveKey) return;
+  S.lastLiveKey = key;
+  const box = $("live");
+  if(!L){ S.focus=null; S.lastBest=null; $("backdrop").style.backgroundImage=""; box.innerHTML = waitingHtml(); return; }
+
+  const results = L.results;
+  if(S.focus && !results.find(r=>r.champ===S.focus)) S.focus=null;
+  const best = results[0];
+  const shown = (S.focus && results.find(r=>r.champ===S.focus)) || best;
+
+  let html = `<div class="view-head"><div><h1>Seleção de campeões</h1>
+      <p>Você joga de ${esc(L.posLabel)}.${L.posHasPool?"":" Sem lista para essa posição, então entram todos os seus campeões."}</p></div>
+      <div class="status-line">${esc(S.state.status.text)}</div></div>`;
+
+  // inimigos
+  const shownName = shown ? shown.champ : "";
+  const slots = [];
+  for(let i=0;i<5;i++){
+    const e = L.enemies[i];
+    if(!e){ slots.push(`<div class="hex empty"><div class="shape"></div><div class="nm">${i===0&&!L.enemies.length?"aguardando":""}</div></div>`); continue; }
+    const lane = L.lane && norm(L.lane)===norm(e.name);
+    slots.push(`<div class="hex${lane?" lane":""}" title="Comparar ${esc(shownName)} com ${esc(e.name)}${lane?" (provável adversário de rota)":""}" role="button" tabindex="0" onclick="openCompare(${esc(JSON.stringify(shownName))},${esc(JSON.stringify(e.name))},'${L.position}')">
+      <div class="shape">${pic(e.name,"icon",e.alias)}</div><div class="nm">${lane?"rota: ":""}${esc(e.name)}</div></div>`);
+  }
+  html += `<div class="enemy-row"><div class="lbl">Time inimigo</div><div class="hexes">${slots.join("")}</div></div>`;
+  const myBan = L.myAction==="ban";
+  if((L.bans||[]).length && (myBan || !L.enemies.length)){
+    html += `<div class="bans${myBan?" turn":""}"><div class="bl"><span>${myBan?"<b>Sua vez de banir.</b> ":""}Sugestões de ban: os campeões que mais atrapalham a sua lista no ${esc(L.posLabel)}</span><span>OP.GG</span></div>
+      ${L.bans.map(b=>`<div class="ban" title="Clique para ver o confronto" onclick="openCompare(${esc(JSON.stringify(shownName||""))},${esc(JSON.stringify(b.name))},'${L.position}')">
+        <div class="face">${pic(b.name,"icon",b.alias)}</div><div><b>${esc(b.name)}</b><small>${b.reason?`difícil para ${esc(b.reason)}`:"forte contra a sua lista"}</small></div></div>`).join("")}</div>`;
+  }
+
+  if(!shown){
+    html += `<div class="waiting"><h2>Nenhum campeão seu disponível</h2>
+      <p>Todos os campeões da sua lista para essa posição foram banidos, escolhidos ou você não tem. Adicione mais em Seus campeões.</p>
+      <button class="btn primary" onclick="show('pool')">Abrir seus campeões</button></div>`;
+  } else {
+    const isBest = shown===best;
+    const swap = S.lastBest !== shown.champ;
+    S.lastBest = shown.champ;
+    $("backdrop").style.backgroundImage = `url("${imgUrl(shown.alias,"splash")}"),url("${ddUrl(shown.alias,"splash")}")`;
+    const maxAbs = Math.max(4, ...PARTS.map(([k])=>Math.abs(shown.parts[k]||0)));
+    const rows = PARTS.filter(([k])=>Math.abs(shown.parts[k]||0)>=0.05 || k==="base" || k==="comfort").map(([k,label])=>{
+      const v = shown.parts[k]||0, w = Math.min(50, Math.abs(v)/maxAbs*50);
+      return `<div class="k">${label}</div><div class="bar"><i class="${v>=0?"pos":"neg"}" style="width:${w}%"></i></div><div class="v ${v>=0.05?"good-t":v<=-0.05?"bad-t":""}">${fmt(v)}</div>`;
+    }).join("");
+    html += `<div class="hero">
+      <div class="art${swap?" swap":""}">${pic(shown.champ,"loading",shown.alias)}<div class="art-tag">${isBest?"Melhor escolha":"Alternativa"}</div></div>
+      <div>
+        <div class="kicker">${isBest?"Melhor escolha para você agora":`Comparando com ${esc(best.champ)} <button onclick="focusOn(null)">voltar para a melhor</button>`}</div>
+        <h2 class="champ-name">${esc(shown.champ)}</h2>
+        <div class="verdict"><div class="adv ${tone(shown.score)}">${fmt(shown.score)}</div>
+          <div class="adv-label">vantagem estimada, em pontos de chance de vitória</div>${stars(shown.comfort)}</div>
+        <div class="breakdown" aria-label="De onde vem a nota">${rows}</div>
+        ${L.lane && L.lane!==shown.champ ? `<button class="duel-link" onclick="openCompare(${esc(JSON.stringify(shown.champ))},${esc(JSON.stringify(L.lane))},'${L.position}')">Ver o confronto ${esc(shown.champ)} x ${esc(L.lane)} em detalhe</button>`
+          : `<button class="duel-link" onclick="openStyles(${esc(JSON.stringify(shown.champ))},'${L.position}')">Formas de jogar ${esc(shown.champ)}</button>`}
+        ${L.lane && L.lane!==shown.champ && L.source==="opgg" ? `<div class="hero-build" id="heroBuild" data-key="${esc([shown.champ,L.lane,L.position].join("|"))}"></div>`:""}
+        ${L.hasStats ? `<ul class="reasons">${shown.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${L.source==="opgg"?`<p class="credit">Estatísticas: OP.GG${L.statsLoading?" (baixando…)":""}</p>`:""}`
+          : `<p class="no-stats">Ainda sem estatísticas: a nota usa só o seu domínio e os seus ajustes. <button onclick="show('stats')">Baixar partidas</button> para comparar matchups de verdade.</p>`}
+      </div></div>`;
+    if(results.length>1){
+      html += `<div class="alts-head">Outras opções da sua lista. Clique para comparar.</div><div class="alts">` +
+        results.slice(0,7).map(r => r===best && !S.focus ? "" : `<button class="alt" aria-pressed="${r.champ===shown.champ}" onclick="focusOn(${esc(JSON.stringify(r.champ))})">
+          <div class="pic">${pic(r.champ,"tiles",r.alias)}</div>
+          <div class="meta"><b>${esc(r.champ)}</b><span class="${tone(r.score)}-t">${fmt(r.score)}</span></div></button>`).join("") + `</div>`;
+    }
+  }
+  const out = [...L.allies.map(c=>[c,"aliado"]), ...L.banned.map(c=>[c,"banido"]), ...L.notOwned.map(c=>[c,"você não tem"])];
+  if(out.length) html += `<div class="out">Fora da conta:${out.map(([c,why])=>`<span class="chip" title="${why}">${pic(c.name,"icon",c.alias)}${esc(c.name)}</span>`).join("")}</div>`;
+  box.innerHTML = html;
+  const hb=$("heroBuild"); if(hb){ const [c,o,p]=hb.dataset.key.split("|"); loadHeroBuild(c,o,p); }
+}
+function focusOn(champ){ S.focus = champ; S.lastLiveKey=""; renderLive(); }
+
+function waitingHtml(){
+  const pool = S.state ? S.state.pool : {};
+  const groups = POS.filter(([p])=>(pool[p]||[]).length).map(([p,label]) =>
+    `<div class="ready-lbl">${label}</div><div class="ready">${pool[p].map(c=>`<div class="who" title="${esc(c.champ)}">${pic(c.champ,"icon")}</div>`).join("")}</div>`).join("");
+  const lg = S.state && S.state.lastGame;
+  const last = lg && lg.picked ? `<div class="lastgame"><div class="face">${pic(lg.picked.name,"icon",lg.picked.alias)}</div>
+      <div><b class="${lg.result==="win"?"good-t":lg.result==="loss"?"bad-t":""}">${lg.result==="win"?"Vitória":lg.result==="loss"?"Derrota":"Partida registrada"} com ${esc(lg.picked.name)}</b>
+      <p>${lg.recommended?(lg.followed?"Você seguiu a recomendação.":`A recomendação era ${esc(lg.recommended.name)}.`):""}${lg.lane?` Adversário de rota: ${esc(lg.lane.name)}.`:""} <button class="link" style="color:var(--gold)" onclick="show('history')">Ver histórico</button></p></div></div>` : "";
+  return `<div class="view-head"><div></div><div class="status-line">${esc(S.state?S.state.status.text:"")}</div></div>
+    <div class="waiting">${last}<div class="pulse"></div><h2>Esperando a seleção de campeões</h2>
+    <p>Deixe esta janela aberta. Quando a seleção começar, ela vem para a frente e mostra o melhor campeão da sua lista contra o time inimigo.</p>
+    ${groups || `<p>Sua lista está vazia.</p><button class="btn primary" onclick="show('pool')">Adicionar campeões</button>`}</div>`;
+}
+
+/* ---------------- seus campeões ---------------- */
+let acctKey="";
+function agoText(t){ if(!t) return ""; const m=Math.max(1,Math.round((Date.now()/1000-t)/60)); return m<60?`há ${m} min`:`há ${Math.round(m/60)} h`; }
+function renderAcct(){
+  const a=S.state.account, o=S.state.opgg, bar=$("acctBar");
+  const rid=a.riot_id||"";
+  const loadingHist = o.loading && !(o.history&&o.history.updated);
+  const key=JSON.stringify([rid, a.region, S.state.autoPool, S.state.hiddenCount, o.loading, o.error, o.history, o.profile&&o.profile.champions, S.state.source]);
+  if(key===acctKey) return;
+  if(bar.contains(document.activeElement) && document.activeElement.tagName==="INPUT" && document.activeElement.type!=="checkbox") return;
+  acctKey=key;
+  if(!rid || !rid.includes("#")){
+    bar.className="acct empty";
+    bar.innerHTML=`<div class="who"><b>Monte a lista pelo seu Riot ID</b>
+      <p>O programa olha a sua temporada ranqueada e as suas últimas partidas, coloca aqui os campeões que você joga em cada posição e calcula as estrelas pelo seu desempenho.</p></div>
+      <div class="inline"><input class="inp" id="poolRiot" placeholder="Nome#BR1" value="${esc(rid)}" aria-label="Seu Riot ID">
+        <select class="inp" id="poolRegion" aria-label="Região">${S.state.regions.map(r=>`<option ${r===(a.region||"br1").toUpperCase()?"selected":""}>${r}</option>`).join("")}</select>
+        <button class="btn primary" id="poolRiotSave">Montar minha lista</button></div>`;
+    $("poolRiotSave").onclick=saveRiotFromPool;
+    $("poolRiot").onkeydown=e=>{ if(e.key==="Enter") saveRiotFromPool(); };
+    return;
+  }
+  bar.className="acct";
+  const h=o.history||{}, games=h.games||0;
+  let line;
+  if(S.state.source!=="opgg") line="A lista automática usa o OP.GG. Volte a fonte para OP.GG em Estatísticas para atualizar.";
+  else if(o.error && !games) line=esc(o.error);
+  else if(loadingHist) line=`<span class="spin"></span>Buscando a sua temporada e as suas últimas partidas no OP.GG…`;
+  else line=`Lista montada pela sua temporada${o.profile?` (${o.profile.champions} campeões)`:""} e por ${games} partidas recentes. Atualizada ${agoText(h.updated)||"agora"}.${o.loading?` <span class="spin"></span>atualizando…`:""}`;
+  bar.innerHTML=`<div class="who"><b>${esc(rid)}</b><p class="${o.error&&!games?"err":""}">${line}</p></div>
+    <label class="toggle"><input type="checkbox" id="autoPool" ${S.state.autoPool?"checked":""}> Atualizar sozinho</label>
+    <button class="btn" id="syncNow">Atualizar agora</button>
+    ${S.state.hiddenCount?`<button class="link" id="restoreHidden">Trazer de volta ${S.state.hiddenCount} removido${S.state.hiddenCount>1?"s":""}</button>`:""}
+    <button class="link" id="changeRiot">Trocar Riot ID</button>`;
+  $("autoPool").onchange=async e=>{ await api("set_auto_pool", e.target.checked); refreshSoon(); toast(e.target.checked?"A lista vai se atualizar sozinha.":"Atualização automática desligada."); };
+  $("syncNow").onclick=async ()=>{ await api("sync_account"); acctKey=""; toast("Buscando as suas partidas no OP.GG."); };
+  if($("restoreHidden")) $("restoreHidden").onclick=async ()=>{ await api("restore_hidden"); refreshSoon(); toast("Campeões removidos de volta na lista."); };
+  $("changeRiot").onclick=()=>{ show("stats"); setTimeout(()=>$("riotId").focus(),50); };
+}
+async function saveRiotFromPool(){
+  const rid=$("poolRiot").value.trim();
+  if(!rid.includes("#")){ toast("Use o formato Nome#TAG, por exemplo Nome#BR1.", true); return; }
+  $("riotId").value=rid; $("region").value=$("poolRegion").value;
+  await api("save_account", account()); acctKey=""; toast("Montando a sua lista pelo OP.GG…");
+}
+function metricHtml(c){
+  if(c.games){ const wr=Math.round(c.wins/c.games*100); return `<b>${c.games}</b> jogos, <b class="${wr>=55?"good-t":wr<=46?"bad-t":""}">${wr}%</b> de vitória`; }
+  if(c.recent){ return `<b>${c.recent}</b> jogos recentes`; }
+  return "";
+}
+function tagHtml(c){
+  if(!(S.state.account.riot_id||"").includes("#")) return c.example?`<span class="tag">exemplo</span>`:"";
+  return c.auto ? `<span class="tag auto" title="Estrelas calculadas pelo seu histórico">automático</span>` : `<span class="tag manual" title="Você ajustou ou adicionou este campeão">seu ajuste</span>`;
+}
+function renderPool(){
+  renderAcct();
+  const pool = S.state.pool, mus = S.state.matchups;
+  const key = JSON.stringify([pool, mus, S.poolPos, S.champsRev, S.state.account.riot_id]);
+  if(key===S.lastPoolKey) return;
+  S.lastPoolKey = key;
+  $("posSeg").innerHTML = POS.map(([p,label]) =>
+    `<button aria-pressed="${p===S.poolPos}" onclick="S.poolPos='${p}';S.lastPoolKey='';renderPool()">${label}<small>${(pool[p]||[]).length}</small></button>`).join("");
+  const list = [...(pool[S.poolPos]||[])].sort((a,b)=>b.comfort-a.comfort || (b.games||0)-(a.games||0));
+  $("poolGrid").innerHTML = list.map(c => {
+    const n = Object.keys(findMu(c.champ)).length;
+    const nm = esc(JSON.stringify(c.champ));
+    return `<div class="card">
+      <button class="x" title="Remover ${esc(c.champ)}" aria-label="Remover ${esc(c.champ)}" onclick="removePool(${nm})">×</button>
+      <div class="pic">${pic(c.champ,"tiles")}</div>
+      <div class="body"><h3>${esc(c.champ)}</h3>
+        <div class="rate" role="group" aria-label="Domínio">${[1,2,3,4,5].map(i=>`<button class="${i<=c.comfort?"on":""}" aria-label="${i} de 5" onclick="setComfort(${nm},${i})">★</button>`).join("")}</div>
+        <div class="metric">${metricHtml(c)}</div>
+        <div class="row" style="margin-top:4px">${tagHtml(c)}</div>
+        <div class="row card-links"><button class="link" onclick="openDrawer(${nm})">Matchups${n?` (${n})`:""}</button><button class="link" onclick="openStyles(${nm},S.poolPos)">Formas de jogar</button></div>
+      </div></div>`;
+  }).join("") + `<button class="add" onclick="openPicker('Adicionar campeão de ${POS.find(p=>p[0]===S.poolPos)[1]}', addPool, (S.state.pool[S.poolPos]||[]).map(c=>c.champ))"><span><b>+</b>Adicionar campeão</span></button>`;
+}
+function findMu(champ){ const m=S.state.matchups; const k=Object.keys(m).find(k=>norm(k)===norm(champ)); return k?m[k]:{}; }
+async function addPool(champ){ await api("set_pool", S.poolPos, champ, 3); toast(`${champ} adicionado.`); refreshSoon(); }
+async function setComfort(champ, n){ await api("set_pool", S.poolPos, champ, n); refreshSoon(); }
+async function removePool(champ){ await api("remove_pool", S.poolPos, champ); toast(`${champ} removido.`); refreshSoon(); }
+function refreshSoon(){ S.lastPoolKey=""; S.lastLiveKey=""; }
+
+/* ---------------- gaveta de matchups ---------------- */
+async function loadInsights(champ){
+  try{ S.insights = await api("champ_insights", champ, S.poolPos); }catch(e){ S.insights=null; }
+  if(S.drawerChamp===champ) renderDrawer(true);
+}
+function openDrawer(champ){ S.drawerChamp=champ; S.insights=null; loadInsights(champ); renderDrawer(true); $("drawer").classList.add("on"); $("drawer").setAttribute("aria-hidden","false"); $("scrim").classList.add("on"); }
+function closeDrawer(){ S.drawerChamp=null; $("drawer").classList.remove("on"); $("drawer").setAttribute("aria-hidden","true"); if(!$("picker").classList.contains("on")) $("scrim").classList.remove("on"); }
+let drawerKey="";
+function renderDrawer(force){
+  const champ=S.drawerChamp, table=findMu(champ);
+  const key=JSON.stringify([champ,table,S.insights]);
+  if(!force && key===drawerKey) return;
+  if(document.activeElement && document.activeElement.type==="range" && $("drawer").contains(document.activeElement) && !force) return;
+  drawerKey=key;
+  const nm=esc(JSON.stringify(champ));
+  const rows=Object.entries(table).sort((a,b)=>b[1]-a[1]).map(([e,v])=>{
+    const en=esc(JSON.stringify(e));
+    return `<div class="mrow"><div class="face">${pic(e,"icon")}</div><div>${esc(e)}</div>
+      <input type="range" min="-3" max="3" step="1" value="${v}" aria-label="Ajuste contra ${esc(e)}"
+        oninput="this.nextElementSibling.textContent=fmtAdj(+this.value)" onchange="setMu(${nm},${en},+this.value)">
+      <output class="${v>0?"good-t":v<0?"bad-t":""}">${fmtAdj(v)}</output>
+      <button class="rm" title="Remover" aria-label="Remover ajuste contra ${esc(e)}" onclick="setMu(${nm},${en},0)">×</button></div>`;
+  }).join("");
+  const I=S.insights, posLabel=POS.find(p=>p[0]===S.poolPos)[1];
+  const irow=(c,val,cls)=>`<div class="irow"><div class="face">${pic(c.name,"icon",c.alias)}</div><div>${esc(c.name)}</div><div class="val ${cls}">${val}</div></div>`;
+  const pctRow=c=>{ const wr=c.wins/c.games*100; return irow(c,`${wr.toFixed(0)}%`, wr>=51?"good-t":wr<=49?"bad-t":""); };
+  let ins = `<div class="ins">`;
+  if(!I){ ins += `<p class="note"><span class="spin"></span>Carregando matchups…</p>`; }
+  else {
+    ins += `<h3>Seus confrontos no ${posLabel}</h3>`;
+    ins += I.mine.length ? I.mine.map(c=>irow(c,`${c.wins}V ${c.games-c.wins}D`, c.wins*2>c.games?"good-t":c.wins*2<c.games?"bad-t":"")).join("")
+      : `<p class="note">Nenhum confronto registrado ainda. Eles aparecem conforme você joga com o Riot ID preenchido.</p>`;
+    if(I.best.length){
+      ins += `<div class="cols"><div><h3>Melhores matchups</h3>${I.best.map(pctRow).join("")}</div><div><h3>Piores matchups</h3>${I.worst.map(pctRow).join("")}</div></div>
+        <p class="note">Taxa de vitória de ${esc(champ)} contra cada adversário de rota, no OP.GG${I.base?`. Média geral: ${(I.base*100).toFixed(1)}%`:""}.</p>`;
+    } else ins += `<p class="note">Os matchups do OP.GG para esse campeão ainda estão sendo baixados.</p>`;
+  }
+  ins += `<h3>Seus ajustes</h3><p class="note">Somam às estatísticas. −3 perco muito, +3 ganho fácil.</p></div>`;
+  $("drawer").innerHTML = `<header><div class="face">${pic(champ,"icon")}</div><div><h2>${esc(champ)}</h2>
+      <p>${posLabel}</p></div>
+      <button class="btn close" onclick="closeDrawer()">Fechar</button></header>
+    <div class="list">${ins}${rows || `<p class="empty-note">Nenhum ajuste ainda. Se os números não batem com a sua experiência contra algum campeão, adicione aqui.</p>`}</div>
+    <footer><button class="btn primary" onclick="openPicker(${esc(JSON.stringify("Ajuste de "+champ+" contra"))}, e=>setMu(${nm},e,1), [${nm}].concat(Object.keys(findMu(${nm}))))">Adicionar inimigo</button></footer>`;
+}
+const fmtAdj = v => v>0?"+"+v:v<0?"−"+Math.abs(v):"0";
+async function setMu(me, enemy, v){ await api("set_matchup", me, enemy, v); drawerKey=""; refreshSoon(); setTimeout(()=>renderDrawer(true),150); }
+
+/* ---------------- seletor de campeões ---------------- */
+let pickCb=null, pickBlocked=[];
+function openPicker(title, cb, blocked){
+  pickCb=cb; pickBlocked=(blocked||[]).map(norm);
+  $("pickerTitle").textContent=title; $("pickerSearch").value="";
+  drawPicker(""); $("picker").classList.add("on"); $("scrim").classList.add("on");
+  setTimeout(()=>$("pickerSearch").focus(),30);
+}
+function closePicker(){ $("picker").classList.remove("on"); if(!S.drawerChamp) $("scrim").classList.remove("on"); }
+function drawPicker(q){
+  const nq=norm(q);
+  const list=S.champs.filter(c=>!nq || norm(c.name).includes(nq) || norm(c.alias).includes(nq));
+  $("pickerGrid").innerHTML = list.length ? list.map(c=>{
+    const blocked=pickBlocked.includes(norm(c.name));
+    return `<button class="pick" ${blocked?"disabled":""} data-name="${esc(c.name)}"><div class="face">${pic(c.name,"icon",c.alias)}</div><span>${esc(c.name)}</span></button>`;
+  }).join("") : `<p class="empty-note">${S.champs.length?"Nenhum campeão com esse nome.":"A lista de campeões aparece quando o programa conecta à internet ou ao cliente do LoL."}</p>`;
+}
+$("pickerSearch").addEventListener("input", e=>drawPicker(e.target.value));
+$("pickerSearch").addEventListener("keydown", e=>{ if(e.key==="Enter"){ const b=$("pickerGrid").querySelector(".pick:not([disabled])"); if(b) b.click(); } });
+$("pickerGrid").addEventListener("click", e=>{ const b=e.target.closest(".pick"); if(!b||b.disabled) return; const cb=pickCb; closePicker(); cb && cb(b.dataset.name); });
+$("scrim").addEventListener("click", ()=>{ if($("picker").classList.contains("on")) closePicker(); else closeDrawer(); });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ if($("picker").classList.contains("on")) closePicker(); else if(S.drawerChamp) closeDrawer(); } });
+
+/* ---------------- runas, feitiços e formas de jogar ---------------- */
+function smallIcon(kind, id, name, cls){
+  const base=S.state&&S.state.imgBase; if(!base||id==null) return `<div class="${cls}" title="${esc(name)}"><div class="ini">${esc(String(name||"?").slice(0,2))}</div></div>`;
+  const main=`${base}/img/${kind}/${id}`;
+  return `<div class="${cls}" title="${esc(name)}"><img src="${main}" data-main="${main}" data-ini="${esc(String(name||"?").slice(0,2))}" alt="" loading="lazy" onerror="imgFail(this)"></div>`;
+}
+const pctS = (w,p) => p ? `${Math.round(w/p*100)}%` : "–";
+function runePageHtml(p, withTitle){
+  if(!p) return `<p class="rp-sub">Sem páginas de runas para esse caso.</p>`;
+  const mins = (p.primary_runes||[]).map(r=>smallIcon("rune",r.id,r.name,"ri")).join("");
+  const secs = (p.secondary_runes||[]).map(r=>smallIcon("rune",r.id,r.name,"ri")).join("");
+  const shs  = (p.shards||[]).map(r=>smallIcon("rune",r.id,r.name,"ri sh")).join("");
+  return `${withTitle?`<div class="rp-title">${esc(p.keystone.name||"")} com ${esc(p.secondary.name||"")}</div>`:""}
+    <div class="rp">${smallIcon("rune",p.keystone.id,p.keystone.name,"ks")}
+      <div class="mins">${mins}<span class="sep"></span>${secs}<span class="sep"></span>${shs}</div></div>`;
+}
+function runeNames(p){
+  return `${esc(p.primary.name||"")}: ${[p.keystone,...(p.primary_runes||[])].map(r=>esc(r.name)).join(", ")}. ${esc(p.secondary.name||"")}: ${(p.secondary_runes||[]).map(r=>esc(r.name)).join(", ")}.`;
+}
+function spellsHtml(sp){
+  if(!sp) return "";
+  return `<div class="spl">${(sp.ids||[]).map((id,i)=>smallIcon("spell",id,(sp.names||[])[i]||"","si")).join("")}<span>${esc((sp.names||[]).join(" e "))}</span></div>`;
+}
+S.builds = {};
+// guarda páginas/feitiços mostrados para os botões de aplicar
+S.reg = {}; let regN = 0;
+function reg(obj){ const k="r"+(++regN); S.reg[k]=obj; return k; }
+async function applyRunes(k, champ){
+  const r = await api("apply_runes", S.reg[k], champ||""); toast(r.msg, !r.ok);
+}
+async function applySpells(k){
+  const sp=S.reg[k]; const r = await api("apply_spells", sp.ids, sp.names); toast(r.msg, !r.ok);
+}
+function applyBtns(page, spells, champ){
+  const c=esc(JSON.stringify(champ||""));
+  return `<div class="btns" style="margin-top:10px">${page?`<button class="btn primary" onclick="applyRunes('${reg(page)}',${c})">Aplicar runas no cliente</button>`:""}${spells?`<button class="btn" onclick="applySpells('${reg(spells)}')">Aplicar feitiços</button>`:""}</div>`;
+}
+async function loadHeroBuild(champ, opp, pos){
+  const key=[champ,opp,pos].join("|"), box=$("heroBuild");
+  if(!box) return;
+  let r=S.builds[key];
+  if(!r){ box.innerHTML=`<h4>Runas e feitiços contra ${esc(opp)}</h4><p class="rp-sub"><span class="spin"></span>Buscando no OP.GG…</p>`;
+    try{ r=await api("matchup_build", champ, opp, pos); }catch(e){ r={ok:false,msg:String(e)}; }
+    S.builds[key]=r; }
+  const box2=$("heroBuild"); if(!box2 || box2.dataset.key!==key) return;
+  if(!r.ok){ box2.innerHTML=`<h4>Runas e feitiços contra ${esc(opp)}</h4><p class="rp-sub">${esc(r.msg)}</p>`; return; }
+  const p=r.rune_page, sp=r.spells_best, core=(r.core_list||[])[0];
+  box2.innerHTML=`<h4><span>Runas e feitiços contra ${esc(opp)}</span><button class="link" onclick="openStyles(${esc(JSON.stringify(champ))},'${pos}')">Outras formas de jogar</button></h4>
+    <div class="hb-grid"><div>${runePageHtml(p,true)}</div>
+      <div class="rp-sub" style="text-align:right">${p?`${pctS(p.win,p.play)} de vitória em ${p.play.toLocaleString("pt-BR")} jogos<br>${p.most_used?"a página mais usada":`usada em ${Math.round(p.share*100)}% dos jogos`}`:""}</div></div>
+    <div class="hb-row">${spellsHtml(sp)}${sp?`<span class="rp-sub">${pctS(sp.win,sp.play)} em ${sp.play.toLocaleString("pt-BR")}</span>`:""}
+      ${core?`<div class="items">${core.items.map(itemPic).join("")}<small>${pctS(core.win,core.play)} em ${core.play.toLocaleString("pt-BR")}</small></div>`:""}</div>
+    ${applyBtns(p, sp, champ)}`;
+}
+async function openStyles(champ, pos){
+  S.drawerChamp=null; const d=$("drawer"), posLabel=(POS.find(p=>p[0]===pos)||[pos,pos])[1];
+  const head=`<header><div class="face">${pic(champ,"icon")}</div><div><h2>${esc(champ)}</h2><p>Formas de jogar no ${posLabel}</p></div>
+    <button class="btn close" onclick="closeDrawer()">Fechar</button></header>`;
+  d.innerHTML=head+`<div class="list"><p class="note" style="color:var(--muted)"><span class="spin"></span>Juntando os confrontos mais comuns no OP.GG…</p></div>`;
+  d.classList.add("on"); d.setAttribute("aria-hidden","false"); $("scrim").classList.add("on");
+  let r; try{ r=await api("playstyles", champ, pos); }catch(e){ r={ok:false,msg:String(e)}; }
+  if(!d.classList.contains("on")) return;
+  if(!r.ok){ d.innerHTML=head+`<div class="list"><p class="empty-note">${esc(r.msg)}</p></div>`; return; }
+  const cards=r.styles.map((st,i)=>`<div class="style-card${i===0?" top":""}">
+      <div class="sc-head"><div><div class="rp-title">${esc(st.page.keystone.name||"")} com ${esc(st.page.secondary.name||"")}</div>
+        <div class="rp-sub">${i===0?"a mais usada, ":""}${Math.round(st.share*100)}% dos jogos</div></div>
+        <div class="wr ${st.win/st.play>=0.51?"good-t":st.win/st.play<=0.49?"bad-t":""}">${pctS(st.win,st.play)}</div></div>
+      <div class="share"><i style="width:${Math.max(2,st.share*100)}%"></i></div>
+      ${runePageHtml(st.page,false)}
+      <div class="rn">${runeNames(st.page)}</div>
+      <div class="btns" style="margin-top:8px"><button class="btn" onclick="applyRunes('${reg(st.page)}',${esc(JSON.stringify(champ))})">Aplicar esta página</button></div></div>`).join("");
+  const spl=r.spells.map(sp=>`<div class="ml">${spellsHtml(sp)}<span>${pctS(sp.win,sp.play)} em ${sp.play.toLocaleString("pt-BR")} <button class="link" style="color:var(--gold);margin-left:8px" onclick="applySpells('${reg(sp)}')">Aplicar</button></span></div>`).join("");
+  const cores=r.core.map(c=>`<div class="ml"><div class="items">${c.items.map(itemPic).join("")}</div><span>${pctS(c.win,c.play)} em ${c.play.toLocaleString("pt-BR")}</span></div>`).join("");
+  d.innerHTML=head+`<div class="list ins">
+    <p class="note">${r.games.toLocaleString("pt-BR")} partidas ranqueadas nos confrontos mais comuns (contra ${esc(r.opponents.join(", "))}), no OP.GG. A taxa de vitória de cada estilo é a do conjunto desses jogos.</p>
+    <h3>Runas</h3>${cards}
+    <h3>Feitiços</h3><div class="mini-list">${spl}</div>
+    <h3>Itens principais</h3><div class="mini-list">${cores}</div></div>`;
+}
+
+/* ---------------- comparar ---------------- */
+S.cmp = {a:null, b:null, pos:"middle", data:null, loading:false, err:null, seq:0};
+const STYLE = {aggressive:"agressivo", defensive:"defensivo", balanced:"equilibrado", passive:"passivo"};
+function itemPic(it){
+  const base=S.state&&S.state.imgBase, alt=S.ddVer?`${DD}/${S.ddVer}/img/item/${it.id}.png`:"";
+  const main= base?`${base}/img/item/${it.id}`:alt;
+  return `<div class="it" title="${esc(it.name)}"><img src="${main}" data-main="${main}" data-alt="${alt}" data-ini="${esc(String(it.name).slice(0,6))}" alt="" loading="lazy" onerror="imgFail(this)"></div>`;
+}
+function slotHtml(name, side){
+  if(!name) return `<div class="face"><div class="ini">?</div></div><div><b>Escolher campeão</b><small>${side}</small></div>`;
+  return `<div class="face">${pic(name,"icon")}</div><div><b>${esc(name)}</b><small>${side}. Clique para trocar</small></div>`;
+}
+function renderCompareControls(){
+  $("slotA").className="slot"+(S.cmp.a?"":" empty"); $("slotA").innerHTML=slotHtml(S.cmp.a,"Lado 1");
+  $("slotB").className="slot"+(S.cmp.b?"":" empty"); $("slotB").innerHTML=slotHtml(S.cmp.b,"Lado 2");
+  $("cmpPos").innerHTML=POS.map(([p,l])=>`<button aria-pressed="${p===S.cmp.pos}" data-p="${p}">${l}</button>`).join("");
+}
+$("cmpPos").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return; S.cmp.pos=b.dataset.p; renderCompareControls(); runCompare(); });
+$("slotA").addEventListener("click", ()=>openPicker("Escolher o campeão do lado 1", n=>{ S.cmp.a=n; renderCompareControls(); runCompare(); }, S.cmp.b?[S.cmp.b]:[]));
+$("slotB").addEventListener("click", ()=>openPicker("Escolher o campeão do lado 2", n=>{ S.cmp.b=n; renderCompareControls(); runCompare(); }, S.cmp.a?[S.cmp.a]:[]));
+$("swapBtn").addEventListener("click", ()=>{ [S.cmp.a,S.cmp.b]=[S.cmp.b,S.cmp.a]; renderCompareControls(); runCompare(); });
+function openCompare(a, b, pos){ S.cmp.a=a; S.cmp.b=b; if(pos) S.cmp.pos=pos; show("compare"); renderCompareControls(); runCompare(); }
+async function runCompare(){
+  const out=$("cmpOut");
+  if(!S.cmp.a || !S.cmp.b){ out.innerHTML=`<p class="cmp-empty">Escolha os dois campeões e a rota para ver quem ganha mais esse confronto.</p>`; return; }
+  const seq=++S.cmp.seq;
+  out.innerHTML=`<div class="cmp-loading"><div><span class="spin"></span>Buscando ${esc(S.cmp.a)} x ${esc(S.cmp.b)} no OP.GG…</div></div>`;
+  let r; try{ r=await api("compare", S.cmp.a, S.cmp.b, S.cmp.pos); }catch(e){ r={ok:false,msg:String(e)}; }
+  if(seq!==S.cmp.seq) return;
+  if(!r.ok){ out.innerHTML=`<p class="cmp-empty">${esc(r.msg)}</p>`; return; }
+  out.innerHTML=compareHtml(r);
+}
+const pct = (v,d=1) => v==null ? "–" : (v*100).toFixed(d).replace(".",",")+"%";
+function sideHtml(c, opp){
+  const st=c.stats||{};
+  const L=c.game_lengths||[], labels=["< 25","25–30","30–35","35–40","40+"];
+  const rates=L.map(g=>g.rate||0), mx=Math.max(...rates,0.5), mn=Math.min(...rates,0.5);
+  const bars=L.map((g,i)=>{ const h=20+((g.rate-mn)/Math.max(0.0001,mx-mn))*70; return `<div><b>${pct(g.rate,0)}</b><i class="${g.rate===mx?"hi":""}" style="height:${h}%"></i>${labels[i]||g.min}</div>`; }).join("");
+  const r=c.runes;
+  return `<div class="sidecol"><h3>${esc(c.name)}</h3>
+    <h4>No ${esc(S.cmpPosLabel)}, contra todos</h4>
+    <div class="statgrid">
+      <div><b>${pct(st.win_rate)}</b><span>vitória</span></div>
+      <div><b>${pct(st.pick_rate)}</b><span>escolha</span></div>
+      <div><b>${pct(st.ban_rate)}</b><span>banimento</span></div>
+      <div><b>${st.kda!=null?st.kda.toFixed(2).replace(".",","):"–"}</b><span>KDA</span></div>
+      <div><b>${st.tier!=null?"Tier "+st.tier:"–"}</b><span>${st.rank!=null?"#"+st.rank+" na rota":"posição na rota"}</span></div>
+      <div><b>${st.play!=null?Number(st.play).toLocaleString("pt-BR"):"–"}</b><span>partidas</span></div>
+    </div>
+    ${L.length?`<h4>Vitória por duração da partida (minutos)</h4><div class="lengths">${bars}</div>`:""}
+    <h4>Build mais usada contra ${esc(opp)}</h4>
+    <div class="kv">
+      ${c.starter.length?`<span>Início</span><div class="items">${c.starter.map(itemPic).join("")}</div>`:""}
+      ${c.core.length?`<span>Itens</span><div class="items">${c.core.map(itemPic).join("")}${c.core_stats&&c.core_stats.play?`<small>${pct(c.core_stats.win/c.core_stats.play,0)} em ${c.core_stats.play.toLocaleString("pt-BR")}</small>`:""}</div>`:""}
+      ${c.boots.length?`<span>Botas</span><div class="items">${c.boots.map(itemPic).join("")}<small>${esc(c.boots.map(b=>b.name).join(", "))}</small></div>`:""}
+      ${c.spells_best?`<span>Feitiços</span><div>${spellsHtml(c.spells_best)}<small style="color:var(--muted)">${pctS(c.spells_best.win,c.spells_best.play)} em ${c.spells_best.play.toLocaleString("pt-BR")}</small></div>`:""}
+      ${c.skills.length?`<span>Habilidades</span><div>maximizar ${c.skills.join(" › ")}</div>`:""}
+    </div>
+    ${c.rune_page?`<h4>Runas recomendadas contra ${esc(opp)}</h4>${runePageHtml(c.rune_page,true)}
+      <div class="rp-sub" style="margin-top:6px">${pctS(c.rune_page.win,c.rune_page.play)} de vitória em ${c.rune_page.play.toLocaleString("pt-BR")} jogos</div>
+      ${applyBtns(c.rune_page, c.spells_best, c.name)}
+      ${(c.rune_pages||[]).length>1?`<div class="mini-list">${c.rune_pages.slice(0,4).map(p=>`<div class="ml"><div>${esc(p.keystone.name||"")} com ${esc(p.secondary.name||"")}<br><span>${(p.secondary_runes||[]).map(x=>esc(x.name)).join(", ")}</span></div><span>${pctS(p.win,p.play)} em ${p.play.toLocaleString("pt-BR")}</span></div>`).join("")}</div>`:""}`:""}
+    ${(c.spells_list||[]).length>1?`<h4>Feitiços contra ${esc(opp)}</h4><div class="mini-list">${c.spells_list.map(sp=>`<div class="ml">${spellsHtml(sp)}<span>${pctS(sp.win,sp.play)} em ${sp.play.toLocaleString("pt-BR")}</span></div>`).join("")}</div>`:""}
+    <button class="duel-link" onclick="openStyles(${esc(JSON.stringify(c.name))},S.cmp.pos)">Formas de jogar ${esc(c.name)} no ${esc(S.cmpPosLabel)}</button>
+    ${c.tip?`<div class="tipbox">${esc(c.tip)}</div>`:""}
+  </div>`;
+}
+function compareHtml(r){
+  const A=r.a, B=r.b; S.cmpPosLabel=r.posLabel;
+  const games = A.vs ? A.vs.play : (B.vs ? B.vs.play : 0);
+  const wa = A.vs && A.vs.play ? A.vs.win/A.vs.play : (B.vs && B.vs.play ? 1-B.vs.win/B.vs.play : null);
+  const wb = wa==null ? null : 1-wa;
+  const styleTxt = [A.style&&`${esc(A.name)} costuma jogar ${STYLE[A.style]||esc(A.style)}`, B.style&&`${esc(B.name)}, ${STYLE[B.style]||esc(B.style)}`].filter(Boolean).join("; ");
+  return `<div class="duel">
+      <div class="side l" style="background-image:url('${imgUrl(A.alias,"splash")}'),url('${ddUrl(A.alias,"splash")}')"><div class="nm">${esc(A.name)}</div>
+        <div class="wr ${wa!=null&&wa>0.5?"lead":""}">${pct(wa)}</div><div class="sub">de vitória contra ${esc(B.name)}</div></div>
+      <div class="side r" style="background-image:url('${imgUrl(B.alias,"splash")}'),url('${ddUrl(B.alias,"splash")}')"><div class="nm">${esc(B.name)}</div>
+        <div class="wr ${wb!=null&&wb>0.5?"lead":""}">${pct(wb)}</div><div class="sub">de vitória contra ${esc(A.name)}</div></div>
+      <div class="vs">VS</div>
+    </div>
+    <div class="split">${wa!=null?`<i class="a" style="width:${wa*100}%"></i><i class="b" style="width:${wb*100}%"></i>`:""}</div>
+    <p class="games">${games?`${games.toLocaleString("pt-BR")} partidas ranqueadas com os dois no ${esc(r.posLabel)}.`:`Sem partidas suficientes dos dois juntos no ${esc(r.posLabel)}.`}${games&&games<500?" Amostra pequena: trate com cautela.":""} Dados: OP.GG.</p>
+    <div class="facts">
+      ${r.lane_adv?`<div class="fact"><span>Vantagem na rota</span><b>${esc(r.lane_adv)}</b></div>`:""}
+      ${r.solo_adv?`<div class="fact"><span>Mais abates solo</span><b>${esc(r.solo_adv)}</b></div>`:""}
+      ${styleTxt?`<div class="fact"><span>Estilo recomendado</span><b style="font-size:15px">${styleTxt}</b></div>`:""}
+    </div>
+    <div class="sides">${sideHtml(A,B.name)}${sideHtml(B,A.name)}</div>`;
+}
+
+/* ---------------- estatísticas e ajustes ---------------- */
+function fillForms(){
+  if(S.formsFilled) return;
+  S.formsFilled=true;
+  applyCompact(S.state.compact);
+  const a=S.state.account, st=S.state.settings;
+  $("region").innerHTML=S.state.regions.map(r=>`<option>${r}</option>`).join("");
+  $("sample").innerHTML=S.state.samples.map(r=>`<option>${esc(r)}</option>`).join("");
+  $("apiKey").value=a.api_key||""; $("region").value=(a.region||"br1").toUpperCase(); $("riotId").value=a.riot_id||"";
+  $("sample").value=a.sample; $("target").value=a.collect_target;
+  $("wComfort").value=st.weights.comfort??1; $("wMatchup").value=st.weights.matchup??1;
+  $("installDir").value=st.install_dir||""; $("onTop").checked=st.always_on_top;
+  showRange(); $("versionLine").textContent=`LoL Pick Helper ${S.state.version}. Só sugere: quem escolhe e trava o campeão é você.`;
+}
+function renderSource(){
+  const src=S.state.source;
+  document.querySelectorAll("#srcSeg button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.src===src));
+  document.querySelectorAll(".panel[data-src]").forEach(p=>p.hidden = p.dataset.src!==src);
+  const o=S.state.opgg;
+  $("oMatchups").textContent=o.matchups;
+  $("oMine").textContent=o.profile?o.profile.champions:"–";
+  $("oMineLbl").textContent=o.profile?`campeões de ${o.profile.name} na temporada`:"preencha o Riot ID para ver os seus";
+  $("oProgress").classList.toggle("busy", o.loading);
+  $("oProgress").firstElementChild.style.width=o.loading?"100%":(o.matchups?"100%":"0");
+  const ago=o.updated?Math.max(1,Math.round((Date.now()/1000-o.updated)/60)):0;
+  const posName = p => (POS.find(x=>x[0]===p)||[p,p])[1];
+  const miss = (o.missing||[]).length ? ` Sem dados para ${o.missing.map(m=>`${m.champ} no ${posName(m.pos)}`).join(", ")}: o campeão quase não é jogado nessa posição.` : "";
+  $("oMsg").textContent = o.error ? o.error : o.loading ? `Baixando do OP.GG… (${o.pending} na fila)` :
+    (o.matchups ? `Atualizado há ${ago<60?ago+" min":Math.round(ago/60)+" h"}.` : "Adicione campeões em Seus campeões para baixar os matchups deles.") + miss;
+  $("oMsg").style.color = o.error ? "var(--bad)" : "";
+}
+document.querySelectorAll("#srcSeg button").forEach(b=>b.addEventListener("click", async ()=>{ await api("set_source", b.dataset.src); refreshSoon(); toast(b.dataset.src==="opgg"?"Usando estatísticas do OP.GG.":"Usando as suas partidas baixadas."); }));
+$("oRefresh").addEventListener("click", async ()=>{ await api("refresh_opgg"); toast("Atualizando os dados do OP.GG."); });
+$("oSite").addEventListener("click", ()=>api("open_url","https://www.op.gg/lol/champions"));
+
+function renderStatsLive(){
+  const s=S.state.stats;
+  $("collect").disabled=s.busy; $("history").disabled=s.busy; $("stopStats").disabled=!s.busy;
+  $("progress").classList.toggle("busy", s.busy);
+  $("progress").firstElementChild.style.width=(s.busy||s.progress? Math.max(3,s.progress*100):0)+"%";
+  $("statsMsg").textContent=s.msg||"";
+  $("nTotal").textContent=s.total.toLocaleString("pt-BR"); $("nMine").textContent=s.mine.toLocaleString("pt-BR");
+  $("meter").style.width=Math.min(100,s.total/2000*100)+"%";
+  $("dbHint").textContent = (s.versions&&s.versions.length?`Usando os patches ${s.versions.join(" e ")}. `:"") +
+    (s.total<2000?`Para matchups confiáveis, junte pelo menos 2.000 partidas. Faltam ${(2000-s.total).toLocaleString("pt-BR")}.`:"Amostra boa para comparar matchups.");
+}
+function account(){ return {api_key:$("apiKey").value, region:$("region").value.toLowerCase(), riot_id:$("riotId").value, sample:$("sample").value, collect_target:$("target").value}; }
+function settings(){ return {weights:{comfort:+$("wComfort").value, matchup:+$("wMatchup").value}, install_dir:$("installDir").value, always_on_top:$("onTop").checked}; }
+["apiKey","region","riotId","sample","target"].forEach(id=>$(id).addEventListener("change", ()=>api("save_account", account())));
+["wComfort","wMatchup"].forEach(id=>{ $(id).addEventListener("input", showRange); $(id).addEventListener("change", saveSettings); });
+["installDir","onTop"].forEach(id=>$(id).addEventListener("change", saveSettings));
+function showRange(){ $("wComfortV").textContent=(+$("wComfort").value).toFixed(2).replace(/\.?0+$/,"")||"0"; $("wMatchupV").textContent=(+$("wMatchup").value).toFixed(2).replace(/\.?0+$/,"")||"0"; }
+async function saveSettings(){ await api("save_settings", settings()); refreshSoon(); toast("Ajustes salvos."); }
+$("eye").addEventListener("click", ()=>{ const k=$("apiKey"); const show=k.type==="password"; k.type=show?"text":"password"; $("eye").textContent=show?"Ocultar":"Mostrar"; });
+$("getKey").addEventListener("click", ()=>api("open_url","https://developer.riotgames.com/"));
+$("collect").addEventListener("click", ()=>startStats("collect"));
+$("history").addEventListener("click", ()=>startStats("history"));
+$("stopStats").addEventListener("click", ()=>api("stop_stats"));
+async function startStats(kind){ await api("save_account", account()); const r=await api("start_stats", kind); if(!r.ok) toast(r.msg, true); }
+$("clearStats").addEventListener("click", async ()=>{ if(!confirm("Apagar todas as partidas baixadas? Isso não pode ser desfeito.")) return; const r=await api("clear_stats"); toast(r.ok?"Estatísticas apagadas.":r.msg, !r.ok); refreshSoon(); });
+$("browse").addEventListener("click", async ()=>{ const p=await api("browse_folder"); if(p){ $("installDir").value=p; saveSettings(); } });
+$("openData").addEventListener("click", ()=>api("open_data_dir"));
+
+/* ---------------- modo compacto ---------------- */
+function applyCompact(on){ document.body.classList.toggle("compact", !!on); if(on){ show("live"); $("v-live").scrollTop=0; } }
+$("compactBtn").addEventListener("click", async ()=>{ applyCompact(true); await api("set_compact", true); });
+$("expandBtn").addEventListener("click", async ()=>{ applyCompact(false); await api("set_compact", false); });
+
+/* ---------------- início ---------------- */
+function boot(){ poll(); }
+if(window.pywebview && window.pywebview.api) boot(); else window.addEventListener("pywebviewready", boot);
+</script>
+</body>
+</html>

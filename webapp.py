@@ -1,0 +1,1079 @@
+"""
+LoL Pick Helper - interface nova (HTML dentro de uma janela do Windows, via pywebview).
+
+A página ui/index.html chama os métodos da classe Backend por
+window.pywebview.api.<método>(). Só sugere: nunca escolhe ou trava campeões.
+"""
+import copy
+import http.server
+import json
+import os
+import re
+import queue
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+import webbrowser
+
+import webview
+
+import core
+import opgg
+import stats
+
+
+class ImageCache:
+    """
+    Artes dos campeões guardadas no seu PC (pasta de dados/images).
+    Cada imagem é baixada uma vez do Data Dragon da Riot; se falhar, vem do
+    cliente do LoL (quando aberto). A página pega as imagens por um servidor
+    local em 127.0.0.1, só acessível do seu próprio computador.
+    """
+    DD = "https://ddragon.leagueoflegends.com/cdn"
+    LCU_PATHS = {
+        "icon": "/lol-game-data/assets/v1/champion-icons/{id}.png",
+        "tiles": "/lol-game-data/assets/v1/champion-tiles/{id}/{id}000.jpg",
+        "loading": "/lol-game-data/assets/v1/champion-tiles/{id}/{id}000.jpg",
+        "splash": "/lol-game-data/assets/v1/champion-splashes/{id}/{id}000.jpg",
+    }
+
+    def __init__(self, backend):
+        self.backend = backend
+        self.dir = os.path.join(core.data_dir(), "images")
+        os.makedirs(self.dir, exist_ok=True)
+        self._locks = {}
+        self._guard = threading.Lock()
+        self._slots = threading.Semaphore(4)  # no máximo 4 downloads ao mesmo tempo
+        cache = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                m = re.fullmatch(r"/img/(icon|tiles|loading|splash|item|rune|spell)/([A-Za-z0-9]{1,40})", self.path.split("?")[0])
+                data = cache.get_fast(m.group(1), m.group(2)) if m else None
+                temporary = False
+                if not data and m and m.group(1) in ("tiles", "loading", "splash", "icon"):
+                    data = cache.local_icon(m.group(2))  # enquanto a arte não baixa, mostra o ícone
+                    temporary = data is not None
+                if not data:
+                    self.send_response(404)
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png" if data[:4] == b"\x89PNG" else "image/jpeg")
+                self.send_header("Cache-Control", "no-store" if temporary else "max-age=604800")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(data)
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def _download(self, url):
+        req = urllib.request.Request(url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+        with self._slots:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                return r.read()
+
+    def local_icon(self, alias, only_client=False):
+        """Ícone salvo do cliente do LoL (pasta icons), usado como substituto temporário."""
+        cid = self.backend._id(alias)
+        if cid is None:
+            return None
+        paths = [os.path.join(core.icons_dir(), f"{cid}.png")]
+        if not only_client:
+            paths.insert(0, os.path.join(self.dir, "icon", alias + ".png"))
+        for path in paths:
+            if os.path.isfile(path) and os.path.getsize(path) > 0:
+                with open(path, "rb") as f:
+                    return f.read()
+        return None
+
+    def get_fast(self, kind, alias, wait=2.5):
+        """Responde em no máximo `wait` segundos; se a arte ainda não chegou, continua baixando por trás."""
+        path = os.path.join(self.dir, kind, alias + (".png" if kind in ("icon", "item", "rune", "spell") else ".jpg"))
+        if os.path.isfile(path) and os.path.getsize(path) > 0:
+            with open(path, "rb") as f:
+                return f.read()
+        t = threading.Thread(target=self.get, args=(kind, alias), daemon=True)
+        t.start()
+        t.join(wait)
+        if os.path.isfile(path) and os.path.getsize(path) > 0:
+            with open(path, "rb") as f:
+                return f.read()
+        return None
+
+    def prewarm(self, aliases):
+        """Baixa em segundo plano as artes dos seus campeões, uma de cada vez."""
+        def run():
+            for a in aliases:
+                for kind in ("icon", "tiles"):
+                    try:
+                        self.get(kind, a)
+                    except Exception:
+                        pass
+        threading.Thread(target=run, daemon=True).start()
+
+    def _rune_urls(self, rid):
+        info = self.backend._extras["runes"].get(int(rid)) if rid.isdigit() else None
+        return [f"{self.DD}/img/{info['icon']}"] if info and info.get("icon") else []
+
+    def _spell_urls(self, sid, version):
+        info = self.backend._extras["spells"].get(int(sid)) if sid.isdigit() else None
+        return [f"{self.DD}/{version}/img/spell/{info['image']}"] if info and version else []
+
+    def _from_lcu(self, kind, alias):
+        cid = self.backend._id(alias)
+        creds = core.find_credentials(self.backend._cfg.get("install_dir", ""), scan_process=False)
+        if cid is None or not creds:
+            return None
+        return core.LCU(*creds).get_bytes(self.LCU_PATHS[kind].format(id=cid))
+
+    def get(self, kind, alias):
+        path = os.path.join(self.dir, kind, alias + (".png" if kind in ("icon", "item", "rune", "spell") else ".jpg"))
+        if os.path.isfile(path) and os.path.getsize(path) > 0:
+            with open(path, "rb") as f:
+                return f.read()
+        with self._guard:
+            lock = self._locks.setdefault((kind, alias), threading.Lock())
+        with lock:  # evita baixar a mesma imagem duas vezes ao mesmo tempo
+            if os.path.isfile(path) and os.path.getsize(path) > 0:
+                with open(path, "rb") as f:
+                    return f.read()
+            version = self.backend._dd_version
+            urls = {
+                "icon": [f"{self.DD}/{version}/img/champion/{alias}.png"] if version else [],
+                "tiles": [f"{self.DD}/img/champion/tiles/{alias}_0.jpg",
+                          f"{self.DD}/img/champion/loading/{alias}_0.jpg"],
+                "loading": [f"{self.DD}/img/champion/loading/{alias}_0.jpg"],
+                "splash": [f"{self.DD}/img/champion/splash/{alias}_0.jpg"],
+                "item": [f"{self.DD}/{version}/img/item/{alias}.png"] if version else [],
+                "rune": self._rune_urls(alias),
+                "spell": self._spell_urls(alias, version),
+            }[kind]
+            if kind == "icon":
+                urls.append(f"{self.DD}/img/champion/tiles/{alias}_0.jpg")
+            data = None
+            if kind == "icon":  # ícones já salvos do cliente do LoL
+                data = self.local_icon(alias, only_client=True)
+            if not data and kind in self.LCU_PATHS:  # cliente aberto: arte local, sem internet
+                try:
+                    data = self._from_lcu(kind, alias)
+                except (urllib.error.URLError, OSError, ValueError):
+                    data = None
+            for url in ([] if data else urls):
+                for attempt in range(2):
+                    try:
+                        data = self._download(url)
+                        break
+                    except urllib.error.HTTPError as e:
+                        if e.code == 404:
+                            break
+                    except (urllib.error.URLError, OSError):
+                        pass
+                if data:
+                    break
+            if data:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                tmp = path + ".tmp"
+                with open(tmp, "wb") as f:
+                    f.write(data)
+                os.replace(tmp, path)
+            return data
+
+
+class Backend:
+    def __init__(self):
+        self._lock = threading.RLock()
+        self._window = None
+        self._cfg = core.load_config()
+        self._stop = threading.Event()
+        self._q = queue.Queue()
+
+        # campeões: id -> {"name", "alias"} ; names_index: nome normalizado -> id
+        self._dd_version, self._champs = core.load_ddragon_cache()
+        self._champs = {k: v for k, v in self._champs.items() if core.is_real_champion(k)}
+        self._extras = core.load_extras_cache()
+        for cid, name in core.load_champion_cache().items():
+            self._champs.setdefault(cid, {"name": name, "alias": core.guess_alias(name)})
+        self._names_index = {}
+        self._reindex()
+        self._champs_rev = 1
+
+        self._status = {"text": "Iniciando…", "level": "warn"}
+        self._session = None
+        self._cfg_rev = 0
+        self._db = stats.StatsDB(shared=True)
+        self._stats_stop = threading.Event()
+        self._stats_thread = None
+        self._stats_state = {"busy": False, "progress": 0.0, "msg": "", "error": None, "event_id": 0}
+        self._stats_rev = 0
+        self._memo_key = None
+        self._memo = None
+        self._drafts_path = os.path.join(core.data_dir(), "drafts.json")
+        self._drafts = self._load_drafts()
+        self._draft_open = None   # seleção em andamento
+        self._last_game = None
+        self._update = None
+        self._summary_rev = -1
+        self._summary = None
+
+        self._images = ImageCache(self)
+        self._opgg = opgg.Provider(on_update=self._opgg_updated)
+        self._apply_auto_pool()
+        self._prefetch()
+        self._prewarm_art()
+
+        threading.Thread(target=core.watch_client,
+                         args=(self._q, lambda: self._cfg.get("install_dir", ""), self._stop), daemon=True).start()
+        threading.Thread(target=self._pump, daemon=True).start()
+        threading.Thread(target=self._load_ddragon, daemon=True).start()
+        threading.Thread(target=self._check_update, daemon=True).start()
+
+    # ------------------------------------------------------------ internos
+    def _reindex(self):
+        idx = {}
+        for cid, c in sorted(self._champs.items(), reverse=True):  # ids menores ganham em caso de nome repetido
+            if not core.is_real_champion(cid):
+                continue
+            for n in (c.get("name"), c.get("alias"), *c.get("other_names", [])):
+                if n:
+                    idx[core.norm(n)] = cid
+        self._names_index = idx
+
+    def _id(self, name):
+        return self._names_index.get(core.norm(name))
+
+    def _canon(self, name):
+        cid = self._id(name)
+        return self._champs[cid]["name"] if cid in self._champs else name
+
+    def _alias(self, name):
+        cid = self._id(name)
+        if cid in self._champs and self._champs[cid].get("alias"):
+            return self._champs[cid]["alias"]
+        return core.guess_alias(name)
+
+    def _champ_obj(self, name):
+        return {"name": self._canon(name), "alias": self._alias(name)}
+
+    def _prewarm_art(self):
+        aliases = []
+        for champs in self._cfg["pool"].values():
+            for c in champs:
+                a = self._alias(c["champ"])
+                if a not in aliases:
+                    aliases.append(a)
+        self._images.prewarm(aliases)
+
+    # ---- histórico de seleções e resultados -------------------------------
+    def _load_drafts(self):
+        try:
+            with open(self._drafts_path, encoding="utf-8") as f:
+                d = json.load(f)
+            return d if isinstance(d, list) else []
+        except (OSError, ValueError):
+            return []
+
+    def _save_drafts(self):
+        try:
+            tmp = self._drafts_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self._drafts[-300:], f, ensure_ascii=False)
+            os.replace(tmp, self._drafts_path)
+        except OSError:
+            pass
+
+    def _track_draft(self, live):
+        """Anota a recomendação enquanto você ainda não travou o campeão."""
+        s = self._session
+        if not s or not live:
+            return
+        d = self._draft_open or {"ts": time.time(), "position": s.get("position", "")}
+        if not s.get("my_locked") and live["results"]:
+            d["recommended"] = live["results"][0]["champ"]
+            d["score"] = live["results"][0]["score"]
+        if s.get("my_champion"):
+            d["picked"] = self._canon(s["my_champion"])
+        if live.get("lane"):
+            d["lane"] = live["lane"]
+        d["enemies"] = [e["name"] for e in live["enemies"]]
+        self._draft_open = d
+
+    def _close_draft(self):
+        d = self._draft_open
+        self._draft_open = None
+        if d and d.get("picked"):
+            d["result"] = None
+            self._drafts.append(d)
+            self._save_drafts()
+
+    def _game_ended(self, g):
+        champ = self._canon(g.get("champion") or "")
+        entry = next((d for d in reversed(self._drafts)
+                      if d.get("result") is None and d.get("picked") and core.norm(d["picked"]) == core.norm(champ)
+                      and time.time() - d.get("ts", 0) < 4 * 3600), None)
+        if entry is None:  # partida sem seleção registrada (ex.: programa aberto depois)
+            entry = {"ts": g.get("ts", time.time()), "position": "", "picked": champ}
+            self._drafts.append(entry)
+        entry["result"] = "win" if g.get("win") else "loss"
+        entry["length"] = g.get("length", 0)
+        self._save_drafts()
+        self._last_game = dict(entry)
+
+    # ---- atualização automática ----------------------------------------
+    @staticmethod
+    def _version_tuple(v):
+        return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3]) or (0,)
+
+    def _check_update(self):
+        """Procura uma versão nova publicada no GitHub (uma vez ao abrir e a cada 6 horas)."""
+        while not self._stop.is_set():
+            try:
+                req = urllib.request.Request(f"https://api.github.com/repos/{core.UPDATE_REPO}/releases/latest",
+                                             headers={"Accept": "application/vnd.github+json",
+                                                      "User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    rel = json.loads(r.read().decode("utf-8"))
+                asset = next((a for a in rel.get("assets", []) if a.get("name", "").lower().endswith(".exe")), None)
+                if asset and self._version_tuple(rel.get("tag_name")) > self._version_tuple(core.APP_VERSION):
+                    self._update = {"version": str(rel.get("tag_name", "")).lstrip("v"), "url": asset["browser_download_url"],
+                                    "notes": (rel.get("body") or "")[:600], "size": asset.get("size", 0), "state": "available"}
+            except (urllib.error.URLError, OSError, ValueError, KeyError):
+                pass
+            self._stop.wait(6 * 3600)
+
+    def install_update(self):
+        """Baixa o instalador da versão nova, abre e fecha o programa para ele atualizar."""
+        up = self._update
+        if not up:
+            return {"ok": False, "msg": "Nenhuma atualização disponível."}
+        import tempfile
+        up["state"] = "downloading"
+        try:
+            path = os.path.join(tempfile.gettempdir(), f"LoLPickHelper-Setup-{up['version']}.exe")
+            req = urllib.request.Request(up["url"], headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+            with urllib.request.urlopen(req, timeout=120) as r, open(path + ".part", "wb") as f:
+                while True:
+                    chunk = r.read(256 * 1024)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+            os.replace(path + ".part", path)
+        except (urllib.error.URLError, OSError) as e:
+            up["state"] = "available"
+            return {"ok": False, "msg": f"Não consegui baixar a atualização ({e.__class__.__name__})."}
+        up["state"] = "installing"
+        if os.name == "nt":
+            subprocess.Popen([path, "/SILENT", "/SP-", "/NORESTART", "/CLOSEAPPLICATIONS"], close_fds=True)
+            threading.Timer(1.5, lambda: self._window and self._window.destroy()).start()
+        return {"ok": True, "msg": f"Instalando a versão {up['version']}…"}
+
+    def _source(self):
+        return self._cfg.get("stats_source", "opgg")
+
+    def _riot_key(self):
+        rid = self._cfg.get("riot_id", "")
+        return f"{rid}|{self._cfg.get('region', 'br1')}" if rid and "#" in rid else None
+
+    def _opgg_updated(self):
+        with self._lock:
+            self._stats_rev += 1
+            changed = self._apply_auto_pool()
+        if changed:
+            self._prefetch()
+
+    def _apply_auto_pool(self):
+        """Monta/atualiza Seus campeões a partir do seu histórico (Riot ID). Devolve True se mudou."""
+        key = self._riot_key()
+        if not key or not self._cfg.get("auto_pool", True):
+            return False
+        mine = self._opgg.my_champions(key)
+        if not mine:
+            return False
+        hidden = set(self._cfg.get("hidden_auto", []))
+        wanted = {}  # pos -> [entries]
+        for r in mine:
+            cid = r["id"]
+            name = self._champs.get(cid, {}).get("name") or self._opgg.cache["champions"]["data"].get(str(cid), {}).get("name")
+            if not name:
+                continue
+            for pos in r["positions"]:
+                if f"{core.norm(name)}|{pos}" in hidden:
+                    continue
+                wanted.setdefault(pos, []).append({"champ": name, "comfort": r["comfort"], "auto": True,
+                                                   "games": r["games"], "wins": r["wins"],
+                                                   "recent": r["recent"], "recent_wins": r["recent_wins"]})
+        before = json.dumps(self._cfg["pool"], sort_keys=True)
+        for pos, _label in core.POSITIONS:
+            old = self._cfg["pool"].get(pos, [])
+            keep = [e for e in old if not e.get("auto")]
+            keep_ids = {self._id(e["champ"]) for e in keep}
+            stats_by_id = {self._id(e["champ"]): e for e in wanted.get(pos, [])}
+            for e in keep:  # campeões ajustados por você: só atualiza os números
+                st = stats_by_id.get(self._id(e["champ"]))
+                if st:
+                    e.update({k: st[k] for k in ("games", "wins", "recent", "recent_wins")})
+            autos = [e for e in wanted.get(pos, []) if self._id(e["champ"]) not in keep_ids][:8]
+            if keep or autos:
+                self._cfg["pool"][pos] = keep + autos
+        if json.dumps(self._cfg["pool"], sort_keys=True) != before:
+            self._save()
+            return True
+        return False
+
+    def _prefetch(self, only_pos=None):
+        """Pede ao OP.GG os dados dos seus campeões (em segundo plano)."""
+        if self._source() != "opgg":
+            return
+        by_pos = {}
+        for pos, champs in self._cfg["pool"].items():
+            if only_pos and pos != only_pos:
+                continue
+            by_pos[pos] = [self._id(c["champ"]) for c in champs]
+        self._opgg.want(by_pos, self._cfg.get("riot_id", ""), self._cfg.get("region", "br1"))
+
+    def _dmg(self, cid):
+        """'AP', 'AD' ou None, pelo perfil oficial do campeão (Data Dragon)."""
+        info = (self._champs.get(cid) or {}).get("info") or {}
+        if not info:
+            return None
+        return "AP" if info.get("magic", 0) > info.get("attack", 0) else "AD"
+
+    def _is_tank(self, cid):
+        return "Tank" in ((self._champs.get(cid) or {}).get("tags") or [])
+
+    def _comp_effect(self, cid, ally_ids):
+        """Bônus ou penalidade pela composição do seu time (dano físico/mágico e linha de frente)."""
+        dm = [self._dmg(a) for a in ally_ids]
+        ad, ap = dm.count("AD"), dm.count("AP")
+        me = self._dmg(cid)
+        pts, why = 0.0, []
+        if me and ad - ap >= 2:
+            pts += 2.0 if me == "AP" else -1.0
+            why.append(f"seu time tem {ad} de dano físico" + (": um mágico equilibra" if me == "AP" else ""))
+        elif me and ap - ad >= 2:
+            pts += 2.0 if me == "AD" else -1.0
+            why.append(f"seu time tem {ap} de dano mágico" + (": um físico equilibra" if me == "AD" else ""))
+        if len(ally_ids) >= 2 and not any(self._is_tank(a) for a in ally_ids) and self._is_tank(cid):
+            pts += 1.5
+            why.append("seu time ainda não tem linha de frente")
+        return pts, why
+
+    def _load_ddragon(self):
+        try:
+            version, champs = core.fetch_ddragon()
+        except Exception:
+            return  # sem internet: fica com o que já está salvo
+        with self._lock:
+            self._dd_version = version
+            for cid, c in champs.items():
+                cur = self._champs.get(cid)
+                if cur and cur.get("from_client"):
+                    cur["alias"] = c["alias"]
+                    cur["tags"], cur["info"] = c.get("tags", []), c.get("info", {})
+                    cur.setdefault("other_names", []).append(c["name"])
+                else:
+                    self._champs[cid] = c
+            self._reindex()
+            self._champs_rev += 1
+            core.save_ddragon_cache(version, {k: {"name": v["name"], "alias": v["alias"], "tags": v.get("tags", []),
+                                                  "info": v.get("info", {})}
+                                              for k, v in self._champs.items() if core.is_real_champion(k)})
+        self._prewarm_art()
+        if self._extras.get("version") != version or not self._extras.get("spells"):
+            try:
+                extras = core.fetch_ddragon_extras(version)
+                self._extras = extras
+                core.save_extras_cache(extras)
+            except Exception:
+                pass
+
+    def _pump(self):
+        while not self._stop.is_set():
+            try:
+                kind, data = self._q.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            with self._lock:
+                if kind == "status":
+                    level = "good" if data.startswith(("Conectado", "Seleção")) else \
+                        "bad" if data.startswith("Sem") else "warn"
+                    self._status = {"text": data, "level": level}
+                elif kind == "champions":
+                    # nomes no idioma do seu cliente têm prioridade
+                    data = {k: v for k, v in data.items() if core.is_real_champion(k)}
+                    for cid, name in data.items():
+                        cur = self._champs.setdefault(cid, {"name": name, "alias": core.guess_alias(name)})
+                        if cur["name"] != name:
+                            cur.setdefault("other_names", []).append(cur["name"])
+                            cur["name"] = name
+                        cur["from_client"] = True
+                    core.save_champion_cache(data)
+                    self._reindex()
+                    self._champs_rev += 1
+                elif kind == "aliases":
+                    for cid, alias in data.items():
+                        if cid in self._champs and core.is_real_champion(cid):
+                            self._champs[cid]["alias"] = alias
+                    self._reindex()
+                    self._champs_rev += 1
+                elif kind == "session":
+                    if data and not self._session:
+                        self._prefetch()
+                        self._last_game = None
+                    if not data and self._session:
+                        self._close_draft()
+                    self._session = data
+                    if data and self._window is not None:
+                        try:
+                            self._window.restore()
+                            self._window.show()
+                        except Exception:
+                            pass
+                elif kind == "game_end":
+                    self._game_ended(data)
+                    self._stats_rev += 1
+                elif kind == "stats_progress":
+                    done, total, text = data
+                    self._stats_state.update(progress=done / max(1, total), msg=text)
+                    self._stats_rev += 1
+                elif kind in ("stats_done", "stats_error"):
+                    self._stats_state.update(busy=False, msg=data,
+                                            error=data if kind == "stats_error" else None,
+                                            progress=1.0 if kind == "stats_done" else self._stats_state["progress"])
+                    self._stats_state["event_id"] += 1
+                    self._stats_rev += 1
+
+    def _save(self):
+        core.save_config(self._cfg)
+        self._cfg_rev += 1
+
+    def _stats_summary(self):
+        if self._summary_rev != self._stats_rev:
+            self._summary = self._db.summary()
+            self._summary_rev = self._stats_rev
+        return self._summary
+
+    def _compute_live(self):
+        s = self._session
+        if not s:
+            return None
+        source = self._source()
+        summary = self._stats_summary()
+        has_stats = source == "opgg" or summary["total"] > 0 or summary["mine"] > 0
+
+        # tudo convertido para o mesmo nome (o do seu cliente), comparando por id
+        cfg = copy.deepcopy(self._cfg)
+        for pos, champs in cfg["pool"].items():
+            for c in champs:
+                c["champ"] = self._canon(c["champ"])
+        cfg["matchups"] = {self._canon(me): {self._canon(e): v for e, v in t.items()}
+                           for me, t in cfg["matchups"].items()}
+        enemies = [self._canon(n) for n in s["enemies"]]
+        allies = [self._canon(n) for n in s["allies"]]
+        banned = [self._canon(n) for n in s["banned"]]
+        position = s["position"]
+
+        unavailable = {core.norm(n) for n in enemies + allies + banned}
+        not_owned = []
+        if s.get("owned"):
+            owned = {self._id(n) for n in s["owned"]}
+            for c in core.pool_champs(cfg, position):
+                if self._id(c["champ"]) not in owned:
+                    unavailable.add(core.norm(c["champ"]))
+                    not_owned.append(c["champ"])
+
+        names = {**self._db.champ_names(), **{i: c["name"] for i, c in self._champs.items()}}
+        ally_ids = [i for i in (self._id(n) for n in allies) if i is not None]
+        excluded_ids = {i for i in (self._id(n) for n in allies + banned) if i is not None}
+        stats_fn = None
+        if source == "opgg":
+            if position not in self._cfg["pool"] or not self._cfg["pool"].get(position):
+                self._opgg.want({position: [self._id(c["champ"]) for c in core.pool_champs(cfg, position)]},
+                                self._cfg.get("riot_id", ""), self._cfg.get("region", "br1"))
+
+            def stats_fn(champ, pos, enemy_names):
+                cid = self._id(champ)
+                if cid is None:
+                    return 0.0, [], {}
+                eids = [self._id(e) for e in enemy_names if self._id(e) is not None]
+                pts, why, _g, parts = self._opgg.evaluate(cid, pos, eids, names, self._riot_key(),
+                                                          ally_ids=ally_ids, excluded=excluded_ids)
+                cp, cwhy = self._comp_effect(cid, ally_ids)
+                if cp:
+                    parts["comp"] = cp
+                    pts += cp
+                    why = why + cwhy
+                return pts, why, parts
+        elif has_stats:
+            def stats_fn(champ, pos, enemy_names):
+                cid = self._id(champ)
+                if cid is None:
+                    return 0.0, [], {}
+                eids = [self._id(e) for e in enemy_names if self._id(e) is not None]
+                pts, why, _g, parts = stats.evaluate(self._db, cid, pos, eids, names)
+                return pts, why, parts
+
+        results = core.recommend(cfg, position, enemies, unavailable, stats_fn)
+        lane_id = results[0][4].get("lane_id") if results else None
+        bans = []
+        if source == "opgg" and position in opgg.POS_OPGG:
+            pool_ids = [(self._id(c["champ"]), float(c.get("comfort", 3))) for c in core.pool_champs(cfg, position)]
+            pool_ids = [(i, cmf) for i, cmf in pool_ids if i is not None]
+            taken = {i for i in (self._id(n) for n in enemies + allies + banned) if i is not None} | {i for i, _ in pool_ids}
+            for e, threat, det in self._opgg.ban_suggestions(pool_ids, position, taken, names):
+                ename = self._canon(names.get(e, str(e)))
+                bans.append({**self._champ_obj(ename), "threat": round(threat, 1),
+                             "reason": ", ".join(f"{self._canon(names.get(c, str(c)))} {wr * 100:.0f}%" for c, wr in det[:3])})
+        return {
+            "position": position,
+            "posLabel": core.POS_LABEL.get(position, "Posição não definida"),
+            "posHasPool": bool(cfg["pool"].get(position)),
+            "enemies": [self._champ_obj(n) for n in enemies],
+            "allies": [self._champ_obj(n) for n in allies],
+            "banned": [self._champ_obj(n) for n in banned],
+            "notOwned": [self._champ_obj(n) for n in not_owned],
+            "lane": names.get(lane_id) and self._canon(names[lane_id]),
+            "hasStats": has_stats,
+            "bans": bans,
+            "phase": s.get("phase", ""),
+            "myAction": s.get("my_action"),
+            "source": source,
+            "statsLoading": source == "opgg" and self._opgg.status()["loading"],
+            "results": [{
+                "champ": champ, "alias": self._alias(champ), "score": round(score, 2),
+                "comfort": comfort, "reasons": reasons,
+                "parts": {k: round(v, 2) for k, v in parts.items() if k != "lane_id"},
+            } for score, champ, comfort, reasons, parts in results],
+        }
+
+    # ------------------------------------------------- métodos para o JS
+    def get_state(self):
+        with self._lock:
+            key = (json.dumps(self._session, sort_keys=True), self._cfg_rev, self._stats_rev, self._champs_rev)
+            if key != self._memo_key:
+                try:
+                    self._memo = self._compute_live()
+                    self._track_draft(self._memo)
+                except Exception as e:  # nunca derruba a interface
+                    self._memo = None
+                    self._status = {"text": f"Erro ao calcular: {e}", "level": "bad"}
+                self._memo_key = key
+            summary = self._stats_summary()
+            return {
+                "version": core.APP_VERSION,
+                "update": self._update,
+                "imgBase": self._images.base,
+                "status": self._status,
+                "champsRev": self._champs_rev,
+                "live": self._memo,
+                "pool": self._cfg["pool"],
+                "matchups": self._cfg["matchups"],
+                "compact": bool(self._cfg.get("compact", False)),
+                "settings": {
+                    "weights": self._cfg.get("weights", {}),
+                    "install_dir": self._cfg.get("install_dir", ""),
+                    "always_on_top": bool(self._cfg.get("always_on_top", True)),
+                },
+                "account": {k: self._cfg.get(k) for k in ("api_key", "region", "riot_id", "sample", "collect_target")},
+                "stats": {**summary, **self._stats_state},
+                "source": self._source(),
+                "autoPool": bool(self._cfg.get("auto_pool", True)),
+                "hiddenCount": len(self._cfg.get("hidden_auto", [])),
+                "opgg": self._opgg.status(),
+                "regions": [r.upper() for r in stats.REGIONS],
+                "lastGame": self._last_game and self._history_row(self._last_game),
+                "samples": list(stats.SAMPLES),
+            }
+
+    def get_champions(self):
+        with self._lock:
+            champs = [{"id": cid, "name": c["name"], "alias": c.get("alias") or core.guess_alias(c["name"])}
+                      for cid, c in self._champs.items() if core.is_real_champion(cid)]
+            return {"version": self._dd_version, "champions": sorted(champs, key=lambda c: core.norm(c["name"]))}
+
+    def set_pool(self, pos, champ, comfort):
+        with self._lock:
+            pos = core.POS_ALIASES.get(pos, pos)
+            name = self._canon(champ)
+            comfort = max(1, min(5, int(comfort)))
+            pool = self._cfg["pool"].setdefault(pos, [])
+            for c in pool:
+                if core.norm(self._canon(c["champ"])) == core.norm(name):
+                    c["champ"], c["comfort"], c["auto"] = name, comfort, False
+                    break
+            else:
+                pool.append({"champ": name, "comfort": comfort, "auto": False})
+            hid = f"{core.norm(name)}|{pos}"
+            if hid in self._cfg.get("hidden_auto", []):
+                self._cfg["hidden_auto"].remove(hid)
+            self._save()
+        self._prefetch(pos)
+        return True
+
+    def remove_pool(self, pos, champ):
+        with self._lock:
+            pos = core.POS_ALIASES.get(pos, pos)
+            target = core.norm(self._canon(champ))
+            removed = [c for c in self._cfg["pool"].get(pos, []) if core.norm(self._canon(c["champ"])) == target]
+            self._cfg["pool"][pos] = [c for c in self._cfg["pool"].get(pos, [])
+                                     if core.norm(self._canon(c["champ"])) != target]
+            if self._riot_key():  # não volta sozinho na próxima atualização
+                hidden = self._cfg.setdefault("hidden_auto", [])
+                if f"{target}|{pos}" not in hidden and removed:
+                    hidden.append(f"{target}|{pos}")
+            self._save()
+            return True
+
+    def set_matchup(self, me, enemy, value):
+        with self._lock:
+            me, enemy = self._canon(me), self._canon(enemy)
+            key, table = core.find_matchups(self._cfg, me)
+            if key is None:
+                key, table = me, {}
+                self._cfg["matchups"][key] = table
+            for existing in list(table):
+                if core.norm(self._canon(existing)) == core.norm(enemy):
+                    del table[existing]
+            value = max(-3, min(3, int(value)))
+            if value:
+                table[enemy] = value
+            self._save()
+            return True
+
+    def save_settings(self, settings):
+        with self._lock:
+            w = settings.get("weights") or {}
+            self._cfg["weights"] = {"comfort": max(0.0, float(w.get("comfort", 1.0))),
+                                   "matchup": max(0.0, float(w.get("matchup", 1.0)))}
+            self._cfg["install_dir"] = str(settings.get("install_dir", "")).strip()
+            self._cfg["always_on_top"] = bool(settings.get("always_on_top", True))
+            self._save()
+        if self._window is not None:
+            try:
+                self._window.on_top = self._cfg["always_on_top"]
+            except Exception:
+                pass
+        return True
+
+    def save_account(self, account):
+        with self._lock:
+            self._cfg["api_key"] = str(account.get("api_key", "")).strip()
+            region = str(account.get("region", "br1")).lower()
+            self._cfg["region"] = region if region in stats.REGIONAL else "br1"
+            new_id = str(account.get("riot_id", "")).strip()
+            if new_id != self._cfg.get("riot_id", ""):
+                self._cfg["hidden_auto"] = []
+            self._cfg["riot_id"] = new_id
+            self._cfg["sample"] = account.get("sample") if account.get("sample") in stats.SAMPLES \
+                else "Challenger + Grão-Mestre"
+            try:
+                self._cfg["collect_target"] = max(10, int(float(account.get("collect_target", 1000))))
+            except (TypeError, ValueError):
+                self._cfg["collect_target"] = 1000
+            self._save()
+        self._prefetch()
+        return True
+
+    def set_source(self, source):
+        with self._lock:
+            self._cfg["stats_source"] = "riot" if source == "riot" else "opgg"
+            self._save()
+        self._prefetch()
+        return True
+
+    def set_auto_pool(self, enabled):
+        with self._lock:
+            self._cfg["auto_pool"] = bool(enabled)
+            self._save()
+            if enabled:
+                self._apply_auto_pool()
+        self._prefetch()
+        return True
+
+    def restore_hidden(self):
+        with self._lock:
+            self._cfg["hidden_auto"] = []
+            self._save()
+            self._apply_auto_pool()
+        self._prefetch()
+        return True
+
+    def sync_account(self):
+        """Baixa de novo o seu perfil e as suas partidas."""
+        with self._lock:
+            self._opgg.cache["profile"]["t"] = 0
+            self._opgg.cache["games"]["t"] = 0
+        self._prefetch()
+        return True
+
+    def champ_insights(self, champ, pos):
+        with self._lock:
+            cid = self._id(champ)
+            if cid is None:
+                return None
+            pos = core.POS_ALIASES.get(pos, pos)
+            data = self._opgg.insights(cid, pos, self._riot_key())
+            obj = lambda e: self._champ_obj(self._champs.get(e, {}).get("name") or
+                                            self._opgg.cache["champions"]["data"].get(str(e), {}).get("name") or str(e))
+            conv = lambda rows: [{**obj(e), "games": g, "wins": w} for e, g, w in rows]
+            return {"mine": conv(data["mine"]), "best": conv(data["best"]), "worst": conv(data["worst"]),
+                    "base": data["base"]}
+
+    def compare(self, champ_a, champ_b, pos):
+        """Confronto entre dois campeões na mesma rota, com dados globais do OP.GG."""
+        a, b = self._id(champ_a), self._id(champ_b)
+        pos = core.POS_ALIASES.get(pos, pos)
+        if a is None or b is None:
+            return {"ok": False, "msg": "Escolha os dois campeões."}
+        if a == b:
+            return {"ok": False, "msg": "Escolha dois campeões diferentes."}
+        try:
+            r = self._opgg.compare(a, b, pos)
+        except opgg.OPGGError as e:
+            msg = str(e)
+            if msg.startswith("no_data:"):
+                who = self._canon(champ_a if msg.endswith(str(a)) else champ_b)
+                msg = f"O OP.GG não tem partidas de {who} no {core.POS_LABEL.get(pos, pos)}."
+            return {"ok": False, "msg": msg}
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Sem conexão com o OP.GG ({e.__class__.__name__})."}
+        r = self._decorate(r)
+        return {"ok": True, "a": {**self._champ_obj(champ_a), **r["a"]}, "b": {**self._champ_obj(champ_b), **r["b"]},
+                "lane_adv": r["lane_adv"], "solo_adv": r["solo_adv"], "pos": pos,
+                "posLabel": core.POS_LABEL.get(pos, pos)}
+
+    def _decorate(self, obj):
+        """Completa runas de atributo (shards) e feitiços com nomes para a página."""
+        if isinstance(obj, dict):
+            out = {}
+            for k, v in obj.items():
+                if k == "shards" and isinstance(v, list):
+                    out[k] = [{"id": i, "name": self._extras["runes"].get(i, {}).get("name", str(i))} for i in v]
+                else:
+                    out[k] = self._decorate(v)
+            return out
+        if isinstance(obj, list):
+            return [self._decorate(v) for v in obj]
+        return obj
+
+    def matchup_build(self, champ, opp, pos):
+        """Runas, feitiços e itens recomendados de champ contra opp."""
+        a, b = self._id(champ), self._id(opp)
+        pos = core.POS_ALIASES.get(pos, pos)
+        if a is None or b is None or a == b:
+            return {"ok": False, "msg": "Confronto inválido."}
+        try:
+            side = self._opgg.matchup_detail(a, b, pos)
+        except opgg.OPGGError as e:
+            msg = str(e)
+            if msg.startswith("no_data:"):
+                msg = f"O OP.GG não tem dados desse confronto no {core.POS_LABEL.get(pos, pos)}."
+            return {"ok": False, "msg": msg}
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Sem conexão com o OP.GG ({e.__class__.__name__})."}
+        return {"ok": True, **self._decorate(side)}
+
+    def playstyles(self, champ, pos):
+        """Formas de jogar o campeão na rota (vários estilos de runas, feitiços e itens)."""
+        cid = self._id(champ)
+        pos = core.POS_ALIASES.get(pos, pos)
+        if cid is None:
+            return {"ok": False, "msg": "Campeão desconhecido."}
+        try:
+            r = self._opgg.playstyles(cid, pos)
+        except opgg.OPGGError as e:
+            msg = str(e)
+            if msg.startswith("no_data:"):
+                msg = f"O OP.GG não tem dados de {self._canon(champ)} no {core.POS_LABEL.get(pos, pos)}."
+            return {"ok": False, "msg": msg}
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Sem conexão com o OP.GG ({e.__class__.__name__})."}
+        names = lambda e: self._champs.get(e, {}).get("name") or str(e)
+        return {"ok": True, **self._decorate(r), "opponents": [names(e) for e in r["opponents"]],
+                "posLabel": core.POS_LABEL.get(pos, pos)}
+
+    # ---- ações no cliente (sempre por clique seu) ---------------------------
+    def _lcu(self):
+        creds = core.find_credentials(self._cfg.get("install_dir", ""))
+        return core.LCU(*creds) if creds else None
+
+    def apply_runes(self, page, champ=""):
+        """Cria ou atualiza a página de runas 'LoL Pick Helper' no cliente e a deixa selecionada."""
+        try:
+            perks = [page["keystone"]["id"]] + [r["id"] for r in page.get("primary_runes", [])][:3] + \
+                    [r["id"] for r in page.get("secondary_runes", [])][:2]
+            shards = [s["id"] if isinstance(s, dict) else s for s in page.get("shards", [])][:3]
+            perks += shards if len(shards) == 3 else [5008, 5008, 5011]
+            body = {"name": f"LoL Pick Helper {champ}".strip()[:25], "primaryStyleId": page["primary"]["id"],
+                    "subStyleId": page["secondary"]["id"], "selectedPerkIds": perks, "current": True}
+        except (KeyError, TypeError):
+            return {"ok": False, "msg": "Página de runas incompleta."}
+        if len(perks) != 9 or None in perks:
+            return {"ok": False, "msg": "Página de runas incompleta."}
+        lcu = self._lcu()
+        if not lcu:
+            return {"ok": False, "msg": "Abra o cliente do LoL para aplicar as runas."}
+        try:
+            pages = lcu.get("/lol-perks/v1/pages") or []
+            own = next((p for p in pages if str(p.get("name", "")).startswith("LoL Pick Helper")
+                        and p.get("isDeletable", True)), None)
+            if own:
+                lcu.request("DELETE", f"/lol-perks/v1/pages/{own['id']}")
+            lcu.request("POST", "/lol-perks/v1/pages", body)
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 403):
+                return {"ok": False, "msg": "Todas as suas páginas de runas estão ocupadas. Apague uma no cliente "
+                                            "(ou renomeie uma para \"LoL Pick Helper\") e tente de novo."}
+            return {"ok": False, "msg": f"O cliente recusou a página (erro {e.code})."}
+        except (urllib.error.URLError, OSError, ValueError):
+            return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
+        return {"ok": True, "msg": f"Runas aplicadas: {page['keystone'].get('name', '')} com {page['secondary'].get('name', '')}."}
+
+    def apply_spells(self, ids, names=None):
+        """Troca os feitiços na seleção de campeões, mantendo o Flash na tecla em que você já usa."""
+        ids = [int(i) for i in (ids or [])][:2]
+        if len(ids) != 2:
+            return {"ok": False, "msg": "Combinação de feitiços inválida."}
+        lcu = self._lcu()
+        if not lcu:
+            return {"ok": False, "msg": "Abra o cliente do LoL para aplicar os feitiços."}
+        try:
+            session = lcu.get("/lol-champ-select/v1/session")
+            if not session:
+                return {"ok": False, "msg": "Os feitiços só podem ser trocados durante a seleção de campeões."}
+            me = next((p for p in session.get("myTeam", []) if p.get("cellId") == session.get("localPlayerCellId")), {})
+            a, b = ids
+            if 4 in ids:  # Flash fica onde você já costuma usar (D ou F)
+                other = b if a == 4 else a
+                a, b = (4, other) if me.get("spell1Id") == 4 else (other, 4)
+            lcu.request("PATCH", "/lol-champ-select/v1/session/my-selection", {"spell1Id": a, "spell2Id": b})
+        except urllib.error.HTTPError as e:
+            return {"ok": False, "msg": f"O cliente recusou a troca (erro {e.code})."}
+        except (urllib.error.URLError, OSError, ValueError):
+            return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
+        return {"ok": True, "msg": "Feitiços aplicados" + (f": {' e '.join(names)}." if names else ".")}
+
+    def _history_row(self, d):
+        row = {"ts": d.get("ts"), "position": d.get("position", ""),
+               "posLabel": core.POS_LABEL.get(d.get("position", ""), ""), "result": d.get("result"),
+               "length": d.get("length", 0), "score": d.get("score")}
+        for k in ("recommended", "picked", "lane"):
+            row[k] = self._champ_obj(d[k]) if d.get(k) else None
+        row["followed"] = bool(d.get("recommended") and d.get("picked")
+                               and core.norm(d["recommended"]) == core.norm(d["picked"]))
+        return row
+
+    def get_history(self):
+        with self._lock:
+            rows = [self._history_row(d) for d in reversed(self._drafts)][:60]
+            done = [r for r in (self._history_row(d) for d in self._drafts) if r["result"] and r["recommended"]]
+            agg = lambda rs: {"games": len(rs), "wins": sum(1 for r in rs if r["result"] == "win")}
+            return {"rows": rows, "followed": agg([r for r in done if r["followed"]]),
+                    "other": agg([r for r in done if not r["followed"]])}
+
+    def clear_history(self):
+        with self._lock:
+            self._drafts = []
+            self._save_drafts()
+            return True
+
+    def set_compact(self, on):
+        """Janela pequena só com a recomendação (ou de volta ao tamanho normal)."""
+        with self._lock:
+            self._cfg["compact"] = bool(on)
+            self._save()
+        if self._window is not None:
+            try:
+                if on:
+                    self._window.resize(420, 680)
+                else:
+                    self._window.resize(1080, 760)
+            except Exception:
+                pass
+        return True
+
+    def refresh_opgg(self):
+        self._opgg.expire()
+        self._prefetch()
+        return True
+
+    def start_stats(self, kind):
+        with self._lock:
+            if self._stats_thread and self._stats_thread.is_alive():
+                return {"ok": False, "msg": "Já existe uma coleta em andamento."}
+            cfg = self._cfg
+            if kind == "collect" and not cfg.get("api_key"):
+                return {"ok": False, "msg": "Para baixar partidas você precisa de uma chave da API da Riot."}
+            self._stats_stop = threading.Event()
+            limits = cfg.get("rate_limits") or stats.DEV_KEY_LIMITS
+            if kind == "collect":
+                fn = stats.collect_high_elo
+                args = (self._q, self._stats_stop, cfg["api_key"], cfg["region"],
+                        stats.SAMPLES.get(cfg["sample"], ["challenger", "grandmaster"]),
+                        cfg["collect_target"], limits)
+            else:
+                fn = stats.import_my_history
+                args = (self._q, self._stats_stop, cfg.get("api_key", ""), cfg["region"], cfg.get("riot_id", ""),
+                        cfg.get("install_dir", ""), limits)
+            self._stats_state.update(busy=True, progress=0.0, msg="Começando…", error=None)
+            self._stats_rev += 1
+            self._stats_thread = threading.Thread(target=fn, args=args, daemon=True)
+            self._stats_thread.start()
+            return {"ok": True}
+
+    def stop_stats(self):
+        self._stats_stop.set()
+        return True
+
+    def clear_stats(self):
+        with self._lock:
+            if self._stats_thread and self._stats_thread.is_alive():
+                return {"ok": False, "msg": "Pare a coleta antes de apagar."}
+            self._db.clear()
+            self._stats_rev += 1
+            return {"ok": True}
+
+    def browse_folder(self):
+        if self._window is None:
+            return None
+        result = self._window.create_file_dialog(webview.FOLDER_DIALOG)
+        return os.path.normpath(result[0]) if result else None
+
+    def open_url(self, url):
+        if str(url).startswith("https://"):
+            webbrowser.open(url)
+        return True
+
+    def open_data_dir(self):
+        path = core.data_dir()
+        if os.name == "nt":
+            os.startfile(path)
+        else:
+            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
+        return True
+
+    def shutdown(self):
+        self._stop.set()
+        self._stats_stop.set()
+
+
+def run():
+    backend = Backend()
+    window = webview.create_window(
+        core.APP_NAME, url=core.resource_path(os.path.join("ui", "index.html")), js_api=backend,
+        width=420 if backend._cfg.get("compact") else 1080, height=680 if backend._cfg.get("compact") else 760,
+        min_size=(380, 520), background_color="#010A13",
+        on_top=bool(backend._cfg.get("always_on_top", True)),
+    )
+    backend._window = window
+    window.events.closed += backend.shutdown
+    webview.start(gui="edgechromium" if os.name == "nt" else None)

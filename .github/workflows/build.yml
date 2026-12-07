@@ -1,0 +1,60 @@
+name: Gerar instalador
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Versão
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          if (-not ($v -match '^\d+\.\d+\.\d+$')) { $v = (Select-String -Path core.py -Pattern 'APP_VERSION = "(.+)"').Matches[0].Groups[1].Value }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Criar o programa
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller pywebview
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name LoLPickHelper --icon app.ico --add-data "default_config.json;." --add-data "ui;ui" --collect-all webview --hidden-import app main.py
+
+      - name: Baixar o instalador do WebView2
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile MicrosoftEdgeWebview2Setup.exe
+
+      - name: Criar o instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer.iss
+
+      - name: Publicar a versão
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = if (Test-Path NOVIDADES.md) { "NOVIDADES.md" } else { $null }
+          $exe = Get-ChildItem Output\*.exe | Select-Object -First 1
+          if ($notes) { gh release create "${{ github.ref_name }}" $exe.FullName --title "LoL Pick Helper ${{ steps.ver.outputs.version }}" --notes-file $notes }
+          else { gh release create "${{ github.ref_name }}" $exe.FullName --title "LoL Pick Helper ${{ steps.ver.outputs.version }}" --generate-notes }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LoLPickHelper-Setup
+          path: Output/*.exe

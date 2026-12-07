@@ -1,0 +1,53 @@
+{
+  "install_dir": "",
+  "always_on_top": true,
+  "weights": {
+    "comfort": 1.0,
+    "matchup": 1.0
+  },
+  "stats_source": "opgg",
+  "api_key": "",
+  "region": "br1",
+  "riot_id": "",
+  "sample": "Challenger + Grão-Mestre",
+  "collect_target": 1000,
+  "pool": {
+    "middle": [
+      {
+        "champ": "Ahri",
+        "comfort": 5,
+        "auto": true,
+        "example": true
+      },
+      {
+        "champ": "Malzahar",
+        "comfort": 4,
+        "auto": true,
+        "example": true
+      },
+      {
+        "champ": "Galio",
+        "comfort": 3,
+        "auto": true,
+        "example": true
+      }
+    ],
+    "top": [
+      {
+        "champ": "Garen",
+        "comfort": 5,
+        "auto": true,
+        "example": true
+      },
+      {
+        "champ": "Malphite",
+        "comfort": 4,
+        "auto": true,
+        "example": true
+      }
+    ]
+  },
+  "matchups": {},
+  "auto_pool": true,
+  "hidden_auto": []
+}

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+build/
+dist/
+Output/
+*.spec
+MicrosoftEdgeWebview2Setup.exe

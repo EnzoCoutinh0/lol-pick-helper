@@ -1,0 +1,520 @@
+"""
+Lógica do LoL Pick Helper: configuração, recomendação e leitura do cliente.
+
+O programa só LÊ a seleção de campeões pela API local do cliente (LCU).
+Ele nunca escolhe, declara ou trava campeões.
+"""
+import base64
+import json
+import os
+import re
+import shutil
+import ssl
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+APP_NAME = "LoL Pick Helper"
+APP_VERSION = "3.0.0"
+UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
+
+POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
+POS_LABEL = dict(POSITIONS)
+POS_ALIASES = {
+    "top": "top",
+    "jungle": "jungle", "jg": "jungle", "jungler": "jungle", "selva": "jungle",
+    "mid": "middle", "middle": "middle", "meio": "middle",
+    "adc": "bottom", "bot": "bottom", "bottom": "bottom",
+    "sup": "utility", "support": "utility", "suporte": "utility", "utility": "utility",
+}
+
+DEFAULT_INSTALL_DIRS = [
+    r"C:\Riot Games\League of Legends",
+    r"D:\Riot Games\League of Legends",
+    r"E:\Riot Games\League of Legends",
+    "/Applications/League of Legends.app/Contents/LoL",
+]
+
+
+MAX_CHAMPION_ID = 3000  # acima disso são versões especiais de modos de jogo (ex.: 60039 "Jade_Irelia")
+
+
+def is_real_champion(cid):
+    try:
+        return 0 < int(cid) < MAX_CHAMPION_ID
+    except (TypeError, ValueError):
+        return False
+
+
+def norm(name):
+    """'Kai'Sa' -> 'kaisa', 'Dr. Mundo' -> 'drmundo'"""
+    return re.sub(r"[^a-z0-9]", "", str(name).lower())
+
+
+def canonical(name, known_names):
+    """Devolve o nome oficial do campeão, ou None se não reconhecer."""
+    n = norm(name)
+    for k in known_names:
+        if norm(k) == n:
+            return k
+    return None
+
+
+# --------------------------------------------------------------------------
+# Arquivos do usuário (ficam em %APPDATA%\LoLPickHelper, não na pasta do programa)
+# --------------------------------------------------------------------------
+def data_dir():
+    base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
+    d = os.path.join(base, "LoLPickHelper")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def resource_path(name):
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, name)
+
+
+def config_path():
+    return os.path.join(data_dir(), "config.json")
+
+
+def _write_json(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+
+
+def load_config():
+    path = config_path()
+    if not os.path.isfile(path):
+        shutil.copyfile(resource_path("default_config.json"), path)
+    try:
+        with open(path, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        # arquivo corrompido: guarda uma cópia e recomeça do padrão
+        shutil.copyfile(path, path + ".corrompido")
+        with open(resource_path("default_config.json"), encoding="utf-8") as f:
+            cfg = json.load(f)
+
+    pool = {}
+    for pos, champs in (cfg.get("pool") or {}).items():
+        key = POS_ALIASES.get(str(pos).lower())
+        if key:
+            pool.setdefault(key, []).extend(c if isinstance(c, dict) else {"champ": c} for c in champs)
+    cfg["pool"] = pool
+    cfg.setdefault("matchups", {})
+    cfg.setdefault("weights", {"comfort": 1.0, "matchup": 1.0})
+    cfg.setdefault("install_dir", "")
+    cfg.setdefault("always_on_top", True)
+    cfg.setdefault("api_key", "")
+    cfg.setdefault("region", "br1")
+    cfg.setdefault("riot_id", "")
+    cfg.setdefault("stats_source", "opgg")
+    cfg.setdefault("auto_pool", True)
+    cfg.setdefault("hidden_auto", [])
+    cfg.setdefault("sample", "Challenger + Grão-Mestre")
+    cfg.setdefault("collect_target", 1000)
+    return cfg
+
+
+def save_config(cfg):
+    _write_json(config_path(), cfg)
+
+
+def load_champion_cache():
+    """{id: nome} salvo da última vez que o cliente foi conectado."""
+    try:
+        with open(os.path.join(data_dir(), "champions.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        return {int(k): v for k, v in data.items() if is_real_champion(k)} if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_champion_cache(id2name):
+    try:
+        _write_json(os.path.join(data_dir(), "champions.json"), {str(k): v for k, v in id2name.items()})
+    except OSError:
+        pass
+
+
+# --------------------------------------------------------------------------
+# Recomendação
+# --------------------------------------------------------------------------
+def pool_champs(cfg, position=None):
+    """Campeões da posição; sem posição (ou posição vazia), todos sem repetir."""
+    if position and cfg["pool"].get(position):
+        return list(cfg["pool"][position])
+    seen, out = set(), []
+    for champs in cfg["pool"].values():
+        for c in champs:
+            if norm(c["champ"]) not in seen:
+                seen.add(norm(c["champ"]))
+                out.append(c)
+    return out
+
+
+def find_matchups(cfg, champ):
+    for k, table in cfg["matchups"].items():
+        if norm(k) == norm(champ):
+            return k, table
+    return None, {}
+
+
+COMFORT_POINTS = 1.5  # cada nível de domínio acima/abaixo de 3 vale 1,5 ponto
+MANUAL_POINTS = 2.0   # cada ponto do ajuste manual (-3 a +3) vale 2 pontos
+
+
+def recommend(cfg, position, enemies, unavailable, stats_fn=None):
+    """
+    Lista [(nota, campeão, conforto, [motivos], partes)] da melhor para a pior.
+    A nota fica na escala de "pontos de chance de vitória": +3 = cerca de 3% a mais.
+    stats_fn(campeão, posição, inimigos) -> (pontos, [motivos], partes) vem das estatísticas.
+    partes = quanto cada fator somou na nota (já com os pesos).
+    """
+    w = cfg.get("weights", {})
+    wc, wm = float(w.get("comfort", 1.0)), float(w.get("matchup", 1.0))
+    results = []
+    for entry in pool_champs(cfg, position):
+        champ = entry["champ"]
+        if norm(champ) in unavailable:
+            continue
+        comfort = float(entry.get("comfort", 3))
+        reasons, matchup = [], 0.0
+        parts = {"base": 0.0, "lane": 0.0, "team": 0.0, "me": 0.0, "manual": 0.0, "lane_id": None}
+        if stats_fn:
+            pts, why, sparts = stats_fn(champ, position, enemies)
+            matchup += pts
+            reasons += why
+            for k, v in sparts.items():
+                if k == "lane_id":
+                    parts[k] = v
+                elif isinstance(v, (int, float)):
+                    parts[k] = wm * v
+        table = {norm(e): v for e, v in find_matchups(cfg, champ)[1].items()}
+        for enemy in enemies:
+            v = table.get(norm(enemy))
+            if v:
+                matchup += v * MANUAL_POINTS
+                parts["manual"] += wm * v * MANUAL_POINTS
+                reasons.append(f"seu ajuste vs {enemy} {v:+g}")
+        parts["comfort"] = wc * (comfort - 3) * COMFORT_POINTS
+        score = parts["comfort"] + wm * matchup
+        results.append((score, champ, comfort, reasons, parts))
+    results.sort(key=lambda r: r[0], reverse=True)
+    return results
+
+
+# --------------------------------------------------------------------------
+# Data Dragon (dados oficiais e artes dos campeões)
+# --------------------------------------------------------------------------
+DDRAGON = "https://ddragon.leagueoflegends.com"
+ALIAS_SPECIAL = {"wukong": "MonkeyKing", "nunuwillump": "Nunu", "nunuewillump": "Nunu",
+                 "renataglasc": "Renata", "drmundo": "DrMundo"}
+
+
+def guess_alias(name):
+    """Chave do Data Dragon a partir do nome, quando não temos a oficial."""
+    n = norm(name)
+    if n in ALIAS_SPECIAL:
+        return ALIAS_SPECIAL[n]
+    words = re.sub(r"[^A-Za-z0-9 ]", "", str(name)).split()
+    return "".join(w[:1].upper() + w[1:] for w in words) or str(name)
+
+
+def fetch_ddragon(lang="pt_BR"):
+    """(versão, {id: {"name", "alias"}}) direto do Data Dragon da Riot."""
+    with urllib.request.urlopen(f"{DDRAGON}/api/versions.json", timeout=15) as r:
+        version = json.loads(r.read().decode("utf-8"))[0]
+    with urllib.request.urlopen(f"{DDRAGON}/cdn/{version}/data/{lang}/champion.json", timeout=20) as r:
+        data = json.loads(r.read().decode("utf-8"))["data"]
+    return version, {int(c["key"]): {"name": c["name"], "alias": c["id"], "tags": c.get("tags", []),
+                                     "info": c.get("info", {})}
+                     for c in data.values() if is_real_champion(c["key"])}
+
+
+SHARDS = {
+    5008: ("Força Adaptativa", "perk-images/StatMods/StatModsAdaptiveForceIcon.png"),
+    5005: ("Velocidade de Ataque", "perk-images/StatMods/StatModsAttackSpeedIcon.png"),
+    5007: ("Aceleração de Habilidade", "perk-images/StatMods/StatModsCDRScalingIcon.png"),
+    5001: ("Vida Escalável", "perk-images/StatMods/StatModsHealthScalingIcon.png"),
+    5011: ("Vida", "perk-images/StatMods/StatModsHealthPlusIcon.png"),
+    5010: ("Velocidade de Movimento", "perk-images/StatMods/StatModsMovementSpeedIcon.png"),
+    5013: ("Tenacidade e Resistência a Lentidão", "perk-images/StatMods/StatModsTenacityIcon.png"),
+    5002: ("Armadura", "perk-images/StatMods/StatModsArmorIcon.png"),
+    5003: ("Resistência Mágica", "perk-images/StatMods/StatModsMagicResIcon.png"),
+}
+
+
+def fetch_ddragon_extras(version, lang="pt_BR"):
+    """Runas e feitiços: {"runes": {id: {"name","icon"}}, "spells": {id: {"name","image"}}}"""
+    with urllib.request.urlopen(f"{DDRAGON}/cdn/{version}/data/{lang}/runesReforged.json", timeout=20) as r:
+        trees = json.loads(r.read().decode("utf-8"))
+    runes = {}
+    for t in trees:
+        runes[int(t["id"])] = {"name": t["name"], "icon": t["icon"]}
+        for slot in t.get("slots", []):
+            for rn in slot.get("runes", []):
+                runes[int(rn["id"])] = {"name": rn["name"], "icon": rn["icon"]}
+    for sid, (name, icon) in SHARDS.items():
+        runes[sid] = {"name": name, "icon": icon}
+    with urllib.request.urlopen(f"{DDRAGON}/cdn/{version}/data/{lang}/summoner.json", timeout=20) as r:
+        data = json.loads(r.read().decode("utf-8"))["data"]
+    spells = {int(s["key"]): {"name": s["name"], "image": s["image"]["full"]} for s in data.values() if str(s.get("key", "")).isdigit()}
+    return {"version": version, "runes": runes, "spells": spells}
+
+
+def load_extras_cache():
+    try:
+        with open(os.path.join(data_dir(), "ddragon_extras.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        return {"version": d.get("version"), "runes": {int(k): v for k, v in d.get("runes", {}).items()},
+                "spells": {int(k): v for k, v in d.get("spells", {}).items()}}
+    except (OSError, ValueError, AttributeError):
+        return {"version": None, "runes": {int(k): {"name": n, "icon": i} for k, (n, i) in SHARDS.items()}, "spells": {}}
+
+
+def save_extras_cache(extras):
+    try:
+        _write_json(os.path.join(data_dir(), "ddragon_extras.json"),
+                    {"version": extras.get("version"),
+                     "runes": {str(k): v for k, v in extras.get("runes", {}).items()},
+                     "spells": {str(k): v for k, v in extras.get("spells", {}).items()}})
+    except OSError:
+        pass
+
+
+def load_ddragon_cache():
+    try:
+        with open(os.path.join(data_dir(), "ddragon.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        return d.get("version"), {int(k): v for k, v in d.get("champions", {}).items() if is_real_champion(k)}
+    except (OSError, ValueError, AttributeError):
+        return None, {}
+
+
+def save_ddragon_cache(version, champions):
+    try:
+        _write_json(os.path.join(data_dir(), "ddragon.json"),
+                    {"version": version, "champions": {str(k): v for k, v in champions.items()}})
+    except OSError:
+        pass
+
+
+# --------------------------------------------------------------------------
+# Cliente do LoL (somente leitura)
+# --------------------------------------------------------------------------
+class LCU:
+    def __init__(self, port, password):
+        self.base = f"https://127.0.0.1:{port}"
+        token = base64.b64encode(f"riot:{password}".encode()).decode()
+        self.headers = {"Authorization": f"Basic {token}", "Accept": "application/json"}
+        # O cliente usa um certificado próprio em 127.0.0.1; a verificação é
+        # desligada só para essa conexão local com o seu próprio cliente.
+        self.ctx = ssl.create_default_context()
+        self.ctx.check_hostname = False
+        self.ctx.verify_mode = ssl.CERT_NONE
+
+    def request(self, method, path, body=None):
+        """Chamada que muda algo no cliente (usada só quando você clica num botão)."""
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        headers = dict(self.headers, **({"Content-Type": "application/json"} if data else {}))
+        req = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)
+        with urllib.request.urlopen(req, context=self.ctx, timeout=8) as r:
+            raw = r.read()
+        return json.loads(raw.decode("utf-8")) if raw.strip() else None
+
+    def get_bytes(self, path):
+        req = urllib.request.Request(self.base + path, headers=self.headers)
+        try:
+            with urllib.request.urlopen(req, context=self.ctx, timeout=5) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:  # fora da seleção de campeões
+                return None
+            raise
+
+    def get(self, path):
+        data = self.get_bytes(path)
+        return None if data is None else json.loads(data.decode("utf-8"))
+
+
+def icons_dir():
+    d = os.path.join(data_dir(), "icons")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def fetch_icons(lcu, champ_ids, q):
+    """Baixa do cliente os ícones de campeão que ainda não estão salvos."""
+    d, new = icons_dir(), 0
+    for cid in champ_ids:
+        path = os.path.join(d, f"{cid}.png")
+        if os.path.isfile(path):
+            continue
+        try:
+            data = lcu.get_bytes(f"/lol-game-data/assets/v1/champion-icons/{cid}.png")
+        except (urllib.error.URLError, OSError):
+            return
+        if data:
+            with open(path, "wb") as f:
+                f.write(data)
+            new += 1
+    if new:
+        q.put(("icons", new))
+
+
+def _from_lockfile(install_dir):
+    dirs = ([install_dir] if install_dir else []) + DEFAULT_INSTALL_DIRS
+    for d in dirs:
+        p = os.path.join(d, "lockfile")
+        if os.path.isfile(p):
+            try:
+                with open(p, encoding="utf-8") as f:
+                    parts = f.read().strip().split(":")
+                return parts[2], parts[3]
+            except (OSError, IndexError):
+                pass
+    return None
+
+
+def _from_process():
+    """Lê porta e senha da linha de comando do cliente (Windows)."""
+    if os.name != "nt":
+        return None
+    cmd = ["powershell", "-NoProfile", "-Command",
+           "Get-CimInstance Win32_Process -Filter \"name='LeagueClientUx.exe'\" | "
+           "Select-Object -ExpandProperty CommandLine"]
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=15,
+                             creationflags=0x08000000).stdout  # CREATE_NO_WINDOW
+    except (OSError, subprocess.SubprocessError):
+        return None
+    port = re.search(r"--app-port=(\d+)", out or "")
+    token = re.search(r"--remoting-auth-token=([\w-]+)", out or "")
+    return (port.group(1), token.group(1)) if port and token else None
+
+
+def find_credentials(install_dir="", scan_process=True):
+    return _from_lockfile(install_dir) or (_from_process() if scan_process else None)
+
+
+def parse_session(s, id2name):
+    me = s.get("localPlayerCellId")
+    my_team = s.get("myTeam", [])
+    mine = next((p for p in my_team if p.get("cellId") == me), {})
+    name = lambda cid: id2name.get(cid, f"#{cid}")
+
+    enemies = [name(p["championId"]) for p in s.get("theirTeam", []) if p.get("championId", 0) > 0]
+    allies = [name(p["championId"]) for p in my_team
+              if p.get("cellId") != me and p.get("championId", 0) > 0]
+
+    banned_ids = set()
+    bans = s.get("bans") or {}
+    banned_ids.update((bans.get("myTeamBans") or []) + (bans.get("theirTeamBans") or []))
+    for group in s.get("actions", []):
+        for a in group:
+            if a.get("type") == "ban" and a.get("completed") and a.get("championId", 0) > 0:
+                banned_ids.add(a["championId"])
+    my_action, my_locked = None, False
+    for group in s.get("actions", []):
+        for a in group:
+            if a.get("actorCellId") == me and a.get("isInProgress") and not a.get("completed"):
+                my_action = a.get("type")
+            if a.get("actorCellId") == me and a.get("type") == "pick" and a.get("completed"):
+                my_locked = True
+    my_champ = mine.get("championId", 0)
+    return {
+        "phase": ((s.get("timer") or {}).get("phase") or ""),
+        "my_champion": name(my_champ) if my_champ and my_champ > 0 else "",
+        "my_locked": my_locked,
+        "my_action": my_action,
+        "position": mine.get("assignedPosition") or "",
+        "enemies": enemies,
+        "allies": allies,
+        "banned": sorted(name(c) for c in banned_ids if c > 0),
+    }
+
+
+def _end_of_game(eog, id2name):
+    """Resultado da partida que acabou: campeão, vitória e duração."""
+    try:
+        local = eog.get("localPlayer") or {}
+        my_team = next((t for t in eog.get("teams", []) if t.get("isPlayerTeam")), None)
+        if my_team is None:
+            return None
+        cid = local.get("championId")
+        return {"game_id": eog.get("gameId"), "champion": id2name.get(cid, ""), "champion_id": cid,
+                "win": bool(my_team.get("isWinningTeam")), "length": eog.get("gameLength", 0),
+                "queue": (eog.get("queueType") or eog.get("gameMode") or ""), "ts": time.time()}
+    except (AttributeError, TypeError):
+        return None
+
+
+def watch_client(q, get_install_dir, stop):
+    """Roda numa thread: acompanha o cliente e manda mensagens para a janela."""
+    lcu, id2name, owned, last, last_phase = None, {}, None, None, None
+    last_process_scan = 0.0
+    while not stop.is_set():
+        try:
+            if lcu is None:
+                scan = time.time() - last_process_scan > 10
+                if scan:
+                    last_process_scan = time.time()
+                creds = find_credentials(get_install_dir(), scan)
+                if not creds:
+                    q.put(("status", "Procurando o cliente do LoL… (abra o jogo)"))
+                    stop.wait(3)
+                    continue
+                client = LCU(*creds)
+                summary = client.get("/lol-game-data/assets/v1/champion-summary.json")
+                if not summary:
+                    raise ConnectionError("cliente ainda carregando")
+                summary = [c for c in summary if is_real_champion(c.get("id"))]
+                id2name = {c["id"]: c["name"] for c in summary}
+                aliases = {c["id"]: c.get("alias") for c in summary if c.get("alias")}
+                lcu, owned, last = client, None, None
+                q.put(("champions", id2name))
+                q.put(("aliases", aliases))
+                threading.Thread(target=fetch_icons, args=(client, list(id2name), q), daemon=True).start()
+                q.put(("status", "Conectado. Aguardando a seleção de campeões…"))
+
+            phase = lcu.get("/lol-gameflow/v1/gameflow-phase")
+            if phase in ("PreEndOfGame", "EndOfGame") and last_phase not in ("PreEndOfGame", "EndOfGame"):
+                eog = lcu.get("/lol-end-of-game/v1/eog-stats-block") or {}
+                result = _end_of_game(eog, id2name)
+                if result:
+                    q.put(("game_end", result))
+            last_phase = phase
+
+            session = lcu.get("/lol-champ-select/v1/session")
+            if session is None:
+                if last is not None:
+                    q.put(("session", None))
+                    q.put(("status", "Conectado. Aguardando a seleção de campeões…"))
+                owned, last = None, None
+            else:
+                if owned is None:
+                    ids = lcu.get("/lol-champ-select/v1/pickable-champion-ids") or []
+                    owned = [id2name[i] for i in ids if i in id2name] or None
+                data = parse_session(session, id2name)
+                data["owned"] = owned or []
+                key = json.dumps(data, sort_keys=True)
+                if key != last:
+                    if last is None:
+                        q.put(("status", "Seleção de campeões em andamento"))
+                    last = key
+                    q.put(("session", data))
+            stop.wait(1)
+        except (urllib.error.URLError, ConnectionError, OSError, ValueError, KeyError):
+            if lcu is not None:
+                q.put(("session", None))
+            lcu, last = None, None
+            q.put(("status", "Sem conexão com o cliente. Tentando de novo…"))
+            stop.wait(3)
