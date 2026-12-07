@@ -246,8 +246,8 @@ main{position:relative;overflow:hidden}
 .seg button[aria-pressed="true"]{background:#16304D;color:var(--parch)}
 .seg button small{color:var(--muted);margin-left:4px}
 .pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
-.card{background:var(--deep);border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative}
-.card .pic{height:150px;position:relative}
+.card{background:var(--deep);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+.card .pic{height:150px;position:relative;overflow:hidden;border-radius:9px 9px 0 0}
 .card .pic img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
 .card .pic .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 44px var(--display);color:var(--line);background:var(--deep2)}
 .card .pic::after{content:"";position:absolute;inset:auto 0 0;height:55%;background:linear-gradient(transparent,var(--deep))}
@@ -420,7 +420,24 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .empty-note{color:var(--muted);font-size:13px;padding:20px 0}
 
 .picker{position:fixed;z-index:30;inset:6vh 50% auto auto;transform:translateX(50%);width:min(760px,92vw);max-height:84vh;background:var(--deep);border:1px solid var(--gold-dim);border-radius:10px;display:none;flex-direction:column;box-shadow:0 30px 80px #000c}
-.picker.on{display:flex}
+.picker.on{display:flex;animation:pickIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes pickIn{from{opacity:0;transform:translateX(50%) translateY(14px) scale(.98)}}
+.arena-pick{position:relative;display:grid;grid-template-columns:minmax(220px,40%) 1fr;min-height:230px;border:1px solid var(--gold-dim);border-radius:12px;overflow:hidden;margin:6px 0 22px;background:linear-gradient(110deg,#0B1B2E 40%,#132B47);box-shadow:0 20px 50px #0008,0 0 30px #C8AA6E1a}
+.ap-art{position:relative;overflow:hidden}
+.ap-art img{width:100%;height:100%;object-fit:cover;object-position:center 20%;animation:artIn .8s cubic-bezier(.2,.8,.2,1)}
+.ap-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 55%,#0B1B2E)}
+.ap-body{padding:22px 24px;display:flex;flex-direction:column;gap:6px}
+.ap-kicker{color:var(--gold);font-size:13px}
+.ap-body h2{margin:0;font:700 34px/1 var(--display);letter-spacing:.5px;background:linear-gradient(180deg,#FFF6DD,#C8AA6E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ap-body p{margin:2px 0;color:var(--muted);max-width:52ch}
+.tg-line{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin-top:6px;cursor:pointer}
+.tg-line input{accent-color:var(--gold)}
+@media (max-width:760px){.arena-pick{grid-template-columns:1fr}.ap-art{height:160px}}
+.role-tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.role-tabs button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#0E2035;color:var(--muted);padding:6px 12px;border-radius:20px;cursor:pointer;font:500 13px var(--body);transition:color .15s,border-color .15s,background .15s}
+.role-tabs button svg{width:16px;height:16px}
+.role-tabs button:hover{color:var(--parch);border-color:var(--gold-dim)}
+.role-tabs button[aria-selected="true"]{color:var(--abyss);background:linear-gradient(135deg,#F2D27C,var(--gold));border-color:var(--gold);font-weight:600}
 .picker header{padding:16px 18px 10px}
 .picker header h2{margin:0 0 10px;font:600 22px var(--display)}
 .grid{overflow-y:auto;padding:6px 18px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px}
@@ -504,8 +521,9 @@ main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index
 .art.swap .art-tag{animation:viewIn .6s .15s both}
 .card,.cand,.comp,.pick .face,.hex{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s}
 .card:hover{transform:translateY(-4px);border-color:var(--gold-dim);box-shadow:0 14px 34px #0009,0 0 0 1px #C8AA6E33,0 0 26px #C8AA6E22}
-.card .pic img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-.card:hover .pic img{transform:scale(1.07)}
+.card{clip-path:inset(0 round 10px);isolation:isolate}
+.card .pic img{transition:transform .6s cubic-bezier(.2,.8,.2,1),filter .4s;transform-origin:50% 30%;will-change:transform;backface-visibility:hidden}
+.card:hover .pic img{transform:scale(1.06);filter:brightness(1.08) saturate(1.1)}
 .card::after,.comp::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
   background:linear-gradient(115deg,transparent 35%,#FFF3D622 48%,#FFF3D60a 52%,transparent 62%);background-size:250% 100%;background-position:150% 0}
 .card:hover::after,.comp:hover::after{animation:shine .9s ease}
@@ -529,6 +547,52 @@ main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index
 .logo{animation:logoGlow 5s ease-in-out infinite}
 @keyframes logoGlow{50%{filter:drop-shadow(0 0 8px #C8AA6E99)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* barra de rolagem no estilo do programa */
+*{scrollbar-width:thin;scrollbar-color:#785A28 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#C8AA6E,#785A28);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#F2D27C,#A0803F);background-clip:padding-box;border:2px solid transparent}
+::-webkit-scrollbar-corner,::-webkit-scrollbar-button{display:none;width:0;height:0}
+
+/* ---------- acabamento hextech ---------- */
+:root{--corner:linear-gradient(var(--gold),var(--gold));
+  --corners:var(--corner) top left/16px 2px,var(--corner) top left/2px 16px,var(--corner) top right/16px 2px,var(--corner) top right/2px 16px,
+            var(--corner) bottom left/16px 2px,var(--corner) bottom left/2px 16px,var(--corner) bottom right/16px 2px,var(--corner) bottom right/2px 16px}
+main{background:
+  radial-gradient(120% 80% at 70% -10%,#16335A55,transparent 60%),
+  radial-gradient(90% 70% at -10% 110%,#3A2A1240,transparent 60%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31z M28 63v34 M1 16.5 0 16 M55 16.5 56 16' fill='none' stroke='%23C8AA6E' stroke-opacity='.05' stroke-width='1'/%3E%3C/svg%3E"),
+  var(--abyss)}
+.rail{background:linear-gradient(180deg,#0A1A2E,#050E1A 70%);box-shadow:inset -1px 0 0 #C8AA6E22,6px 0 30px #0006}
+.rail::after{content:"";position:absolute;top:0;bottom:0;left:63px;width:1px;background:linear-gradient(transparent,#C8AA6E66 30%,#C8AA6E66 70%,transparent);pointer-events:none}
+.rail{position:relative}
+.logo{box-shadow:0 0 18px #C8AA6E55}
+.nav[aria-current="page"]{background:radial-gradient(circle at 50% 50%,#C8AA6E26,#11253C 70%);box-shadow:inset 0 0 0 1px #C8AA6E55}
+.nav[aria-current="page"]::before{box-shadow:0 0 10px var(--gold)}
+.view-head h1{background:linear-gradient(180deg,#FFF6DD 10%,#E8D3A0 55%,#B8955A);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;position:relative;padding-bottom:6px}
+.view-head h1::after{content:"";position:absolute;left:0;bottom:-2px;width:120px;height:2px;background:linear-gradient(90deg,var(--gold),transparent)}
+.view-head h1 .mode-badge{-webkit-text-fill-color:initial}
+.champ-name{background:linear-gradient(180deg,#FFFFFF,#F0E6D2 45%,#C8AA6E);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px #C8AA6E33)}
+.adv{text-shadow:0 0 24px currentColor}
+.kicker{letter-spacing:.3px}
+.hero-build,.note-box,.comp,.cand,.arena-pick,.lastgame,.acct,.card{
+  background:var(--corners),linear-gradient(160deg,#10243Bee,#0A1829ee 60%);background-repeat:no-repeat;
+  border:1px solid #2A4366;box-shadow:inset 0 1px 0 #FFFFFF0d,0 10px 30px #0006}
+.card{background:var(--corners),linear-gradient(180deg,#0E2136,#0A1829);background-repeat:no-repeat}
+.arena-pick{background:var(--corners),linear-gradient(110deg,#0B1B2E 40%,#132B47);background-repeat:no-repeat}
+.cand.best{background:var(--corners),linear-gradient(90deg,#C8AA6E26,#0E2035 60%);background-repeat:no-repeat}
+.hero-build h4,.alts-head{color:var(--gold);display:flex;align-items:center;gap:10px}
+.alts-head::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#C8AA6E55,transparent)}
+.hex{filter:drop-shadow(0 4px 10px #0008)}
+.btn{transition:transform .15s,box-shadow .2s,border-color .2s,background .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px #0007}
+.btn.primary{background:linear-gradient(180deg,#F2D27C,#C8AA6E 45%,#9E7C3F);color:#1A1306;border-color:#F2D27C;box-shadow:inset 0 1px 0 #FFF6DD99,0 4px 14px #C8AA6E33;font-weight:600}
+.btn.primary:hover{box-shadow:inset 0 1px 0 #FFF6DD,0 8px 22px #C8AA6E55}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{box-shadow:inset 0 0 0 1px #C8AA6E66,0 0 12px #C8AA6E22}
+.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px #C8AA6E22}
+.picker{background:var(--corners),linear-gradient(170deg,#10243B,#081525);background-repeat:no-repeat;border-color:var(--gold-dim)}
 </style>
 </head>
 <body>
@@ -708,7 +772,8 @@ main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index
 <aside class="drawer" id="drawer" aria-label="Ajustar matchups" aria-hidden="true"></aside>
 <div class="picker" id="picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
   <header><h2 id="pickerTitle">Escolher campeão</h2>
-    <input class="inp" id="pickerSearch" placeholder="Buscar campeão" autocomplete="off"></header>
+    <input class="inp" id="pickerSearch" placeholder="Buscar campeão" autocomplete="off">
+    <div class="role-tabs" id="pickerRoles" role="tablist" aria-label="Filtrar por rota"></div></header>
   <div class="grid" id="pickerGrid"></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -950,11 +1015,22 @@ function candRow(r, i, showWr){
 }
 function modeHtml(L){
   const res=L.results||[], best=res[0];
-  let html=`<div class="view-head"><div><h1>Seleção de campeões<span class="mode-badge">${esc(L.modeLabel)}</span></h1>
-    <p>${L.mode==="arena"?"Arena: duplas, sem rotas.":L.mode==="mayhem"?"ARAM: Caos, com aprimoramentos.":"ARAM: um campeão aleatório, com troca pelo banco."}</p></div>
+  let html=`<div class="view-head"><div><h1>${L.inGame?"Partida em andamento":"Seleção de campeões"}<span class="mode-badge">${esc(L.modeLabel)}</span></h1>
+    <p>${L.inGame?"A tela volta ao normal quando a partida acabar.":L.mode==="arena"?"Arena: duplas, sem rotas.":L.mode==="mayhem"?"ARAM: Caos, com aprimoramentos.":"ARAM: um campeão aleatório, com troca pelo banco."}</p></div>
     <div class="status-line">${esc(S.state.status.text)}</div></div>`;
   if(L.mode==="arena"){
-    const am=L.arenaMeta||[];
+    const am=L.arenaMeta||[], ap=L.arenaPicked;
+    if(ap){
+      html+=`<div class="arena-pick">
+        <div class="ap-art">${pic(ap.name,"splash",ap.alias)}</div>
+        <div class="ap-body"><span class="ap-kicker">${L.inGame?"Você está jogando com":"Seu campeão"}</span>
+          <h2>${esc(ap.name)}</h2>${ap.duo?`<p class="rp-sub">Dupla com ${esc(ap.duo.name)}</p>`:""}
+          <p>Aprimoramentos, itens prismáticos, itens e ordem de habilidades da Arena para ${esc(ap.name)}, direto do OP.GG.</p>
+          <div class="btns"><button class="btn primary" onclick="api('open_arena_build','${esc(ap.name)}')">Ver aprimoramentos e itens prismáticos</button></div>
+          <label class="tg-line"><input type="checkbox" ${ap.auto?"checked":""} onchange="api('set_arena_auto',this.checked)"> Abrir sozinho quando eu travar o campeão</label>
+        </div></div>`;
+      if(L.inGame) return html;
+    }
     if(am.length){
       html+=`<div class="alts-head">Mais fortes na Arena agora${L.arenaPatch?` (patch ${esc(L.arenaPatch)})`:""}</div>
         <div class="arena-top">${am.map(c=>`<div class="at"><div class="pic">${pic(c.name,"tiles",c.alias)}<span class="tierp">${esc(c.tier||"")}</span></div>
@@ -1087,7 +1163,7 @@ function renderPool(){
         <div class="row" style="margin-top:4px">${tagHtml(c)}</div>
         <div class="row card-links"><button class="link" onclick="openDrawer(${nm})">Matchups${n?` (${n})`:""}</button><button class="link" onclick="openStyles(${nm},S.poolPos)">Formas de jogar</button></div>
       </div></div>`;
-  }).join("") + `<button class="add" onclick="openPicker('Adicionar campeão de ${POS.find(p=>p[0]===S.poolPos)[1]}', addPool, (S.state.pool[S.poolPos]||[]).map(c=>c.champ))"><span><b>+</b>Adicionar campeão</span></button>`;
+  }).join("") + `<button class="add" onclick="openPicker('Adicionar campeão de ${POS.find(p=>p[0]===S.poolPos)[1]}', addPool, (S.state.pool[S.poolPos]||[]).map(c=>c.champ), S.poolPos)"><span><b>+</b>Adicionar campeão</span></button>`;
 }
 function findMu(champ){ const m=S.state.matchups; const k=Object.keys(m).find(k=>norm(k)===norm(champ)); return k?m[k]:{}; }
 async function addPool(champ){ await api("set_pool", S.poolPos, champ, 3); toast(`${champ} adicionado.`); refreshSoon(); }
@@ -1143,9 +1219,19 @@ const fmtAdj = v => v>0?"+"+v:v<0?"−"+Math.abs(v):"0";
 async function setMu(me, enemy, v){ await api("set_matchup", me, enemy, v); drawerKey=""; refreshSoon(); setTimeout(()=>renderDrawer(true),150); }
 
 /* ---------------- seletor de campeões ---------------- */
-let pickCb=null, pickBlocked=[];
-function openPicker(title, cb, blocked){
-  pickCb=cb; pickBlocked=(blocked||[]).map(norm);
+let pickCb=null, pickBlocked=[], pickRole="";
+const ROLE_ICON={top:'<path d="M4 4h12l-4 4H8v4l-4 4z"/><path d="M20 20H8l4-4h4v-4l4-4z" opacity=".45"/>',
+  jungle:'<path d="M12 3c-1 4-4 5-4 9a4 4 0 0 0 8 0c0-4-3-5-4-9z"/><path d="M5 6c2 2 2 5 1 8M19 6c-2 2-2 5-1 8" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+  middle:'<path d="M17 4h3v3L7 20H4v-3z"/><path d="M4 4h7L4 11zM20 20h-7l7-7z" opacity=".45"/>',
+  bottom:'<path d="M20 20H8l4-4h4v-4l4-4z"/><path d="M4 4h12l-4 4H8v4l-4 4z" opacity=".45"/>',
+  utility:'<path d="M9 4h6l-1 4h-4zM5 8h14l-3 4h-3v6l-1 2-1-2v-6H8z"/>'};
+function drawRoles(){
+  const tabs=[["","Todas"]].concat(POS.map(p=>[p[0],p[1]]));
+  $("pickerRoles").innerHTML=tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===pickRole}" data-role="${k}">${k?`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ROLE_ICON[k]||""}</svg>`:""}${esc(l)}</button>`).join("");
+}
+function openPicker(title, cb, blocked, role){
+  pickCb=cb; pickBlocked=(blocked||[]).map(norm); pickRole=role||"";
+  drawRoles();
   $("pickerTitle").textContent=title; $("pickerSearch").value="";
   drawPicker(""); $("picker").classList.add("on"); $("scrim").classList.add("on");
   setTimeout(()=>$("pickerSearch").focus(),30);
@@ -1153,13 +1239,14 @@ function openPicker(title, cb, blocked){
 function closePicker(){ $("picker").classList.remove("on"); if(!S.drawerChamp) $("scrim").classList.remove("on"); }
 function drawPicker(q){
   const nq=norm(q);
-  const list=S.champs.filter(c=>!nq || norm(c.name).includes(nq) || norm(c.alias).includes(nq));
+  const list=S.champs.filter(c=>(!nq || norm(c.name).includes(nq) || norm(c.alias).includes(nq)) && (nq || !pickRole || (c.roles||[]).includes(pickRole)));
   $("pickerGrid").innerHTML = list.length ? list.map(c=>{
     const blocked=pickBlocked.includes(norm(c.name));
     return `<button class="pick" ${blocked?"disabled":""} data-name="${esc(c.name)}"><div class="face">${pic(c.name,"icon",c.alias)}</div><span>${esc(c.name)}</span></button>`;
   }).join("") : `<p class="empty-note">${S.champs.length?"Nenhum campeão com esse nome.":"A lista de campeões aparece quando o programa conecta à internet ou ao cliente do LoL."}</p>`;
 }
 $("pickerSearch").addEventListener("input", e=>drawPicker(e.target.value));
+$("pickerRoles").addEventListener("click", e=>{ const b=e.target.closest("[data-role]"); if(!b) return; pickRole=b.dataset.role; drawRoles(); drawPicker($("pickerSearch").value); });
 $("pickerSearch").addEventListener("keydown", e=>{ if(e.key==="Enter"){ const b=$("pickerGrid").querySelector(".pick:not([disabled])"); if(b) b.click(); } });
 $("pickerGrid").addEventListener("click", e=>{ const b=e.target.closest(".pick"); if(!b||b.disabled) return; const cb=pickCb; closePicker(); cb && cb(b.dataset.name); });
 $("scrim").addEventListener("click", ()=>{ if($("picker").classList.contains("on")) closePicker(); else closeDrawer(); });

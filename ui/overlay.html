@@ -60,6 +60,14 @@ footer{border-top:1px solid var(--line);padding:8px 10px;display:grid;gap:6px;fo
 .empty{color:var(--muted);text-align:center;padding:30px 10px}
 input[type=range]{width:100%;accent-color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* barra de rolagem no estilo do programa */
+*{scrollbar-width:thin;scrollbar-color:#785A28 transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#C8AA6E,#785A28);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#F2D27C,#A0803F);background-clip:padding-box;border:2px solid transparent}
+::-webkit-scrollbar-corner,::-webkit-scrollbar-button{display:none;width:0;height:0}
 </style>
 </head>
 <body>
@@ -110,7 +118,7 @@ function render(){
   const sorted=[...list].sort((a,b)=>((finalByKey[b]||{}).isCore?1:0)-((finalByKey[a]||{}).isCore?1:0));
   const missing=(d.units||[]).filter(u=>!owned.has(u.key)).length;
   const slots=(st.shop.slots||[]);
-  let shopMsg = !st.options.shop ? "Leitura da loja desligada." : !st.inGame ? "A leitura começa quando a partida de TFT começar. Use o jogo em tela cheia sem bordas." : st.shop.error ? st.shop.error : st.shop.running ? "Lendo a loja…" : "";
+  let shopMsg = !st.options.shop ? "Leitura da loja desligada." : st.shop.error ? st.shop.error : !st.inGame ? "A leitura começa sozinha quando o jogo abrir. Use tela cheia sem bordas ou janela." : st.shop.running ? "Lendo a loja…" : "Escolha uma comp para destacar a loja.";
   $("main").innerHTML=`<div class="seg">${phases.map(([k,l])=>`<button aria-pressed="${k===S.phase}" data-p="${k}">${l}</button>`).join("")}</div>
     <div class="count"><span>Toque numa unidade quando já tiver</span><span>faltam <b>${missing}</b> de ${(d.units||[]).length}</span></div>
     <div class="units">${sorted.map(k=>{const f=finalByKey[k]||{};return `<button class="u${f.isCore?" core":""}${owned.has(k)?" own":""}${inShop.has(k)&&!owned.has(k)?" inshop":""}" data-k="${esc(k)}" title="${esc(nameOf(k))}">

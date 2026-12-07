@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "3.2.0"
+APP_VERSION = "3.2.1"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -482,6 +482,7 @@ def watch_client(q, get_install_dir, stop):
     """Roda numa thread: acompanha o cliente e manda mensagens para a janela."""
     lcu, id2name, owned, last, last_phase, game_mode = None, {}, None, None, None, None
     last_process_scan = 0.0
+    mode_checked = 0.0
     while not stop.is_set():
         try:
             if lcu is None:
@@ -518,7 +519,8 @@ def watch_client(q, get_install_dir, stop):
                 q.put(("game_stop", phase))
             last_phase = phase
 
-            session = lcu.get("/lol-champ-select/v1/session")
+            # só consulta a seleção de campeões quando o cliente está nela (deixa o cliente leve no lobby e na fila)
+            session = lcu.get("/lol-champ-select/v1/session") if phase == "ChampSelect" else None
             if session is None:
                 game_mode = None
                 if last is not None:
@@ -531,8 +533,9 @@ def watch_client(q, get_install_dir, stop):
                     owned = [id2name[i] for i in ids if i in id2name] or None
                 data = parse_session(session, id2name)
                 data["owned"] = owned or []
-                if game_mode is None:
+                if game_mode is None or time.time() - mode_checked > 5:  # reconfere o modo durante a seleção
                     game_mode = detect_mode(lcu.get("/lol-gameflow/v1/session"))
+                    mode_checked = time.time()
                 data["mode"] = game_mode
                 key = json.dumps(data, sort_keys=True)
                 if key != last:
@@ -540,7 +543,7 @@ def watch_client(q, get_install_dir, stop):
                         q.put(("status", "Seleção de campeões em andamento"))
                     last = key
                     q.put(("session", data))
-            stop.wait(1)
+            stop.wait(1 if phase == "ChampSelect" else 2)
         except (urllib.error.URLError, ConnectionError, OSError, ValueError, KeyError):
             if lcu is not None:
                 q.put(("session", None))

@@ -354,7 +354,10 @@ class Provider:
                     if not urgent:
                         continue
                     self._tasks.remove(t)
-                if urgent and t[0] in ("matchups", "synergy", "meta", "champions"):
+                if t[0] in ("profile", "history"):  # conta nova ou atualizar perfil: antes dos matchups
+                    pos = 1 if (self._worker and self._worker.is_alive() and self._tasks) else 0
+                    self._tasks.insert(pos, t)
+                elif urgent and t[0] in ("matchups", "synergy", "meta", "champions"):
                     pos = 1 if (self._worker and self._worker.is_alive() and self._tasks) else 0
                     self._tasks.insert(pos, t)
                 else:
@@ -362,6 +365,13 @@ class Provider:
             if self._tasks and not (self._worker and self._worker.is_alive()):
                 self._worker = threading.Thread(target=self._run, daemon=True)
                 self._worker.start()
+
+    def reset_account(self):
+        """Esquece o perfil e as partidas da conta anterior (troca de Riot ID)."""
+        with self._lock:
+            self.cache["profile"] = {"t": 0, "key": "", "data": {}}
+            self.cache["games"] = {"t": 0, "key": "", "items": {}}
+            self._tasks = [t for t in self._tasks if t[0] not in ("profile", "history")]
 
     def _run(self):
         while True:
@@ -641,7 +651,8 @@ class Provider:
     def _page(b):
         """Uma página de runas completa (ids e nomes)."""
         return {
-            "keystone": {"id": b.get("id"), "name": (b.get("primary_rune_names") or [None])[0]},
+            "keystone": {"id": ((b.get("primary_rune_ids") or [None])[0] if len(b.get("primary_rune_ids") or []) >= 4
+                                else b.get("id")), "name": (b.get("primary_rune_names") or [None])[0]},
             "primary": {"id": b.get("primary_page_id"), "name": b.get("primary_page_name")},
             "secondary": {"id": b.get("secondary_page_id"), "name": b.get("secondary_page_name")},
             "primary_runes": [{"id": i, "name": n} for i, n in zip((b.get("primary_rune_ids") or [])[1:],

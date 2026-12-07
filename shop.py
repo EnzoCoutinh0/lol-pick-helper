@@ -18,10 +18,40 @@ import time
 
 import core
 
-# Posição da loja em proporção da tela (medida em 1920x1080, 16:9).
-SHOP_LEFT, SHOP_RIGHT = 0.2505, 0.7555     # faixa das 5 cartas
-NAME_TOP, NAME_BOTTOM = 0.952, 0.995       # linha dos nomes
-CARD_TOP = 0.862                           # topo das cartas (para as molduras)
+# Posição da loja em proporção da área do jogo (medida numa captura real em 16:9).
+SHOP_LEFT, SHOP_RIGHT = 0.2285, 0.7545     # da borda esquerda da 1ª carta à direita da 5ª
+NAME_TOP, NAME_BOTTOM = 0.962, 0.996       # linha dos nomes (abaixo dos traços)
+CARD_TOP = 0.859                           # topo das cartas (para as molduras)
+
+
+def _dpi_aware():
+    import ctypes
+    try:  # coordenadas em pixels reais mesmo com escala do Windows (125%, 150%...)
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
+def game_window():
+    """(x, y, largura, altura) da área do jogo (LoL/TFT) na tela, ou None se o jogo não estiver aberto."""
+    if os.name != "nt":
+        return None
+    import ctypes
+    from ctypes import wintypes
+    _dpi_aware()
+    u = ctypes.windll.user32
+    hwnd = u.FindWindowW("RiotWindowClass", None)
+    if not hwnd or u.IsIconic(hwnd):
+        return None
+    rc = wintypes.RECT()
+    if not u.GetClientRect(hwnd, ctypes.byref(rc)) or rc.right < 400 or rc.bottom < 300:
+        return None
+    pt = wintypes.POINT(0, 0)
+    u.ClientToScreen(hwnd, ctypes.byref(pt))
+    return pt.x, pt.y, rc.right, rc.bottom
 
 
 def _norm(s):
@@ -83,23 +113,25 @@ class ShopReader:
 
     def _screen(self):
         import ctypes
-        try:  # coordenadas em pixels reais mesmo com escala do Windows (125%, 150%...)
-            ctypes.windll.shcore.SetProcessDpiAwareness(2)
-        except Exception:
-            pass
+        _dpi_aware()
         u = ctypes.windll.user32
         return u.GetSystemMetrics(0), u.GetSystemMetrics(1)
 
     def region(self):
-        w, h = self._screen()
-        # telas mais largas que 16:9: a interface do TFT fica centralizada em 16:9
+        win = game_window()
+        if win:
+            gx, gy, w, h = win
+        else:
+            gx, gy = 0, 0
+            w, h = self._screen()
+        # áreas mais largas que 16:9: a interface do TFT fica centralizada em 16:9
         ui_w = min(w, int(h * 16 / 9))
-        x0 = (w - ui_w) // 2
+        x0 = gx + (w - ui_w) // 2
         dy = self.offset_y * h
         return {
-            "w": w, "h": h, "x0": x0, "ui_w": ui_w,
-            "strip": (x0 + int(ui_w * SHOP_LEFT), int(h * NAME_TOP + dy), x0 + int(ui_w * SHOP_RIGHT), int(h * NAME_BOTTOM + dy)),
-            "card_top": int(h * CARD_TOP + dy), "card_bottom": int(h * NAME_BOTTOM + dy),
+            "w": w, "h": h, "x0": x0, "ui_w": ui_w, "window": bool(win),
+            "strip": (x0 + int(ui_w * SHOP_LEFT), gy + int(h * NAME_TOP + dy), x0 + int(ui_w * SHOP_RIGHT), gy + int(h * NAME_BOTTOM + dy)),
+            "card_top": gy + int(h * CARD_TOP + dy), "card_bottom": gy + int(h * NAME_BOTTOM + dy),
         }
 
     def _ocr(self, img):
@@ -135,31 +167,24 @@ class ShopReader:
         from PIL import ImageGrab, ImageOps
         reg = self.region()
         x1, y1, x2, y2 = reg["strip"]
-        img = ImageGrab.grab(bbox=(x1, y1, x2, y2), all_screens=False)
-        scale = 3
-        big = ImageOps.autocontrast(ImageOps.grayscale(img)).resize((img.width * scale, img.height * scale))
-        words = self._ocr(big)
+        img = ImageGrab.grab(bbox=(x1, y1, x2, y2), all_screens=True)
         slot_w = (x2 - x1) / 5
-        texts = {i: [] for i in range(5)}
-        for text, x, y, w, h in words:
-            cx = x / scale + w / scale / 2
-            i = int(cx // slot_w)
-            if 0 <= i < 5 and not text.isdigit():
-                texts[i].append((x, text))
+        scale = 3
         targets = self.get_targets()
         names = targets.get("units", {})
-        by_norm = {_norm(v): k for k, v in names.items()}
+        by_norm = {_norm(v): k for k, v in names.items() if _norm(v)}
         slots = []
         for i in range(5):
-            raw = " ".join(t for _, t in sorted(texts[i]))
-            n = _norm(raw)
-            unit = by_norm.get(n)
-            if unit is None and len(n) >= 3:  # tolera letras lidas errado / nomes cortados
-                for nn, k in by_norm.items():
-                    if nn and (nn.startswith(n) or n.startswith(nn) or _close(nn, n)):
-                        unit = k
-                        break
-            slots.append({"slot": i, "unit": unit, "text": raw, "wanted": unit in targets.get("wanted", set())})
+            # cada carta separada: o nome fica à esquerda e o custo à direita
+            card = img.crop((int(i * slot_w), 0, int((i + 1) * slot_w - slot_w * 0.03), img.height))
+            gray = ImageOps.autocontrast(ImageOps.grayscale(card))
+            big = ImageOps.invert(gray).resize((card.width * scale, card.height * scale))
+            words = [w[0] for w in sorted(self._ocr(big), key=lambda w: w[1])]
+            words = [w for w in words if re.search(r"[A-Za-zÀ-ÿ]{2,}", w)]
+            raw = " ".join(words)
+            slots.append({"slot": i, "unit": _match(words, by_norm), "text": raw})
+        for s in slots:
+            s["wanted"] = s["unit"] in targets.get("wanted", set())
         return slots, reg
 
     def snapshot(self, path):
@@ -167,7 +192,7 @@ class ShopReader:
         from PIL import ImageGrab
         reg = self.region()
         x1, y1, x2, y2 = reg["strip"]
-        ImageGrab.grab(bbox=(x1, reg["card_top"] - 10, x2, y2 + 10)).save(path)
+        ImageGrab.grab(bbox=(x1 - 20, reg["card_top"] - 10, x2 + 20, y2 + 10), all_screens=True).save(path)
         return path
 
     def _run(self):
@@ -180,6 +205,34 @@ class ShopReader:
             except Exception as e:
                 self.state["error"] = f"Não consegui ler a loja ({e.__class__.__name__}: {e})"
             self._stop.wait(0.9)
+
+
+def _match(words, by_norm):
+    """Acha a unidade pelo nome lido, tolerando sujeira antes/depois e letras trocadas."""
+    cands = []
+    for i in range(len(words)):
+        cands.append(_norm(words[i]))
+        if i + 1 < len(words):
+            cands.append(_norm(words[i] + words[i + 1]))
+        if i + 2 < len(words):
+            cands.append(_norm(words[i] + words[i + 1] + words[i + 2]))
+    cands = [c for c in cands if len(c) >= 3]
+    for c in cands:  # exato primeiro
+        if c in by_norm:
+            return by_norm[c]
+    best = None
+    for c in cands:
+        for nn, k in by_norm.items():
+            if len(nn) >= 4 and (c.startswith(nn) or (len(c) >= 4 and nn.startswith(c))):
+                if best is None or len(nn) > best[0]:
+                    best = (len(nn), k)
+    if best:
+        return best[1]
+    for c in cands:
+        for nn, k in by_norm.items():
+            if len(nn) >= 4 and _close(nn, c):
+                return k
+    return None
 
 
 def _close(a, b):
@@ -219,11 +272,13 @@ class Highlighter:
             root = tk.Tk()
         except Exception:
             return
-        w, h = self.reader._screen()
+        u32 = ctypes.windll.user32
+        vx, vy = u32.GetSystemMetrics(76), u32.GetSystemMetrics(77)  # tela virtual (vários monitores)
+        w, h = u32.GetSystemMetrics(78) or self.reader._screen()[0], u32.GetSystemMetrics(79) or self.reader._screen()[1]
         key = "#010203"
         root.overrideredirect(True)
         root.attributes("-topmost", True)
-        root.geometry(f"{w}x{h}+0+0")
+        root.geometry(f"{w}x{h}+{vx}+{vy}")
         root.configure(bg=key)
         root.attributes("-transparentcolor", key)
         canvas = tk.Canvas(root, bg=key, highlightthickness=0, width=w, height=h)
@@ -245,12 +300,14 @@ class Highlighter:
             reg = st.get("region")
             if reg and st.get("running"):
                 x1, _y1, x2, _y2 = reg["strip"]
+                x1, x2 = x1 - vx, x2 - vx
+                reg = {**reg, "card_top": reg["card_top"] - vy, "card_bottom": reg["card_bottom"] - vy}
                 slot_w = (x2 - x1) / 5
                 for s in st.get("slots", []):
                     if not s.get("unit"):
                         continue
-                    left = int(x1 + s["slot"] * slot_w) + 2
-                    right = int(x1 + (s["slot"] + 1) * slot_w) - 4
+                    left = int(x1 + s["slot"] * slot_w) + 1
+                    right = int(x1 + (s["slot"] + 1) * slot_w) - 6
                     color = "#F2C94C" if s.get("wanted") else "#7FA7D9"
                     width = 5 if s.get("wanted") else 2
                     canvas.create_rectangle(left, reg["card_top"], right, reg["card_bottom"], outline=color, width=width)

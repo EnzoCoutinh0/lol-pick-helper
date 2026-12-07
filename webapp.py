@@ -224,10 +224,14 @@ class Backend:
         self._last_game = None
         self._update = None
         self._overlay_win = None
+        self._arena_last = None       # seu campeão na Arena depois que a seleção acaba
+        self._arena_opened = None     # campeão cuja build da Arena já foi aberta nesta partida
+        self._arena_win = None
         self._tft_owned = set()
         self._tft_in_game = False
         self._shop = shop.ShopReader(self._shop_targets)
         self._shop.offset_y = float(self._cfg.get("shop_offset", 0.0))
+        threading.Thread(target=self._tft_watch, daemon=True).start()
         self._summary_rev = -1
         self._summary = None
 
@@ -593,6 +597,7 @@ class Backend:
             "myAction": s.get("my_action"), "source": "own", "statsLoading": False, "results": results[:8],
             "duo": self._champ_obj(allies[0]) if allies else None,
             "arenaMeta": arena_meta, "arenaUrl": meta.get("url"), "arenaPatch": meta.get("patch"),
+            "arenaPicked": self._arena_picked(self._canon(s["my_champion"]), allies) if s.get("my_champion") else None,
         }
 
     def _load_ddragon(self):
@@ -660,6 +665,17 @@ class Backend:
                     if not data and self._session:
                         self._close_draft()
                     self._session = data
+                    if data and data.get("mode") == "arena" and data.get("my_champion"):
+                        self._arena_last = {"champ": self._canon(data["my_champion"]),
+                                            "allies": [self._canon(a) for a in data.get("allies", [])],
+                                            "ts": time.time()}
+                        if data.get("my_locked") and self._cfg.get("arena_auto_build", True) \
+                                and self._arena_opened != self._arena_last["champ"]:
+                            self._arena_opened = self._arena_last["champ"]
+                            threading.Thread(target=self.open_arena_build, args=(self._arena_last["champ"],),
+                                             daemon=True).start()
+                    elif data and data.get("mode") != "arena":
+                        self._arena_last = None
                     if data and self._window is not None:
                         try:
                             self._window.restore()
@@ -672,6 +688,7 @@ class Backend:
                         self._tft_owned = set()
                         threading.Thread(target=self._on_tft_start, daemon=True).start()
                 elif kind == "game_stop":
+                    self._arena_last, self._arena_opened = None, None
                     if self._tft_in_game:
                         self._tft_in_game = False
                         self._shop.stop()
@@ -699,8 +716,50 @@ class Backend:
             self._summary_rev = self._stats_rev
         return self._summary
 
+    def _arena_build_url(self, champ):
+        alias = str(self._alias(champ) or champ).lower()
+        alias = {"monkeyking": "wukong"}.get(alias, re.sub(r"[^a-z0-9]", "", alias))
+        return f"https://op.gg/pt/lol/modes/arena/{alias}/build"
+
+    def _arena_picked(self, champ, allies):
+        return {**self._champ_obj(champ), "buildUrl": self._arena_build_url(champ),
+                "duo": self._champ_obj(allies[0]) if allies else None,
+                "auto": bool(self._cfg.get("arena_auto_build", True))}
+
+    def open_arena_build(self, champ):
+        """Abre a página de Arena do OP.GG do campeão (aprimoramentos, itens prismáticos e build)."""
+        url = self._arena_build_url(champ)
+        try:
+            if self._arena_win is not None:
+                self._arena_win.load_url(url)
+                self._arena_win.show()
+                self._arena_win.restore()
+                return True
+        except Exception:
+            self._arena_win = None
+        try:
+            win = webview.create_window(f"Arena: {champ} (OP.GG)", url=url, width=620, height=900, min_size=(420, 500))
+            win.events.closed += lambda: setattr(self, "_arena_win", None)
+            self._arena_win = win
+        except Exception:
+            webbrowser.open(url)
+        return True
+
+    def set_arena_auto(self, enabled):
+        with self._lock:
+            self._cfg["arena_auto_build"] = bool(enabled)
+            self._save()
+        return True
+
     def _compute_live(self):
         s = self._session
+        if not s and self._arena_last and time.time() - self._arena_last["ts"] < 90 * 60:
+            a = self._arena_last
+            return {"mode": "arena", "modeLabel": "Arena", "position": "", "posLabel": "Arena", "posHasPool": True,
+                    "enemies": [], "allies": [self._champ_obj(n) for n in a["allies"]], "banned": [], "notOwned": [],
+                    "lane": None, "hasStats": False, "bans": [], "phase": "GAME", "myAction": None, "source": "own",
+                    "statsLoading": False, "results": [], "duo": self._champ_obj(a["allies"][0]) if a["allies"] else None,
+                    "arenaPicked": self._arena_picked(a["champ"], a["allies"]), "arenaMeta": [], "inGame": True}
         if not s:
             return None
         source = self._source()
@@ -800,11 +859,13 @@ class Backend:
     # ------------------------------------------------- métodos para o JS
     def get_state(self):
         with self._lock:
-            key = (json.dumps(self._session, sort_keys=True), self._cfg_rev, self._stats_rev, self._champs_rev)
+            key = (json.dumps(self._session, sort_keys=True), self._cfg_rev, self._stats_rev, self._champs_rev,
+                   json.dumps(self._arena_last, sort_keys=True))
             if key != self._memo_key:
                 try:
                     self._memo = self._compute_live()
-                    self._track_draft(self._memo)
+                    if self._session:
+                        self._track_draft(self._memo)
                 except Exception as e:  # nunca derruba a interface
                     self._memo = None
                     self._status = {"text": f"Erro ao calcular: {e}", "level": "bad"}
@@ -838,9 +899,22 @@ class Backend:
                 "samples": list(stats.SAMPLES),
             }
 
+    def _roles(self, cid):
+        """Rotas em que o campeão é jogado (OP.GG); sem dados, usa a classe oficial do campeão."""
+        back = {v: k for k, v in opgg.POS_OPGG.items()}
+        meta = (self._opgg.cache.get("meta") or {}).get("data", {}).get(str(cid)) or {}
+        roles = [back[p] for p, rate in sorted(meta.items(), key=lambda kv: -kv[1]) if p in back and rate >= 0.08]
+        if roles:
+            return roles
+        tags = (self._champs.get(cid) or {}).get("tags") or []
+        guess = {"Marksman": "bottom", "Support": "utility", "Mage": "middle", "Assassin": "middle",
+                 "Fighter": "top", "Tank": "top"}
+        return list(dict.fromkeys(guess[t] for t in tags if t in guess))
+
     def get_champions(self):
         with self._lock:
-            champs = [{"id": cid, "name": c["name"], "alias": c.get("alias") or core.guess_alias(c["name"])}
+            champs = [{"id": cid, "name": c["name"], "alias": c.get("alias") or core.guess_alias(c["name"]),
+                       "roles": self._roles(cid)}
                       for cid, c in self._champs.items() if core.is_real_champion(cid)]
             return {"version": self._dd_version, "champions": sorted(champs, key=lambda c: core.norm(c["name"]))}
 
@@ -912,10 +986,17 @@ class Backend:
         with self._lock:
             self._cfg["api_key"] = str(account.get("api_key", "")).strip()
             region = str(account.get("region", "br1")).lower()
+            old_region = str(self._cfg.get("region", "br1")).lower()
             self._cfg["region"] = region if region in stats.REGIONAL else "br1"
-            new_id = str(account.get("riot_id", "")).strip()
-            if new_id != self._cfg.get("riot_id", ""):
+            new_id = re.sub(r"\s*#\s*", "#", str(account.get("riot_id", "")).strip())
+            changed = new_id.lower() != str(self._cfg.get("riot_id", "")).lower() or \
+                region != old_region
+            if changed:
                 self._cfg["hidden_auto"] = []
+                self._opgg.reset_account()
+                # tira os campeões automáticos da conta anterior (os que você ajustou ficam)
+                for pos in list(self._cfg.get("pool", {})):
+                    self._cfg["pool"][pos] = [e for e in self._cfg["pool"][pos] if not e.get("auto")]
             self._cfg["riot_id"] = new_id
             self._cfg["sample"] = account.get("sample") if account.get("sample") in stats.SAMPLES \
                 else "Challenger + Grão-Mestre"
@@ -1068,16 +1149,45 @@ class Backend:
             return {"ok": False, "msg": "Abra o cliente do LoL para aplicar as runas."}
         try:
             pages = lcu.get("/lol-perks/v1/pages") or []
-            own = next((p for p in pages if str(p.get("name", "")).startswith("LoL Pick Helper")
-                        and p.get("isDeletable", True)), None)
-            if own:
-                lcu.request("DELETE", f"/lol-perks/v1/pages/{own['id']}")
-            lcu.request("POST", "/lol-perks/v1/pages", body)
+            editable = [p for p in pages if p.get("isDeletable", p.get("isEditable", True)) and not p.get("isTemporary")]
+            own = next((p for p in editable if str(p.get("name", "")).startswith("LoL Pick Helper")), None)
+            inv = lcu.get("/lol-perks/v1/inventory") or {}
+            limit = inv.get("ownedPageCount")
+            target = own
+            if target is None and limit is not None and len(editable) >= limit:
+                # sem espaço: usa a página selecionada (se for sua) ou a primeira que você pode editar
+                current = next((p for p in editable if p.get("current")), None)
+                target = current or (editable[0] if editable else None)
+                if target is None:
+                    return {"ok": False, "msg": "Você não tem página de runas editável. Crie uma no cliente e tente de novo."}
+            if target is not None:
+                try:
+                    lcu.request("DELETE", f"/lol-perks/v1/pages/{target['id']}")
+                except urllib.error.HTTPError:
+                    pass
+            try:
+                created = lcu.request("POST", "/lol-perks/v1/pages", body) or {}
+            except urllib.error.HTTPError as e:
+                if e.code != 400 or target is not None or not editable:
+                    raise
+                # o cliente não informou o limite e não há espaço: troca a página selecionada
+                victim = next((p for p in editable if p.get("current")), editable[0])
+                lcu.request("DELETE", f"/lol-perks/v1/pages/{victim['id']}")
+                created = lcu.request("POST", "/lol-perks/v1/pages", body) or {}
+            if created.get("id") is not None:
+                try:
+                    lcu.request("PUT", "/lol-perks/v1/currentpage", created["id"])
+                except urllib.error.HTTPError:
+                    pass
         except urllib.error.HTTPError as e:
-            if e.code in (400, 403):
-                return {"ok": False, "msg": "Todas as suas páginas de runas estão ocupadas. Apague uma no cliente "
-                                            "(ou renomeie uma para \"LoL Pick Helper\") e tente de novo."}
-            return {"ok": False, "msg": f"O cliente recusou a página (erro {e.code})."}
+            detail = ""
+            try:
+                detail = json.loads(e.read().decode("utf-8")).get("message", "")
+            except Exception:
+                pass
+            if e.code == 400 and "max" in detail.lower():
+                return {"ok": False, "msg": "Todas as suas páginas de runas estão ocupadas. Apague uma no cliente e tente de novo."}
+            return {"ok": False, "msg": f"O cliente recusou a página de runas (erro {e.code}{': ' + detail if detail else ''})."}
         except (urllib.error.URLError, OSError, ValueError):
             return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
         return {"ok": True, "msg": f"Runas aplicadas: {page['keystone'].get('name', '')} com {page['secondary'].get('name', '')}."}
@@ -1201,6 +1311,24 @@ class Backend:
         units = {k: self.tft_unit_name(k) for k in keys if k}
         wanted = {u["key"] for u in deck.get("units", [])} - self._tft_owned
         return {"units": units, "wanted": wanted}
+
+    def _tft_watch(self):
+        """Confere a janela do jogo a cada 2 s: liga a leitura da loja quando a partida de TFT está aberta
+        (mesmo que o aviso do cliente não chegue) e desliga quando o jogo fecha."""
+        while not self._stop.is_set():
+            try:
+                win = shop.game_window()
+                wants = self._tft_in_game or self._overlay_win is not None
+                if win and wants:
+                    self._tft_in_game = True
+                    if self._cfg.get("tft_shop_reader", True) and self._cfg.get("tft_deck"):
+                        self._shop.start()
+                elif not win and self._tft_in_game:
+                    self._tft_in_game = False
+                    self._shop.stop()
+            except Exception:
+                pass
+            self._stop.wait(2)
 
     def _on_tft_start(self):
         try:

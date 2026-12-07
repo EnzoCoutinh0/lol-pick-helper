@@ -1,3 +1,13 @@
+## Novidades da versão 3.2.1
+
+- **Loja do TFT:** a faixa lida foi recalibrada com uma captura real da loja (antes cortava o começo do primeiro nome). O programa agora acha a janela do jogo sozinho, então a leitura começa mesmo se o aviso do cliente não chegar, e funciona em janela também. Cada carta é lida separadamente, o que deixa o reconhecimento mais preciso.
+- **Arena:** depois que você trava o campeão, a tela continua mostrando ele durante a partida. Um botão (ou a abertura automática, se ligada) mostra a página de Arena do OP.GG desse campeão, com aprimoramentos, itens prismáticos, itens e ordem de habilidades.
+- **Aplicar runas:** se todas as suas páginas estiverem em uso, o programa substitui a página selecionada em vez de desistir, e mostra o motivo exato quando o cliente recusa.
+- **Trocar de Riot ID:** a conta nova é carregada na hora, antes dos matchups, e os dados e campeões automáticos da conta anterior saem da tela.
+- **Adicionar campeão:** filtro por rota (Top, Jungle, Mid, ADC, Suporte), já aberto na rota em que você está adicionando.
+- **Cliente mais leve:** fora da seleção de campeões, o programa só confere a fase do cliente a cada 2 segundos, sem consultar a seleção.
+- **Visual:** textura hexagonal no fundo, cantos dourados nos painéis, títulos com degradê, barra lateral com brilho, barra de rolagem no estilo do programa e correção da imagem que se desalinhava ao passar o mouse nos cards.
+
 ## Novidades da versão 3.2
 
 - **Janela de TFT por cima do jogo:** escolha uma comp com **Usar no jogo** e, quando a partida de TFT começar, uma janela pequena abre sozinha por cima do jogo. Ela mostra as unidades no nível 5, no nível 7 e no final, com itens e traços. Toque numa unidade quando já tiver para ver quantas faltam, e troque de comp pela lista no topo. Dá para arrastar, recolher e fechar.
