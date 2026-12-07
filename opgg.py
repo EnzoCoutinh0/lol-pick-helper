@@ -286,6 +286,7 @@ class Provider:
         c.setdefault("profile", {"t": 0, "key": "", "data": {}})
         c.setdefault("games", {"t": 0, "key": "", "items": {}})
         c.setdefault("synergy", {})
+        c.setdefault("aram", {})
         return c
 
     def _save(self):
@@ -317,7 +318,7 @@ class Provider:
                 v["t"] = 0
 
     # ---- pedidos ------------------------------------------------------------
-    def want(self, champ_ids_by_pos, riot_id="", region="br1"):
+    def want(self, champ_ids_by_pos, riot_id="", region="br1", urgent=False):
         """
         champ_ids_by_pos: {"middle": [103, 90], ...} (posições no formato do programa)
         Agenda o que estiver faltando ou velho e baixa em segundo plano.
@@ -346,7 +347,14 @@ class Provider:
                     if not self._fresh(self.cache["synergy"].get(f"{cid}:{pos}"), TTL_MATCHUPS):
                         tasks.append(("synergy", int(cid), pos))
             for t in tasks:
-                if t not in self._tasks:
+                if t in self._tasks:
+                    if not urgent:
+                        continue
+                    self._tasks.remove(t)
+                if urgent and t[0] in ("matchups", "synergy", "meta", "champions"):
+                    pos = 1 if (self._worker and self._worker.is_alive() and self._tasks) else 0
+                    self._tasks.insert(pos, t)
+                else:
                     self._tasks.append(t)
             if self._tasks and not (self._worker and self._worker.is_alive()):
                 self._worker = threading.Thread(target=self._run, daemon=True)
@@ -913,6 +921,123 @@ class Provider:
             scored.append((e, t / max(weight_total, 1) * popularity, sorted(detail.get(e, []), key=lambda r: r[1])))
         scored.sort(key=lambda r: -r[1])
         return scored[:limit]
+
+    # ---- ARAM / ARAM: Caos ---------------------------------------------------
+    def want_aram(self, champ_ids):
+        with self._lock:
+            for cid in champ_ids:
+                if cid is None:
+                    continue
+                if not self._fresh(self.cache["aram"].get(str(cid)), TTL_MATCHUPS) and ("aram", int(cid)) not in self._tasks:
+                    # prioridade: a seleção de campeões está acontecendo agora
+                    pos = 1 if (self._worker and self._worker.is_alive() and self._tasks) else 0
+                    self._tasks.insert(pos, ("aram", int(cid)))
+            if self._tasks and not (self._worker and self._worker.is_alive()):
+                self._worker = threading.Thread(target=self._run, daemon=True)
+                self._worker.start()
+
+    def _aram_call(self, client, cid):
+        if not self.cache["champions"]["data"]:
+            self._fetch_champions()
+        info = self.cache["champions"]["data"].get(str(cid))
+        if not info:
+            raise OPGGError(f"no_data:{cid}")
+        try:
+            return client.call("lol_get_champion_analysis", {
+                "game_mode": "aram", "champion": opgg_name(info["name"]), "position": "mid", "lang": "pt_BR",
+                "desired_output_fields": [
+                    "data.summary.average_stats.{play,win_rate,pick_rate,tier,rank}",
+                    "data.runes.{id,primary_page_id,primary_page_name,primary_rune_ids[],primary_rune_names[],"
+                    "secondary_page_id,secondary_page_name,secondary_rune_ids[],secondary_rune_names[],stat_mod_ids[],play,win}",
+                    "data.summoner_spells.{ids[],ids_names[],play,win}",
+                    "data.core_items.{ids[],ids_names[],play,win}",
+                    "data.starter_items.{ids[],ids_names[],play,win}",
+                    "data.boots.{ids[],ids_names[],play,win}"]})
+        except OPGGError as e:
+            if str(e) == FRIENDLY["invalid position or champion specified"]:
+                raise OPGGError(f"no_data:{cid}")
+            raise
+
+    def _fetch_aram(self, cid):
+        try:
+            d = self._aram_call(self.client, cid)
+        except OPGGError as e:
+            if str(e).startswith("no_data:"):
+                with self._lock:
+                    self.cache["aram"][str(cid)] = {"t": time.time(), "missing": True}
+                return
+            raise
+        data = d.get("data") or {}
+        st = (data.get("summary") or {}).get("average_stats") or {}
+        items = lambda e: [{"id": i, "name": n} for i, n in zip((e or {}).get("ids") or [], (e or {}).get("ids_names") or [])]
+        rune = data.get("runes") or {}
+        spells = data.get("summoner_spells") or {}
+        with self._lock:
+            self.cache["aram"][str(cid)] = {
+                "t": time.time(), "play": st.get("play") or 0, "win_rate": st.get("win_rate") or 0.5,
+                "tier": st.get("tier"), "rank": st.get("rank"),
+                "rune_page": self._page(rune) if rune.get("id") else None,
+                "spells": {"ids": spells.get("ids") or [], "names": spells.get("ids_names") or [],
+                           "play": spells.get("play") or 0, "win": spells.get("win") or 0} if spells else None,
+                "core": {"items": items(data.get("core_items")), "play": (data.get("core_items") or {}).get("play") or 0,
+                         "win": (data.get("core_items") or {}).get("win") or 0} if data.get("core_items") else None,
+                "starter": items(data.get("starter_items")), "boots": items(data.get("boots")),
+            }
+
+    def aram_entry(self, cid):
+        with self._lock:
+            return self.cache["aram"].get(str(cid))
+
+    def aram_augments(self, cid):
+        """Melhores aprimoramentos de ARAM (usados no ARAM: Caos) para o campeão."""
+        key = ("aug", cid)
+        hit = self._compare_cache.get(key)
+        if hit and time.time() - hit[0] < 12 * 3600:
+            return hit[1]
+        if self._compare_client is None:
+            self._compare_client = Client(endpoint=self.client.endpoint)
+        d = self._compare_client.call("lol_list_aram_augments", {
+            "champion_id": int(cid), "lang": "pt_BR",
+            "desired_output_fields": ["data.augments[].{id,name,desc,tier,performance,popular}"]})
+        rows = ((d.get("data") or {}).get("augments") or [])
+        rows = sorted(rows, key=lambda a: -(a.get("performance") or 0))
+        result = [{"id": a.get("id"), "name": a.get("name"), "desc": re.sub(r"<[^>]+>", "", str(a.get("desc") or "")),
+                   "tier": a.get("tier"), "performance": a.get("performance"), "popular": a.get("popular")} for a in rows[:8]]
+        self._compare_cache[key] = (time.time(), result)
+        return result
+
+    # ---- TFT ------------------------------------------------------------------
+    def _tft_client(self):
+        if self._compare_client is None:
+            self._compare_client = Client(endpoint=self.client.endpoint)
+        return self._compare_client
+
+    def tft_meta(self):
+        """Comps do meta de TFT, com nomes de itens e aprimoramentos em português (cache de 3 h)."""
+        hit = self._compare_cache.get(("tft",))
+        if hit and time.time() - hit[0] < 3 * 3600:
+            return hit[1]
+        cl = self._tft_client()
+        decks = cl.call("tft_list_meta_decks", {})
+        try:
+            items = cl.call("tft_list_item_combinations", {"lang": "pt_BR"})
+            item_names = {i.get("apiName"): i.get("name") for i in items.get("data") or []}
+            tft_set = items.get("set")
+        except OPGGError:
+            item_names, tft_set = {}, None
+        result = {"decks": decks.get("data") or [], "meta": decks.get("metadata") or {}, "items": item_names, "set": tft_set}
+        self._compare_cache[("tft",)] = (time.time(), result)
+        return result
+
+    def tft_unit_items(self, unit):
+        key = ("tftu", unit)
+        hit = self._compare_cache.get(key)
+        if hit and time.time() - hit[0] < 3 * 3600:
+            return hit[1]
+        d = self._tft_client().call("tft_get_champion_item_build", {"champion_id": unit})
+        rows = (d.get("data") or [])[:6]
+        self._compare_cache[key] = (time.time(), rows)
+        return rows
 
     def has(self, cid, pos):
         return f"{cid}:{pos}" in self.cache["matchups"]

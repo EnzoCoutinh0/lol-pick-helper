@@ -429,10 +429,13 @@ class Backend:
             return True
         return False
 
-    def _prefetch(self, only_pos=None):
+    def _prefetch(self, only_pos=None, urgent_pos=None):
         """Pede ao OP.GG os dados dos seus campeões (em segundo plano)."""
         if self._source() != "opgg":
             return
+        if urgent_pos in opgg.POS_OPGG:  # seleção começou: primeiro a rota que você vai jogar
+            ids = [self._id(c["champ"]) for c in core.pool_champs(self._cfg, urgent_pos)]
+            self._opgg.want({urgent_pos: ids}, urgent=True)
         by_pos = {}
         for pos, champs in self._cfg["pool"].items():
             if only_pos and pos != only_pos:
@@ -466,6 +469,101 @@ class Backend:
             pts += 1.5
             why.append("seu time ainda não tem linha de frente")
         return pts, why
+
+    MODE_LABEL = {"aram": "ARAM", "mayhem": "ARAM: Caos", "arena": "Arena", "sr": "Summoner's Rift"}
+
+    def _pool_comfort(self, cfg):
+        best = {}
+        for champs in cfg["pool"].values():
+            for c in champs:
+                cid = self._id(c["champ"])
+                if cid is not None:
+                    best[cid] = max(best.get(cid, 0), float(c.get("comfort", 3)))
+        return best
+
+    def _compute_aram(self, s, cfg, mode, allies, ally_ids, names):
+        """ARAM e ARAM: Caos: compara o seu campeão com os do banco usando as estatísticas de ARAM."""
+        current = self._canon(s.get("my_champion") or "")
+        bench = [self._canon(b) for b in s.get("bench", [])]
+        cands = ([current] if current else []) + [b for b in bench if core.norm(b) != core.norm(current)]
+        ids = {c: self._id(c) for c in cands}
+        self._opgg.want_aram([i for i in ids.values() if i is not None])
+        w = cfg.get("weights", {})
+        wc, wm = float(w.get("comfort", 1.0)), float(w.get("matchup", 1.0))
+        comfort = self._pool_comfort(cfg)
+        loading = False
+        results = []
+        for champ in cands:
+            cid = ids[champ]
+            e = self._opgg.aram_entry(cid) if cid is not None else None
+            parts, reasons, stats_ = {}, [], None
+            if e and not e.get("missing"):
+                g = e["play"]
+                wr = (e["win_rate"] * g + 0.5 * 200) / (g + 200)
+                parts["base"] = wm * (wr - 0.5) * 100
+                reasons.append(f"ARAM: {e['win_rate'] * 100:.1f}".replace(".", ",") + f"% de vitória em {g:,} partidas".replace(",", "."))
+                stats_ = {"win_rate": e["win_rate"], "play": g, "tier": e.get("tier"), "rank": e.get("rank")}
+            elif e and e.get("missing"):
+                reasons.append("sem dados de ARAM no OP.GG")
+            else:
+                loading = True
+                reasons.append("buscando dados de ARAM…")
+            cp, cwhy = self._comp_effect(cid, ally_ids) if cid is not None else (0.0, [])
+            if cp:
+                parts["comp"] = wm * cp
+                reasons += cwhy
+            if cid in comfort:
+                parts["comfort"] = wc * (comfort[cid] - 3) * core.COMFORT_POINTS * 0.6
+                reasons.append(f"está na sua lista ({int(comfort[cid])} estrela{'s' if int(comfort[cid]) != 1 else ''})")
+            results.append({"champ": champ, "alias": self._alias(champ), "score": round(sum(parts.values()), 2),
+                            "comfort": comfort.get(cid, 0), "reasons": reasons,
+                            "parts": {k: round(v, 2) for k, v in parts.items()},
+                            "isCurrent": core.norm(champ) == core.norm(current), "isBench": champ in bench,
+                            "stats": stats_})
+        results.sort(key=lambda r: -r["score"])
+        best = results[0] if results else None
+        build = None
+        if best:
+            e = self._opgg.aram_entry(ids.get(best["champ"]))
+            if e and not e.get("missing"):
+                build = self._decorate({k: e.get(k) for k in ("rune_page", "spells", "core", "starter", "boots")})
+        return {
+            "mode": mode, "modeLabel": self.MODE_LABEL[mode], "position": "", "posLabel": self.MODE_LABEL[mode],
+            "posHasPool": True, "enemies": [], "allies": [self._champ_obj(n) for n in allies], "banned": [],
+            "notOwned": [], "lane": None, "hasStats": True, "bans": [], "phase": s.get("phase", ""),
+            "myAction": s.get("my_action"), "source": "opgg", "statsLoading": loading,
+            "current": current, "results": results, "build": build,
+        }
+
+    def _compute_arena(self, s, cfg, allies, ally_ids, banned):
+        """Arena: o OP.GG não tem estatística de campeão; usa a sua lista e o equilíbrio com o seu duo."""
+        comfort = self._pool_comfort(cfg)
+        taken = {self._id(n) for n in allies + banned}
+        duo = ally_ids[:1]
+        results = []
+        for cid, cmf in sorted(comfort.items(), key=lambda kv: -kv[1]):
+            if cid in taken:
+                continue
+            name = self._champs.get(cid, {}).get("name") or str(cid)
+            parts, reasons = {"comfort": (cmf - 3) * core.COMFORT_POINTS}, [f"{int(cmf)} estrela{'s' if int(cmf) != 1 else ''} na sua lista"]
+            if duo:
+                d1, d2 = self._dmg(duo[0]), self._dmg(cid)
+                if d1 and d2 and d1 != d2:
+                    parts["comp"] = 1.5
+                    reasons.append(f"equilibra o dano com o seu duo ({'mágico' if d2 == 'AP' else 'físico'})")
+                if self._is_tank(cid) and not self._is_tank(duo[0]):
+                    parts["comp"] = parts.get("comp", 0) + 1.0
+                    reasons.append("dá linha de frente para a dupla")
+            results.append({"champ": name, "alias": self._alias(name), "score": round(sum(parts.values()), 2),
+                            "comfort": cmf, "reasons": reasons, "parts": {k: round(v, 2) for k, v in parts.items()}})
+        results.sort(key=lambda r: -r["score"])
+        return {
+            "mode": "arena", "modeLabel": "Arena", "position": "", "posLabel": "Arena", "posHasPool": True,
+            "enemies": [], "allies": [self._champ_obj(n) for n in allies], "banned": [self._champ_obj(n) for n in banned],
+            "notOwned": [], "lane": None, "hasStats": False, "bans": [], "phase": s.get("phase", ""),
+            "myAction": s.get("my_action"), "source": "own", "statsLoading": False, "results": results[:8],
+            "duo": self._champ_obj(allies[0]) if allies else None,
+        }
 
     def _load_ddragon(self):
         try:
@@ -527,7 +625,7 @@ class Backend:
                     self._champs_rev += 1
                 elif kind == "session":
                     if data and not self._session:
-                        self._prefetch()
+                        self._prefetch(urgent_pos=data.get("position") or None)
                         self._last_game = None
                     if not data and self._session:
                         self._close_draft()
@@ -594,6 +692,11 @@ class Backend:
         names = {**self._db.champ_names(), **{i: c["name"] for i, c in self._champs.items()}}
         ally_ids = [i for i in (self._id(n) for n in allies) if i is not None]
         excluded_ids = {i for i in (self._id(n) for n in allies + banned) if i is not None}
+        mode = s.get("mode") or "sr"
+        if mode in ("aram", "mayhem"):
+            return self._compute_aram(s, cfg, mode, allies, ally_ids, names)
+        if mode == "arena":
+            return self._compute_arena(s, cfg, allies, ally_ids, banned)
         stats_fn = None
         if source == "opgg":
             if position not in self._cfg["pool"] or not self._cfg["pool"].get(position):
@@ -1000,6 +1103,29 @@ class Backend:
             except Exception:
                 pass
         return True
+
+    def mayhem_augments(self, champ):
+        cid = self._id(champ)
+        if cid is None:
+            return {"ok": False, "msg": "Campeão desconhecido."}
+        try:
+            return {"ok": True, "augments": self._opgg.aram_augments(cid)}
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Não consegui buscar os aprimoramentos ({e})."}
+
+    def tft_meta(self):
+        try:
+            return {"ok": True, **self._opgg.tft_meta()}
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Não consegui buscar as comps de TFT ({e})."}
+
+    def tft_unit_items(self, unit):
+        if not re.fullmatch(r"[A-Za-z0-9_]{2,60}", str(unit)):
+            return {"ok": False, "msg": "Unidade inválida."}
+        try:
+            return {"ok": True, "builds": self._opgg.tft_unit_items(unit)}
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Não consegui buscar os itens ({e})."}
 
     def refresh_opgg(self):
         self._opgg.expire()

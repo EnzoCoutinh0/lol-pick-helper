@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.1.0"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -405,6 +405,22 @@ def find_credentials(install_dir="", scan_process=True):
     return _from_lockfile(install_dir) or (_from_process() if scan_process else None)
 
 
+def detect_mode(gameflow):
+    """'sr', 'aram', 'mayhem' (ARAM: Caos) ou 'arena', pela sessão do cliente."""
+    gd = (gameflow or {}).get("gameData") or {}
+    q = gd.get("queue") or {}
+    mode = str(q.get("gameMode") or ((gameflow or {}).get("map") or {}).get("gameMode") or "").upper()
+    desc = f"{q.get('description', '')} {q.get('detailedDescription', '')} {q.get('type', '')}".lower()
+    qid = q.get("id")
+    if mode == "CHERRY" or qid in (1700, 1710) or "arena" in desc:
+        return "arena"
+    if mode == "KIWI" or qid == 2400 or "mayhem" in desc or "caos" in desc:
+        return "mayhem"
+    if mode == "ARAM" or "aram" in desc:
+        return "aram"
+    return "sr"
+
+
 def parse_session(s, id2name):
     me = s.get("localPlayerCellId")
     my_team = s.get("myTeam", [])
@@ -430,9 +446,12 @@ def parse_session(s, id2name):
             if a.get("actorCellId") == me and a.get("type") == "pick" and a.get("completed"):
                 my_locked = True
     my_champ = mine.get("championId", 0)
+    bench_ids = [b.get("championId") if isinstance(b, dict) else b
+                 for b in (s.get("benchChampions") or s.get("benchChampionIds") or [])]
     return {
         "phase": ((s.get("timer") or {}).get("phase") or ""),
         "my_champion": name(my_champ) if my_champ and my_champ > 0 else "",
+        "bench": [name(b) for b in bench_ids if b and b > 0],
         "my_locked": my_locked,
         "my_action": my_action,
         "position": mine.get("assignedPosition") or "",
@@ -459,7 +478,7 @@ def _end_of_game(eog, id2name):
 
 def watch_client(q, get_install_dir, stop):
     """Roda numa thread: acompanha o cliente e manda mensagens para a janela."""
-    lcu, id2name, owned, last, last_phase = None, {}, None, None, None
+    lcu, id2name, owned, last, last_phase, game_mode = None, {}, None, None, None, None
     last_process_scan = 0.0
     while not stop.is_set():
         try:
@@ -495,6 +514,7 @@ def watch_client(q, get_install_dir, stop):
 
             session = lcu.get("/lol-champ-select/v1/session")
             if session is None:
+                game_mode = None
                 if last is not None:
                     q.put(("session", None))
                     q.put(("status", "Conectado. Aguardando a seleção de campeões…"))
@@ -505,6 +525,9 @@ def watch_client(q, get_install_dir, stop):
                     owned = [id2name[i] for i in ids if i in id2name] or None
                 data = parse_session(session, id2name)
                 data["owned"] = owned or []
+                if game_mode is None:
+                    game_mode = detect_mode(lcu.get("/lol-gameflow/v1/session"))
+                data["mode"] = game_mode
                 key = json.dumps(data, sort_keys=True)
                 if key != last:
                     if last is None:

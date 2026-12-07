@@ -120,6 +120,61 @@ main{position:relative;overflow:hidden}
 .lastgame .face img{width:100%;height:100%;object-fit:cover}
 .lastgame b{font:600 18px var(--display)}
 .lastgame p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.mode-badge{display:inline-block;font:600 12px var(--body);color:var(--abyss);background:var(--gold);border-radius:4px;padding:2px 8px;margin-left:10px;vertical-align:4px}
+.cands{display:grid;gap:8px;max-width:640px}
+.cand{display:grid;grid-template-columns:40px 1fr auto auto;gap:12px;align-items:center;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.cand.best{border-color:var(--gold)}
+.cand .face{width:40px;height:40px;border-radius:6px;overflow:hidden;background:var(--deep2);position:relative}
+.cand .face img{width:100%;height:100%;object-fit:cover}
+.cand .face .ini{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--muted)}
+.cand b{font:600 16px var(--display)}
+.cand small{display:block;color:var(--muted);font-size:11.5px}
+.cand .sc{font:600 16px var(--display)}
+.tagx{font-size:10.5px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--muted);margin-left:6px}
+.tagx.me{border-color:var(--gold-dim);color:var(--gold)}
+.augs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:8px}
+.aug{background:var(--abyss);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.aug b{font:600 15px var(--display)}
+.aug p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+.aug .perf{float:right;font:600 13px var(--display);color:var(--gold)}
+.note-box{border-left:2px solid var(--gold-dim);padding:6px 12px;color:var(--muted);font-size:13px;max-width:640px;margin:0 0 16px}
+.tft-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.tft-tools .seg{margin:0}
+.tft-tools select{width:auto;min-width:220px}
+.comp{background:#0B1B2Ecc;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.comp-top{display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center}
+.tierb{width:52px;height:52px;border-radius:10px;display:grid;place-items:center;font:700 20px var(--display);color:var(--abyss)}
+.tierb.OP{background:linear-gradient(135deg,#FF6B8B,#E84057)}.tierb.S{background:linear-gradient(135deg,#F2D27C,#C8AA6E)}.tierb.A{background:linear-gradient(135deg,#7CE3D6,#2FD4C0)}.tierb.B{background:#6E8BB3}.tierb.C{background:#4A5D7A;color:var(--parch)}
+.comp h3{margin:0;font:600 21px var(--display)}
+.comp .meta{color:var(--muted);font-size:12px;margin-top:2px}
+.cstats{display:flex;gap:16px;text-align:right}
+.cstats div b{display:block;font:600 18px var(--display)}
+.cstats div span{color:var(--muted);font-size:11px}
+.units{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.unit{width:58px;text-align:center;cursor:pointer;background:none;border:0;padding:0;color:var(--parch)}
+.unit .pt{width:58px;height:58px;border-radius:8px;overflow:hidden;position:relative;border:2px solid var(--line);background:var(--deep2)}
+.unit.core .pt{border-color:var(--gold)}
+.unit .pt img{width:100%;height:100%;object-fit:cover}
+.unit .pt .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 14px var(--display);color:var(--muted)}
+.unit .stars{position:absolute;top:1px;left:0;right:0;font-size:10px;color:#F2D27C;text-shadow:0 1px 2px #000;letter-spacing:0}
+.unit .nm{font-size:10.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unit .its{display:flex;justify-content:center;gap:1px;margin-top:2px;min-height:18px}
+.unit .its img,.unit .its .ini{width:18px;height:18px;border-radius:3px}
+.traits{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.trait{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 8px 3px 4px;border-radius:12px;background:#0E2035;border:1px solid var(--line);color:var(--muted)}
+.trait img{width:16px;height:16px}
+.trait.s1{border-color:#A0715E;color:#E0B49E}.trait.s2{border-color:#9AA7B5;color:#D9E1EA}.trait.s3{border-color:#C8AA6E;color:#F2D27C}.trait.s4{border-color:#C38BFF;color:#E2C6FF}
+.comp-more{margin-top:10px}
+.board-wrap{display:grid;grid-template-columns:auto 1fr;gap:20px;margin-top:12px;align-items:start}
+.board{display:grid;gap:4px;padding:8px;background:var(--abyss);border:1px solid var(--line);border-radius:8px}
+.brow{display:flex;gap:4px}
+.brow.odd{margin-left:26px}
+.hexc{width:48px;height:54px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#13253B;position:relative}
+.hexc img{width:100%;height:100%;object-fit:cover}
+.hexc .ini{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:var(--muted)}
+.ubuilds .ml{font-size:12px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.badge{font-size:11px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
 .no-stats{color:var(--muted);font-size:13px;max-width:460px;border-left:2px solid var(--gold-dim);padding-left:12px}
 .no-stats button{background:none;border:0;color:var(--gold);padding:0;cursor:pointer;text-decoration:underline}
 
@@ -436,6 +491,9 @@ body.compact .waiting h2{font-size:26px}
     <button class="nav" data-view="compare">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4l9 9M4 4v4M4 4h4M20 4l-9 9M20 4v4M20 4h-4M7 14l-3 3 3 3 3-3M17 14l3 3-3 3-3-3"/></svg>
       <span class="tip">Comparar matchup</span></button>
+    <button class="nav" data-view="tft">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3l4 2.3v4.6L7 12.2 3 9.9V5.3zM17 3l4 2.3v4.6l-4 2.3-4-2.3V5.3zM12 11.8l4 2.3v4.6L12 21l-4-2.3v-4.6z"/></svg>
+      <span class="tip">Comps de TFT</span></button>
     <button class="nav" data-view="history">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       <span class="tip">Histórico</span></button>
@@ -480,6 +538,15 @@ body.compact .waiting h2{font-size:26px}
         <div class="seg" id="cmpPos" role="group" aria-label="Rota"></div>
       </div>
       <div id="cmpOut"></div>
+    </section>
+
+    <!-- TFT -->
+    <section class="view" id="v-tft" aria-label="Comps de TFT">
+      <div class="view-head"><div><h1>Comps de TFT</h1><p id="tftSub">As composições mais fortes do meta, pelo OP.GG.</p></div>
+        <button class="btn" id="tftReload">Atualizar</button></div>
+      <div class="tft-tools"><div class="seg" id="tftTier" role="group" aria-label="Tier"></div>
+        <select class="inp" id="tftSort" aria-label="Ordenar"><option value="tier">Ordenar por tier</option><option value="place">Melhor colocação média</option><option value="top4">Mais top 4</option><option value="pick">Mais escolhidas</option></select></div>
+      <div id="tftOut"></div>
     </section>
 
     <!-- HISTÓRICO -->
@@ -674,6 +741,7 @@ async function clearHistory(){ if(!confirm("Apagar o histórico de partidas?")) 
 function renderView(){
   if(!S.state) return;
   if(S.view==="history") renderHistory();
+  if(S.view==="tft" && !S.tft) loadTft();
   if(S.view==="live") renderLive();
   else if(S.view==="pool") renderPool();
   else if(S.view==="stats"){ renderSource(); renderStatsLive(); }
@@ -733,6 +801,7 @@ function renderLive(){
   const box = $("live");
   if(!L){ S.focus=null; S.lastBest=null; $("backdrop").style.backgroundImage=""; box.innerHTML = waitingHtml(); return; }
 
+  if(L.mode && L.mode!=="sr"){ box.innerHTML = modeHtml(L); afterModeRender(L); return; }
   const results = L.results;
   if(S.focus && !results.find(r=>r.champ===S.focus)) S.focus=null;
   const best = results[0];
@@ -800,6 +869,55 @@ function renderLive(){
   box.innerHTML = html;
   const hb=$("heroBuild"); if(hb){ const [c,o,p]=hb.dataset.key.split("|"); loadHeroBuild(c,o,p); }
 }
+/* ---------------- modos: ARAM, ARAM: Caos e Arena ---------------- */
+function candRow(r, i, showWr){
+  return `<div class="cand${i===0?" best":""}"><div class="face">${pic(r.champ,"icon",r.alias)}</div>
+    <div><b>${esc(r.champ)}</b>${r.isCurrent?`<span class="tagx me">seu campeão</span>`:""}${r.isBench?`<span class="tagx">no banco</span>`:""}
+      <small>${esc((r.reasons||[]).slice(0,2).join("; "))}</small></div>
+    <span class="rp-sub">${showWr&&r.stats?`${(r.stats.win_rate*100).toFixed(1).replace(".",",")}%${r.stats.tier?`, tier ${r.stats.tier}`:""}`:""}</span>
+    <span class="sc ${tone(r.score)}-t">${fmt(r.score)}</span></div>`;
+}
+function modeHtml(L){
+  const res=L.results||[], best=res[0];
+  let html=`<div class="view-head"><div><h1>Seleção de campeões<span class="mode-badge">${esc(L.modeLabel)}</span></h1>
+    <p>${L.mode==="arena"?"Arena: duplas, sem rotas.":L.mode==="mayhem"?"ARAM: Caos, com aprimoramentos.":"ARAM: um campeão aleatório, com troca pelo banco."}</p></div>
+    <div class="status-line">${esc(S.state.status.text)}</div></div>`;
+  if(L.mode==="arena"){
+    html+=`<p class="note-box">O OP.GG não publica estatísticas de campeão para a Arena. A sugestão abaixo usa o seu domínio de cada campeão${L.duo?` e o equilíbrio com o seu duo, ${esc(L.duo.name)}`:""}.</p>`;
+    html+= res.length?`<div class="cands">${res.map((r,i)=>candRow(r,i,false)).join("")}</div>`:`<p class="cmp-empty">Adicione campeões em Seus campeões para receber sugestões na Arena.</p>`;
+    return html;
+  }
+  if(!best){ return html+`<div class="waiting"><div class="pulse"></div><h2>Aguardando o seu campeão</h2><p>Assim que o ARAM sortear o seu campeão, comparo com os do banco.</p></div>`; }
+  $("backdrop").style.backgroundImage = `url("${imgUrl(best.alias,"splash")}"),url("${ddUrl(best.alias,"splash")}")`;
+  const action = best.isCurrent ? `Fique com ${esc(best.champ)}` : best.isBench ? `Pegue ${esc(best.champ)} do banco` : `Melhor opção: ${esc(best.champ)}`;
+  const PM=[["base","Força no ARAM"],["comp","Composição do time"],["comfort","Seu domínio"]];
+  const maxAbs=Math.max(4,...PM.map(([k])=>Math.abs(best.parts[k]||0)));
+  const rows=PM.filter(([k])=>best.parts[k]!=null).map(([k,label])=>{ const v=best.parts[k]||0, w=Math.min(50,Math.abs(v)/maxAbs*50);
+    return `<div class="k">${label}</div><div class="bar"><i class="${v>=0?"pos":"neg"}" style="width:${w}%"></i></div><div class="v ${v>=0.05?"good-t":v<=-0.05?"bad-t":""}">${fmt(v)}</div>`; }).join("");
+  const b=L.build;
+  html+=`<div class="hero"><div class="art">${pic(best.champ,"loading",best.alias)}<div class="art-tag">${best.isCurrent?"Seu campeão":"Do banco"}</div></div>
+    <div><div class="kicker">${action}</div><h2 class="champ-name">${esc(best.champ)}</h2>
+      <div class="verdict"><div class="adv ${tone(best.score)}">${fmt(best.score)}</div><div class="adv-label">vantagem estimada no ${esc(L.modeLabel)}</div></div>
+      <div class="breakdown">${rows}</div>
+      ${b&&b.rune_page?`<div class="hero-build"><h4><span>Runas, feitiços e itens de ARAM para ${esc(best.champ)}</span></h4>
+        ${runePageHtml(b.rune_page,true)}
+        <div class="hb-row">${spellsHtml(b.spells)}${b.core?`<div class="items">${b.core.items.map(itemPic).join("")}<small>${pctS(b.core.win,b.core.play)} em ${b.core.play.toLocaleString("pt-BR")}</small></div>`:""}</div>
+        ${applyBtns(b.rune_page, b.spells, best.champ)}</div>`:""}
+      ${L.mode==="mayhem"?`<div class="hero-build" id="augBox" data-champ="${esc(best.champ)}"><h4>Melhores aprimoramentos para ${esc(best.champ)}</h4><p class="rp-sub"><span class="spin"></span>Buscando no OP.GG…</p></div>`:""}
+    </div></div>`;
+  html+=`<div class="alts-head">Suas opções${res.length>1?": o seu campeão e os do banco":""}</div><div class="cands">${res.map((r,i)=>candRow(r,i,true)).join("")}</div>`;
+  if(L.statsLoading) html+=`<p class="credit"><span class="spin"></span>Baixando estatísticas de ARAM do OP.GG…</p>`;
+  return html;
+}
+S.augs={};
+async function afterModeRender(L){
+  const box=$("augBox"); if(!box) return;
+  const champ=box.dataset.champ;
+  let r=S.augs[champ]; if(!r){ try{ r=await api("mayhem_augments", champ); }catch(e){ r={ok:false,msg:String(e)}; } S.augs[champ]=r; }
+  const b2=$("augBox"); if(!b2 || b2.dataset.champ!==champ) return;
+  b2.innerHTML=`<h4>Melhores aprimoramentos para ${esc(champ)}</h4>`+(r.ok&&r.augments.length?`<div class="augs">${r.augments.map(a=>`<div class="aug"><span class="perf">${a.performance!=null?Number(a.performance).toFixed(0):""}</span><b>${esc(a.name)}</b><p>${esc(a.desc)}</p></div>`).join("")}</div><p class="rp-sub" style="margin-top:6px">Número = desempenho do aprimoramento com esse campeão (OP.GG).</p>`:`<p class="rp-sub">${esc(r.msg||"Sem aprimoramentos para esse campeão.")}</p>`);
+}
+
 function focusOn(champ){ S.focus = champ; S.lastLiveKey=""; renderLive(); }
 
 function waitingHtml(){
@@ -1048,6 +1166,95 @@ async function openStyles(champ, pos){
     <h3>Feitiços</h3><div class="mini-list">${spl}</div>
     <h3>Itens principais</h3><div class="mini-list">${cores}</div></div>`;
 }
+
+/* ---------------- TFT ---------------- */
+S.tft=null; S.tftTier="all"; S.tftOpen={}; S.tftPhase={};
+const TFTIMG = () => `https://c-tft-api.op.gg/img/set/${(S.tft&&S.tft.set)||19}`;
+const tftCore = k => String(k).replace(/^DA_\d+_/,"").replace(/^DA_|^TFT\d+_/,"").replace(/\d+/g,"").replace(/^_+|_+$/g,"").replace(/__+/g,"_");
+const kebab = x => x.replace(/_/g,"-").replace(/([a-z0-9])([A-Z])/g,"$1-$2").replace(/([A-Z]+)([A-Z][a-z])/g,"$1-$2").toLowerCase();
+const human = x => x.replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").trim();
+function unitName(k){
+  const core=tftCore(k), parts=core.split("_"), base=parts[0];
+  const hit=S.byNorm[norm(base)];
+  if(hit) return hit.name+(parts[1]?` (${human(parts.slice(1).join("_"))})`:"");
+  const nb=norm(base); let best=null;
+  for(const c of S.champs){ const n=norm(c.name); if(nb.startsWith(n) && (!best || n.length>norm(best.name).length)) best=c; }
+  if(best && norm(best.name).length>=3) return `${best.name} (${base.slice(best.name.replace(/[^A-Za-z]/g,"").length)})`;
+  return human(core);
+}
+function unitImg(k, cls){
+  const core=tftCore(k), main=`${TFTIMG()}/tft-champion/tiles/${kebab(core)}.jpg`, alt=`${TFTIMG()}/tft-champion/tiles/${core.split("_")[0].toLowerCase()}.jpg`;
+  return `<img src="${main}" data-main="${main}" data-alt="${alt}" data-ini="${esc(initials(unitName(k)))}" alt="" loading="lazy" onerror="imgFail(this)">`;
+}
+function tftItem(id){
+  const name=(S.tft&&S.tft.items&&S.tft.items[id])||human(tftCore(id)), main=`${TFTIMG()}/tft-item/${id}.png`;
+  return `<img src="${main}" data-main="${main}" data-ini="${esc(String(name).slice(0,2))}" title="${esc(name)}" alt="" loading="lazy" onerror="imgFail(this)">`;
+}
+function traitChip(t){
+  const core=tftCore(t.key), url=`${TFTIMG()}/tft-trait/${kebab(core)}.svg`;
+  return `<span class="trait s${t.style||0}"><img src="${url}" alt="" onerror="this.remove()">${t.numUnits} ${esc(human(core))}</span>`;
+}
+const pctT = v => v==null?"–":`${(v*100).toFixed(1).replace(".",",")}%`;
+async function loadTft(force){
+  if(S.tft && !force){ renderTft(); return; }
+  $("tftOut").innerHTML=`<p class="cmp-empty"><span class="spin"></span>Buscando as comps no OP.GG…</p>`;
+  let r; try{ r=await api("tft_meta"); }catch(e){ r={ok:false,msg:String(e)}; }
+  if(!r.ok){ $("tftOut").innerHTML=`<p class="cmp-empty">${esc(r.msg)}</p>`; return; }
+  if(!r.set){ const m=/TFTSet(\d+)/.exec((r.decks[0]||{}).teamCode||""); r.set=m?+m[1]:19; }
+  S.tft=r; renderTft();
+}
+function renderTft(){
+  const r=S.tft; if(!r) return;
+  const tiers=["all",...new Set(r.decks.map(d=>(d.stat||{}).opTier).filter(Boolean))];
+  $("tftTier").innerHTML=tiers.map(t=>`<button aria-pressed="${t===S.tftTier}" data-t="${t}">${t==="all"?"Todas":t}</button>`).join("");
+  const when=r.meta.gameStatDateTime?new Date(r.meta.gameStatDateTime).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+  $("tftSub").textContent=`As composições mais fortes do meta (Set ${r.set}), pelo OP.GG${r.meta.gameStatCounts?`, em ${Number(r.meta.gameStatCounts).toLocaleString("pt-BR")} partidas`:""}${when?`. Atualizado em ${when}`:""}.`;
+  const order={OP:0,S:1,A:2,B:3,C:4,D:5}, sort=$("tftSort").value;
+  let decks=r.decks.filter(d=>S.tftTier==="all"||(d.stat||{}).opTier===S.tftTier);
+  const st=d=>(d.stat||{}).deck||{};
+  decks=[...decks].sort((a,b)=> sort==="place"? st(a).avgPlacement-st(b).avgPlacement : sort==="top4"? st(b).top4Rate-st(a).top4Rate : sort==="pick"? st(b).pickRate-st(a).pickRate : (order[(a.stat||{}).opTier]??9)-(order[(b.stat||{}).opTier]??9) || st(a).avgPlacement-st(b).avgPlacement);
+  $("tftOut").innerHTML=decks.map(compHtml).join("") || `<p class="cmp-empty">Nenhuma comp nesse tier.</p>`;
+}
+function compHtml(d){
+  const t=(d.stat||{}).opTier||"?", s=(d.stat||{}).deck||{}, name=(d.name&&(d.name.pt_BR||d.name.en_US))||"Comp";
+  const badge=Object.fromEntries((d.badge||[]).map(b=>[b.key,b.value]));
+  const diff=badge.difficulty!=null?["fácil","média","difícil"][Math.max(0,Math.min(2,badge.difficulty-1))]:null;
+  const units=[...(d.units||[])].sort((a,b)=>(b.isCore-a.isCore)||((a.priority||9)-(b.priority||9)));
+  const open=S.tftOpen[d.id];
+  return `<div class="comp"><div class="comp-top"><div class="tierb ${esc(t)}">${esc(t)}</div>
+      <div><h3>${esc(name)}</h3><div class="badges">${diff?`<span class="badge">dificuldade ${diff}</span>`:""}${badge.reroll?`<span class="badge">reroll no nível ${badge.reroll}</span>`:""}${badge.honey?`<span class="badge">comp de mel</span>`:""}</div></div>
+      <div class="cstats"><div><b>${s.avgPlacement!=null?String(s.avgPlacement).replace(".",","):"–"}</b><span>colocação média</span></div>
+        <div><b>${pctT(s.top4Rate)}</b><span>top 4</span></div><div><b>${pctT(s.winRate)}</b><span>vitória</span></div><div><b>${pctT(s.pickRate)}</b><span>escolha</span></div></div></div>
+    <div class="units">${units.map(u=>`<button class="unit${u.isCore?" core":""}" title="${esc(unitName(u.key))}${u.isCore?" (principal)":""}. Clique para ver os melhores itens" onclick="tftUnit('${esc(d.id)}','${esc(u.key)}')">
+      <div class="pt">${unitImg(u.key)}${u.tier>1?`<span class="stars">${"★".repeat(u.tier)}</span>`:""}</div>
+      <div class="nm">${esc(unitName(u.key))}</div><div class="its">${(u.items||[]).filter(Boolean).map(tftItem).join("")}</div></button>`).join("")}</div>
+    <div class="traits">${(d.traits||[]).filter(t=>t.style>0).sort((a,b)=>b.style-a.style||b.numUnits-a.numUnits).map(traitChip).join("")}</div>
+    <div class="comp-more"><button class="link" style="color:var(--gold)" onclick="toggleComp('${esc(d.id)}')">${open?"Esconder posicionamento":"Ver posicionamento e itens"}</button></div>
+    ${open?boardHtml(d):""}</div>`;
+}
+function boardHtml(d){
+  const ph=S.tftPhase[d.id]||"final";
+  const phases=[["early","Início"],["middle","Meio"],["final","Final"]].filter(([k])=>k==="final"||d[k]);
+  const src= ph==="final" ? {units:(d.units||[]).map(u=>({characterId:u.key,cell:u.cell})), level:null} : d[ph];
+  const cells={}; for(const u of src.units||[]) if(u.cell) cells[`${u.cell.x},${u.cell.y}`]=u.characterId;
+  let rows=""; for(let y=4;y>=1;y--){ let row=""; for(let x=1;x<=7;x++){ const k=cells[`${x},${y}`]; row+=`<div class="hexc" title="${k?esc(unitName(k)):""}">${k?unitImg(k):""}</div>`; } rows+=`<div class="brow${y%2===0?" odd":""}">${row}</div>`; }
+  return `<div class="seg" style="margin-top:12px">${phases.map(([k,l])=>`<button aria-pressed="${k===ph}" onclick="S.tftPhase['${esc(d.id)}']='${k}';renderTft()">${l}${k!=="final"&&d[k]&&d[k].level?` (nível ${esc(d[k].level)})`:""}</button>`).join("")}</div>
+    <div class="board-wrap"><div class="board">${rows}</div><div class="ubuilds" id="ub-${esc(d.id)}"><p class="rp-sub">Clique numa unidade para ver os melhores itens dela.</p></div></div>`;
+}
+function toggleComp(id){ S.tftOpen[id]=!S.tftOpen[id]; renderTft(); }
+async function tftUnit(deckId, key){
+  if(!S.tftOpen[deckId]){ S.tftOpen[deckId]=true; renderTft(); }
+  const box=$("ub-"+deckId); if(!box) return;
+  box.innerHTML=`<p class="rp-sub"><span class="spin"></span>Buscando itens de ${esc(unitName(key))}…</p>`;
+  let r; try{ r=await api("tft_unit_items", key); }catch(e){ r={ok:false,msg:String(e)}; }
+  const b2=$("ub-"+deckId); if(!b2) return;
+  if(!r.ok||!r.builds.length){ b2.innerHTML=`<p class="rp-sub">${esc(r.msg||"Sem dados de itens para essa unidade.")}</p>`; return; }
+  b2.innerHTML=`<h4 style="margin:0 0 8px;font:600 15px var(--display)">Melhores itens para ${esc(unitName(key))}</h4><div class="mini-list">${r.builds.map(b=>`<div class="ml"><div class="units" style="margin:0;gap:2px">${(b.itemNames||[]).map(i=>`<span class="unit" style="width:auto"><span class="its" style="min-height:26px">${tftItem(i).replace('loading="lazy"','style="width:26px;height:26px;border-radius:4px"')}</span></span>`).join("")}</div>
+    <span>colocação ${String(b.avgPlacement).replace(".",",")}, top 4 ${pctT(b.top4Rate)}, em ${Number(b.itemCount).toLocaleString("pt-BR")}</span></div>`).join("")}</div>`;
+}
+$("tftTier").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return; S.tftTier=b.dataset.t; renderTft(); });
+$("tftSort").addEventListener("change", renderTft);
+$("tftReload").addEventListener("click", ()=>loadTft(true));
 
 /* ---------------- comparar ---------------- */
 S.cmp = {a:null, b:null, pos:"middle", data:null, loading:false, err:null, seq:0};
