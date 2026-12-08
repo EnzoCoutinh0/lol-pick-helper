@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "3.6.0"
+APP_VERSION = "3.6.1"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -513,8 +513,11 @@ def ingame_info(gs, me, id2name):
         sub = mine.get("playerSubteamId") or mine.get("subteamId")
         allies = [name(p.get("championId")) for t in teams for p in t
                   if p is not mine and sub and (p.get("playerSubteamId") or p.get("subteamId")) == sub]
+    pos = str((mine or {}).get("selectedPosition") or "").upper()
+    pos = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "MID": "middle", "BOTTOM": "bottom",
+           "ADC": "bottom", "UTILITY": "utility", "SUPPORT": "utility"}.get(pos)
     return {"mode": detect_mode(gs), "champion": name(champ), "champion_id": int(champ),
-            "allies": [a for a in allies if a]}
+            "allies": [a for a in allies if a], "position": pos}
 
 
 def watch_client(q, get_install_dir, stop):

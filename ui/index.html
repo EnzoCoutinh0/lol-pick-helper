@@ -1301,6 +1301,10 @@ async function poll(){
     if(st.champsRev !== S.champsRev){ S.champsRev = st.champsRev; await loadChamps(); S.lastPoolKey=""; S.lastLiveKey=""; }
     const started = !(S.state && S.state.live) && st.live;
     S.state = st;
+    if(st.live && st.live.inGame && !S.ingameShown){ S.ingameShown = true; if(!st.live.ingameSR && S.view!=="live") show("live"); }
+    if(st.live && st.live.ingameSR){ const k=st.live.ingameSR.name+"|"+st.live.ingameSR.pos;
+      if(S.ingameOpened !== k){ S.ingameOpened = k; const nm=st.live.ingameSR.name, ps=st.live.ingameSR.pos; setTimeout(()=>openChamp(nm, ps), 600); } }
+    if(!(st.live && st.live.inGame)) S.ingameShown = false;
     if(st.fx !== S.fx){ S.fx = st.fx; setFxLevel(st.fx); document.querySelectorAll("#fxSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.fx===st.fx))); }
     if(started && S.view!=="live") show("live");   // seleção começou: vai para a tela certa
     renderStatus(); fillForms(); renderView();
@@ -1343,6 +1347,14 @@ function renderLive(){
   const box = $("live");
   if(!L){ S.focus=null; S.lastBest=null; $("backdrop").style.backgroundImage=""; box.innerHTML = waitingHtml(); return; }
 
+  if(L.ingameSR){
+    // partida do Rift em andamento: abre a página do seu campeão (uma vez por partida)
+    const k = L.ingameSR.name+"|"+L.ingameSR.pos;
+    if(S.ingameOpened !== k){ S.ingameOpened = k; openChamp(L.ingameSR.name, L.ingameSR.pos); }
+    box.innerHTML = `<div class="view-head"><div><h1>Partida em andamento<span class="mode-badge">Summoner's Rift</span></h1><p>Você está jogando com ${esc(L.ingameSR.name)}.</p></div></div>
+      <div class="btns"><button class="btn primary" onclick="openChamp(${esc(JSON.stringify(L.ingameSR.name))},'${L.ingameSR.pos}')">Ver runas e itens de ${esc(L.ingameSR.name)}</button></div>`;
+    return;
+  }
   if(L.mode && L.mode!=="sr"){ box.innerHTML = modeHtml(L); afterModeRender(L);
     const mb=(L.results&&L.results[0]&&L.results[0].champ)||(L.arenaPicked&&L.arenaPicked.name)||"";
     if(mb && mb!==S.lastModeBest){ S.lastModeBest=mb; revealHero();

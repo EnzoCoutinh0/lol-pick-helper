@@ -1,5 +1,7 @@
 ## Novidades da versão 3.6
 
+- **Abre sozinho no meio da partida:** ao abrir o programa com uma partida já rolando, ou quando a partida começa, ele detecta o jogo e abre a tela do seu campeão. No Summoner's Rift abre a página do campeão na sua rota (runas, itens, habilidades e confrontos); no ARAM, no ARAM: Caos e na Arena abre a tela da partida com a build e os aprimoramentos.
+
 - **Tela durante a partida de ARAM e ARAM: Caos:** quando a partida começa, o programa detecta pelo cliente que você está em jogo, descobre o seu campeão e mostra a build de ARAM dele: taxa de vitória, tier, itens iniciais, botas, itens principais, runas, feitiços e os melhores aprimoramentos. A tela volta ao normal quando a partida acaba.
 - **Tela durante a partida de Arena:** mostra o seu campeão e a sua dupla, e abre sozinha (se a opção estiver ligada) a página de Arena do OP.GG desse campeão, com aprimoramentos, itens prismáticos e build. Isso vale também quando você abre o programa com a partida já rolando.
 

@@ -800,6 +800,11 @@ class Backend:
         s = self._session
         if not s and self._ingame and self._ingame.get("mode") in ("aram", "mayhem") and self._ingame.get("champion"):
             return self._compute_ingame()
+        if not s and self._ingame and self._ingame.get("mode") == "sr" and self._ingame.get("champion"):
+            g = self._ingame
+            pos = g.get("position") or (self._roles(g["champion_id"]) or [""])[0]
+            return {"mode": "sr", "inGame": True, "ingameSR": {**self._champ_obj(self._canon(g["champion"])), "pos": pos},
+                    "results": [], "enemies": [], "allies": [], "banned": [], "position": pos}
         if not s and self._arena_last and time.time() - self._arena_last["ts"] < 90 * 60:
             a = self._arena_last
             return {"mode": "arena", "modeLabel": "Arena", "position": "", "posLabel": "Arena", "posHasPool": True,
