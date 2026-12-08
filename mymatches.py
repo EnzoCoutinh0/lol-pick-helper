@@ -1,0 +1,221 @@
+"""
+Suas partidas de Summoner's Rift, lidas do próprio cliente do LoL (sem chave da Riot):
+KDA, farm, ouro, dano, visão, adversário de rota e a linha do tempo de cada jogo.
+Tudo fica guardado em %APPDATA%\\LoLPickHelper\\my_matches.json.
+
+Com isso o programa monta:
+  * a análise de evolução (melhores campeões, piores confrontos, vitória por rota, KDA e farm por semana);
+  * a análise de cada partida e o detector de padrões de derrota (com a linha do tempo).
+"""
+import json
+import os
+import threading
+import time
+
+import core
+
+SR_QUEUES = {400, 420, 430, 440, 490}
+MAX_GAMES = 200
+
+
+def lane_of(timeline):
+    lane = (timeline or {}).get("lane", "")
+    role = (timeline or {}).get("role", "")
+    if lane == "TOP":
+        return "top"
+    if lane == "JUNGLE":
+        return "jungle"
+    if lane in ("MIDDLE", "MID"):
+        return "middle"
+    if lane in ("BOTTOM", "BOT"):
+        return "utility" if role in ("DUO_SUPPORT", "SUPPORT") else "bottom"
+    return ""
+
+
+def summarize(g, my_puuid):
+    """Resumo de uma partida (formato do histórico do cliente) do seu ponto de vista."""
+    if not g or g.get("queueId") not in SR_QUEUES or (g.get("gameDuration") or 0) < 300:
+        return None
+    ids = {pi.get("participantId"): (pi.get("player") or {}).get("puuid") for pi in g.get("participantIdentities") or []}
+    parts = g.get("participants") or []
+    me = next((p for p in parts if ids.get(p.get("participantId")) == my_puuid), None)
+    if me is None or len(parts) != 10:
+        return None
+    st = me.get("stats") or {}
+    pos = lane_of(me.get("timeline"))
+    team = [p for p in parts if p.get("teamId") == me.get("teamId")]
+    enemy = [p for p in parts if p.get("teamId") != me.get("teamId")]
+    opp = next((p for p in enemy if lane_of(p.get("timeline")) == pos), None) if pos else None
+    team_kills = sum((p.get("stats") or {}).get("kills", 0) for p in team) or 1
+    dur = g.get("gameDuration") or 1
+    if dur > 10000:  # algumas versões mandam em milissegundos
+        dur //= 1000
+    return {
+        "id": g.get("gameId"), "ts": int((g.get("gameCreation") or 0) // 1000), "queue": g.get("queueId"),
+        "champ": me.get("championId"), "pos": pos, "win": bool(st.get("win")),
+        "k": st.get("kills", 0), "d": st.get("deaths", 0), "a": st.get("assists", 0),
+        "cs": (st.get("totalMinionsKilled") or 0) + (st.get("neutralMinionsKilled") or 0),
+        "gold": st.get("goldEarned", 0), "dmg": st.get("totalDamageDealtToChampions", 0),
+        "vision": st.get("visionScore", 0), "dur": dur, "pid": me.get("participantId"),
+        "kp": round((st.get("kills", 0) + st.get("assists", 0)) / team_kills, 3),
+        "opp": opp.get("championId") if opp else None, "oppPid": opp.get("participantId") if opp else None,
+        "teamGold": sum((p.get("stats") or {}).get("goldEarned", 0) for p in team),
+        "enemyGold": sum((p.get("stats") or {}).get("goldEarned", 0) for p in enemy),
+    }
+
+
+class MyMatches:
+    def __init__(self, path=None):
+        self.path = path or os.path.join(core.data_dir(), "my_matches.json")
+        self.lock = threading.Lock()
+        self.busy = False
+        self.data = {"puuid": None, "games": {}, "timelines": {}, "t": 0}
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                self.data.update(json.load(f))
+        except (OSError, ValueError):
+            pass
+
+    def save(self):
+        tmp = self.path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.data, f, ensure_ascii=False)
+        os.replace(tmp, self.path)
+
+    def games(self):
+        with self.lock:
+            return sorted(self.data["games"].values(), key=lambda g: g["ts"], reverse=True)
+
+    def sync(self, lcu, pages=5):
+        """Busca as partidas novas no cliente do LoL (até 100 mais recentes)."""
+        if self.busy:
+            return 0
+        self.busy = True
+        added = 0
+        try:
+            me = lcu.get("/lol-summoner/v1/current-summoner") or {}
+            puuid = me.get("puuid")
+            if not puuid:
+                return 0
+            with self.lock:
+                if self.data.get("puuid") != puuid:  # outra conta: começa do zero
+                    self.data = {"puuid": puuid, "games": {}, "timelines": {}, "t": 0}
+            seen = set()
+            for i in range(pages):
+                d = lcu.get(f"/lol-match-history/v1/products/lol/current-summoner/matches?begIndex={i * 20}&endIndex={i * 20 + 20}") or {}
+                page = (d.get("games") or {}).get("games") or []
+                fresh = [g for g in page if g.get("gameId") not in seen]
+                if not fresh:
+                    break
+                for g in fresh:
+                    seen.add(g.get("gameId"))
+                    gid = str(g.get("gameId"))
+                    if gid in self.data["games"] or g.get("queueId") not in SR_QUEUES:
+                        continue
+                    full = lcu.get(f"/lol-match-history/v1/games/{g['gameId']}")
+                    s = summarize(full, puuid)
+                    if s:
+                        with self.lock:
+                            self.data["games"][gid] = s
+                        added += 1
+            with self.lock:
+                keep = sorted(self.data["games"].items(), key=lambda kv: kv[1]["ts"], reverse=True)[:MAX_GAMES]
+                self.data["games"] = dict(keep)
+                self.data["timelines"] = {k: v for k, v in self.data["timelines"].items() if k in self.data["games"]}
+                self.data["t"] = time.time()
+                self.save()
+        except (OSError, ValueError):
+            pass
+        finally:
+            self.busy = False
+        return added
+
+    def timeline(self, lcu, gid):
+        """Linha do tempo de uma partida sua (posições, ouro, farm e eventos por minuto), guardada depois da 1ª vez."""
+        gid = str(gid)
+        with self.lock:
+            if gid in self.data["timelines"]:
+                return self.data["timelines"][gid]
+        if lcu is None:
+            return None
+        t = lcu.get(f"/lol-match-history/v1/game-timelines/{gid}")
+        if not t or not t.get("frames"):
+            return None
+        slim = {"frames": [{"t": f.get("timestamp", 0),
+                            "p": {str(k): {"x": (v.get("position") or {}).get("x"), "y": (v.get("position") or {}).get("y"),
+                                           "g": v.get("totalGold", 0), "cs": (v.get("minionsKilled") or 0) + (v.get("jungleMinionsKilled") or 0),
+                                           "xp": v.get("xp", 0), "lv": v.get("level", 0)}
+                                  for k, v in (f.get("participantFrames") or {}).items()},
+                            "e": [{k: e.get(k) for k in ("type", "timestamp", "killerId", "victimId", "assistingParticipantIds",
+                                                          "position", "monsterType", "buildingType", "teamId", "participantId",
+                                                          "itemId", "wardType", "creatorId", "laneType")}
+                                  for e in (f.get("events") or [])
+                                  if e.get("type") in ("CHAMPION_KILL", "ELITE_MONSTER_KILL", "BUILDING_KILL", "WARD_PLACED", "ITEM_PURCHASED")]}
+                           for f in t["frames"]]}
+        with self.lock:
+            self.data["timelines"][gid] = slim
+            try:
+                self.save()
+            except OSError:
+                pass
+        return slim
+
+
+def evolution(games, champ_name, pool_ids=(), meta_tier=None):
+    """Análise individual: melhores campeões, piores confrontos, vitória por rota, KDA e farm por semana, para treinar."""
+    import datetime as _dt
+    if not games:
+        return {"games": 0}
+    name = champ_name
+    by = {}
+    for g in games:
+        c = by.setdefault(g["champ"], {"games": 0, "wins": 0, "k": 0, "d": 0, "a": 0, "cs": 0, "min": 0})
+        c["games"] += 1; c["wins"] += 1 if g["win"] else 0
+        c["k"] += g["k"]; c["d"] += g["d"]; c["a"] += g["a"]; c["cs"] += g["cs"]; c["min"] += g["dur"] / 60
+    def kda(c):
+        return round((c["k"] + c["a"]) / max(1, c["d"]), 2)
+    best = []
+    for cid, c in by.items():
+        if c["games"] >= 2:
+            score = (c["wins"] + 2) / (c["games"] + 4)  # puxa para 50% com poucos jogos
+            best.append({"id": cid, "name": name(cid), "games": c["games"], "wr": round(c["wins"] / c["games"] * 100),
+                         "kda": kda(c), "csmin": round(c["cs"] / max(1, c["min"]), 1), "score": score})
+    best.sort(key=lambda x: -x["score"])
+    opp = {}
+    for g in games:
+        if g.get("opp"):
+            o = opp.setdefault(g["opp"], {"games": 0, "losses": 0})
+            o["games"] += 1; o["losses"] += 0 if g["win"] else 1
+    worst = [{"id": k, "name": name(k), "games": v["games"], "losses": v["losses"],
+              "wr": round((v["games"] - v["losses"]) / v["games"] * 100)}
+             for k, v in opp.items() if v["games"] >= 2 and v["losses"] > v["games"] / 2]
+    worst.sort(key=lambda x: (x["wr"], -x["games"]))
+    roles = {}
+    for g in games:
+        if g["pos"]:
+            r = roles.setdefault(g["pos"], {"games": 0, "wins": 0})
+            r["games"] += 1; r["wins"] += 1 if g["win"] else 0
+    role_rows = [{"pos": k, "label": core.POS_LABEL.get(k, k), "games": v["games"], "wr": round(v["wins"] / v["games"] * 100)}
+                 for k, v in sorted(roles.items(), key=lambda kv: -kv[1]["games"])]
+    weeks = {}
+    for g in games:
+        d = _dt.date.fromtimestamp(g["ts"])
+        monday = (d - _dt.timedelta(days=d.weekday())).isoformat()
+        w = weeks.setdefault(monday, {"week": monday[8:10] + "/" + monday[5:7], "games": 0, "wins": 0, "k": 0, "d": 0, "a": 0, "cs": 0, "min": 0})
+        w["games"] += 1; w["wins"] += 1 if g["win"] else 0
+        w["k"] += g["k"]; w["d"] += g["d"]; w["a"] += g["a"]; w["cs"] += g["cs"]; w["min"] += g["dur"] / 60
+    trend = [{"week": w["week"], "games": w["games"], "wr": round(w["wins"] / w["games"] * 100), "kda": kda(w),
+              "csmin": round(w["cs"] / max(1, w["min"]), 1)} for _k, w in sorted(weeks.items())][-12:]
+    train = []
+    for b in best:
+        if b["wr"] >= 60 and b["games"] <= 6:
+            train.append({"id": b["id"], "name": b["name"], "why": f"{b['wr']}% de vitória em {b['games']} jogos: vale jogar mais."})
+    for cid in pool_ids:
+        t = (meta_tier or {}).get(cid)
+        if cid not in by and t is not None and t <= 2:
+            train.append({"id": cid, "name": name(cid), "why": "Está na sua lista e está forte no patch, mas você não jogou nas últimas partidas."})
+    for b in best:
+        if b["games"] >= 5 and b["wr"] < 45:
+            train.append({"id": b["id"], "name": b["name"], "why": f"Você joga bastante ({b['games']} jogos) mas vence {b['wr']}%: revise a build e os confrontos."})
+    return {"games": len(games), "best": [b for b in best if b["wr"] >= 50][:5], "worst": worst[:5], "roles": role_rows,
+            "trend": trend, "train": train[:6], "champs": sorted({name(g["champ"]) for g in games if name(g["champ"])})}

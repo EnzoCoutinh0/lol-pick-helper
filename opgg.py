@@ -1311,6 +1311,33 @@ class Provider:
         self._compare_cache[("tft",)] = (time.time(), result)
         return result
 
+    def synergy_list(self, cid, my_pos, syn_pos):
+        """Aliados que mais combinam com o campeão (OP.GG), de uma posição: [{id, tier, win_rate, play}]."""
+        key = ("syn", cid, my_pos, syn_pos)
+        hit = self._compare_cache.get(key)
+        if hit and time.time() - hit[0] < 12 * 3600:
+            return hit[1]
+        if not self.cache["champions"]["data"]:
+            self._fetch_champions()
+        info = self.cache["champions"]["data"].get(str(cid))
+        if not info:
+            return []
+        if self._compare_client is None:
+            self._compare_client = Client(endpoint=self.client.endpoint)
+        d = self._compare_client.call("lol_get_champion_synergies", {
+            "champion": opgg_name(info["name"]), "my_position": POS_OPGG[my_pos], "synergy_position": POS_OPGG[syn_pos],
+            "lang": "pt_BR", "desired_output_fields": [
+                "data.synergies[].{synergy_champion_id,play,win,win_rate}", "data.synergies[].synergy_tier_data.{tier}"]})
+        rows = []
+        for r in _L((d.get("data") or {}).get("synergies")):
+            sid = r.get("synergy_champion_id")
+            if sid is None or not r.get("play"):
+                continue
+            rows.append({"id": int(sid), "play": int(r["play"]), "win_rate": r.get("win_rate"),
+                         "tier": ((r.get("synergy_tier_data") or {}).get("tier"))})
+        self._compare_cache[key] = (time.time(), rows)
+        return rows
+
     def profile_of(self, riot_id, region):
         """Campeões mais jogados de outra conta: [{"id","play","win"}] (não mexe no seu cache)."""
         name, tag = riot_id.rsplit("#", 1)

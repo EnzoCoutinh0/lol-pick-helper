@@ -1,3 +1,25 @@
+## Novidades da versão 4.6
+
+**Notas do patch de todos os campeões**
+- Histórico de 1 ano de patches (cerca de 24), com todos os campeões que mudaram em cada um: atributos, recargas, custos, alcances e mudanças nas habilidades, marcando o que melhorou e o que piorou.
+- Barra de patches com o resumo de cada um, filtros (melhoraram, pioraram, ajustes, meus campeões) e busca: digite um campeão para ver a linha do tempo dele.
+- Baixado uma vez dos dados oficiais da Riot e guardado no seu PC.
+
+**Análise das composições (na seleção de campeões)**
+- Para o seu time e o inimigo: engage, linha de frente, controle de grupo, divisão de dano físico/mágico, como cada time vence (lutas 5x5, poke, pegar alvos, mergulho, split push, proteger o atirador) e os pontos fracos.
+- Calculada a partir das habilidades de cada campeão nos dados da Riot.
+
+**Como jogar contra o adversário**
+- Habilidades para respeitar (com tipo de controle e recarga), primeiros níveis, quando trocar, quando evitar e quando chamar o jungler.
+- Corrigido: o tempo de força e a dica do confronto não apareciam na seleção de campeões.
+
+**Duplas**
+- Na seleção, quando o seu parceiro de rota escolhe, aparecem os campeões da sua lista que mais vencem junto com ele.
+- Na página do campeão, as duplas que mais combinam, por posição do parceiro.
+
+**Sua análise (Histórico → Evolução)**
+- Lida das suas partidas guardadas no cliente do LoL: melhores campeões (vitória, KDA, farm por minuto), piores confrontos, vitória por rota, evolução de KDA, farm e vitórias por semana e campeões para treinar.
+
 ## Novidades da versão 4.5
 
 **Skins e fundo**

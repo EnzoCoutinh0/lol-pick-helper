@@ -22,6 +22,8 @@ import webview
 
 import core
 import opgg
+import profiles
+import mymatches
 import shop
 import stats
 
@@ -309,6 +311,8 @@ class Backend:
         self._summary = None
 
         self._images = ImageCache(self)
+        self._mm = mymatches.MyMatches()
+        self._sync_matches(delay=15)
         self._opgg = opgg.Provider(on_update=self._opgg_updated)
         self._apply_auto_pool()
         self._prefetch()
@@ -398,7 +402,18 @@ class Backend:
             self._drafts.append(d)
             self._save_drafts()
 
+    def _sync_matches(self, delay=0):
+        """Atualiza as suas partidas guardadas, lendo do cliente do LoL, em segundo plano."""
+        def run():
+            if delay:
+                time.sleep(delay)
+            lcu = self._lcu()
+            if lcu:
+                self._mm.sync(lcu)
+        threading.Thread(target=run, daemon=True).start()
+
     def _game_ended(self, g):
+        self._sync_matches(delay=20)
         champ = self._canon(g.get("champion") or "")
         entry = next((d for d in reversed(self._drafts)
                       if d.get("result") is None and d.get("picked") and core.norm(d["picked"]) == core.norm(champ)
@@ -625,6 +640,38 @@ class Backend:
     def _has_cc(self, cid):
         return ((self._champs.get(cid) or {}).get("alias") or "") in self.CC_ALIASES
 
+    def _profiles(self):
+        """Perfis dos campeões do patch atual (lidos do Data Dragon uma vez por patch, em segundo plano)."""
+        st = getattr(self, "_prof", None)
+        if st is None:
+            st = self._prof = {"v": None, "data": {}, "loading": False}
+            try:
+                with open(os.path.join(core.data_dir(), "champ_profiles.json"), encoding="utf-8") as f:
+                    disk = json.load(f)
+                st["v"], st["data"] = disk.get("v"), {int(k): v for k, v in (disk.get("data") or {}).items()}
+            except (OSError, ValueError):
+                pass
+        if self._dd_version and st["v"] != self._dd_version and not st["loading"]:
+            st["loading"] = True
+
+            def build(ver=self._dd_version):
+                try:
+                    req = urllib.request.Request(f"{core.DDRAGON}/cdn/{ver}/data/pt_BR/championFull.json",
+                                                 headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+                    with urllib.request.urlopen(req, timeout=60) as r:
+                        full = json.loads(r.read().decode("utf-8")).get("data") or {}
+                    data = profiles.build_profiles(full)
+                    if data:
+                        st["v"], st["data"] = ver, data
+                        with open(os.path.join(core.data_dir(), "champ_profiles.json"), "w", encoding="utf-8") as f:
+                            json.dump({"v": ver, "data": data}, f, ensure_ascii=False)
+                except (urllib.error.URLError, OSError, ValueError):
+                    pass
+                finally:
+                    st["loading"] = False
+            threading.Thread(target=build, daemon=True).start()
+        return st["data"]
+
     def _comp_report(self, my_id, ally_ids, enemy_ids, position, cfg, taken):
         """Avisos sobre o seu time (dano, linha de frente, controle) e itens contra o time inimigo."""
         team = [i for i in ally_ids + ([my_id] if my_id else []) if i is not None]
@@ -671,7 +718,12 @@ class Backend:
                 ids = [i for i in self.COUNTER_ITEMS[heavy][cls] if not names or i in names]
                 items = {"heavy": heavy, "count": e_ap if heavy == "AP" else e_ad, "of": len(enemy), "cls": cls,
                          "items": [{"id": i, "name": names.get(i, str(i))} for i in ids]}
-        return {"warnings": warn, "suggest": suggest, "items": items}
+        prof = self._profiles()
+        teams = None
+        if prof and (len(team) >= 2 or len([i for i in enemy_ids if i is not None]) >= 2):
+            teams = {"mine": profiles.team_analysis([prof.get(i) for i in team]),
+                     "enemy": profiles.team_analysis([prof.get(i) for i in enemy_ids if i is not None])}
+        return {"warnings": warn, "suggest": suggest, "items": items, "teams": teams}
 
     def _me_summary_cached(self):
         key = (self._opgg.rev, self._riot_key(), time.strftime("%Y-%m-%d %H"))
@@ -750,18 +802,44 @@ class Backend:
         return {"streak": {"kind": streak_kind, "n": streak}, "hot": hot, "challenge": challenge, "learn": learn,
                 "mainName": self._champs.get(main, {}).get("name")}
 
+    DUO_OF = {"bottom": "utility", "utility": "bottom", "middle": "jungle", "top": "jungle", "jungle": "middle"}
+
+    def duo_synergy(self, champ, my_pos, syn_pos):
+        """Quem combina com um campeão numa posição (OP.GG). Marca quem está na sua lista."""
+        cid = self._id(champ)
+        my_pos, syn_pos = core.POS_ALIASES.get(my_pos, my_pos), core.POS_ALIASES.get(syn_pos, syn_pos)
+        if cid is None or my_pos not in opgg.POS_OPGG or syn_pos not in opgg.POS_OPGG:
+            return {"ok": False, "msg": "Campeão ou posição desconhecidos."}
+        try:
+            rows = self._opgg.synergy_list(cid, my_pos, syn_pos)
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Não consegui buscar as duplas ({e})."}
+        mine = {self._canon(c["champ"]) for c in self._cfg["pool"].get(syn_pos, [])}
+        tier = {0: "OP", 1: "S", 2: "A", 3: "B", 4: "C"}
+        out = []
+        for r in rows:
+            name = (self._champs.get(r["id"]) or {}).get("name")
+            if name:
+                out.append({**self._champ_obj(name), "win_rate": r["win_rate"], "play": r["play"],
+                            "tier": tier.get(r["tier"], ""), "mine": name in mine})
+        return {"ok": True, "champ": self._canon(champ), "rows": out[:10]}
+
     def matchup_insights(self, champ, opp, pos):
         """Dica do confronto e em que fase da partida cada um é mais forte (taxa de vitória por duração)."""
         a, b = self._id(champ), self._id(opp)
         pos = core.POS_ALIASES.get(pos, pos)
-        if a is None or b is None or pos not in opgg.POS_OPGG:
+        if a is None or b is None:
             return {"ok": False}
+        prof = self._profiles()
+        guide = profiles.matchup_guide(prof.get(a), prof.get(b)) if prof else None
+        if pos not in opgg.POS_OPGG:
+            return {"ok": bool(guide), "guide": guide, "mine": [], "theirs": []}
         try:
             mine = self._opgg.matchup_detail(a, b, pos)
             theirs = self._opgg.matchup_detail(b, a, pos)
         except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError):
-            return {"ok": False}
-        return {"ok": True, "tip": mine.get("tip"), "style": mine.get("style"),
+            return {"ok": bool(guide), "guide": guide, "mine": [], "theirs": []}
+        return {"ok": True, "tip": mine.get("tip"), "style": mine.get("style"), "guide": guide,
                 "mine": mine.get("game_lengths") or [], "theirs": theirs.get("game_lengths") or []}
 
     def _pool_comfort(self, cfg):
@@ -1230,6 +1308,9 @@ class Backend:
                                       [self._id(a) for a in allies], [self._id(e) for e in enemies], position, cfg,
                                       {i for i in (self._id(n) for n in enemies + allies + banned) if i is not None}),
             "queueKind": s.get("queue"),
+            "duo": next(({"partner": self._champ_obj(self._canon(n)), "pos": core.POS_ALIASES.get(p, p)}
+                         for n, p in (s.get("ally_positions") or {}).items()
+                         if core.POS_ALIASES.get(p, p) == self.DUO_OF.get(position)), None),
             "myChampion": ({**self._champ_obj(self._canon(s["my_champion"])), "locked": bool(s.get("my_locked"))}
                            if s.get("my_champion") else None),
             "hasStats": has_stats,
@@ -1773,6 +1854,33 @@ class Backend:
             return {"rows": rows, "followed": agg([r for r in done if r["followed"]]),
                     "other": agg([r for r in done if not r["followed"]])}
 
+    def my_evolution(self, champ=None, pos=None, refresh=False):
+        """Análise individual das suas partidas (lidas do cliente do LoL)."""
+        games = self._mm.games()
+        if refresh or (not games and not self._mm.busy) or time.time() - self._mm.data.get("t", 0) > 1800:
+            self._sync_matches()
+        name = lambda cid: (self._champs.get(cid) or {}).get("name") or str(cid)
+        if champ:
+            games = [g for g in games if name(g["champ"]) == champ]
+        if pos:
+            games = [g for g in games if g["pos"] == pos]
+        pool_ids = [i for i in (self._id(c["champ"]) for l in self._cfg["pool"].values() for c in l) if i is not None]
+        stats_ = (self._opgg.cache.get("meta_stats") or {}).get("data") or {}
+        tiers = {}
+        for cid in pool_ids:
+            per = stats_.get(str(cid)) or {}
+            t = [v.get("tier") for v in per.values() if isinstance(v, dict) and v.get("tier")]
+            if t:
+                tiers[cid] = min(t)
+        r = mymatches.evolution(games, name, pool_ids, tiers)
+        alias = lambda n: self._alias(n) if n else ""
+        for key in ("best", "worst", "train"):
+            for row in r.get(key, []):
+                row["alias"] = alias(row["name"])
+        r["syncing"] = self._mm.busy
+        r["hasClient"] = bool(core.find_credentials(self._cfg.get("install_dir", ""), scan_process=False))
+        return r
+
     def get_evolution(self, champ=None, pos=None):
         """Desempenho por semana (histórico do programa + últimas partidas do OP.GG)."""
         import datetime as _dt
@@ -1841,61 +1949,127 @@ class Backend:
                                 "why": f"{core.POS_LABEL.get(ra[0], '')} + {core.POS_LABEL.get(rb[0], '')}"})
         return {"ok": True, "friend": riot_id, "rows": rows, "both": both, "duo": duo[:3]}
 
-    def patch_changes(self):
-        """O que mudou no patch novo nos campeões da sua lista (atributos e tempos de recarga, pelo Data Dragon)."""
-        path = os.path.join(core.data_dir(), "patch_changes.json")
-        champs = sorted({self._canon(c["champ"]) for l in self._cfg["pool"].values() for c in l})
+    PATCH_STAT_LABEL = {"hp": "Vida", "hpperlevel": "Vida por nível", "mp": "Mana", "mpperlevel": "Mana por nível",
+                        "armor": "Armadura", "armorperlevel": "Armadura por nível", "spellblock": "Resistência mágica",
+                        "spellblockperlevel": "Resist. mágica por nível", "attackdamage": "Dano de ataque",
+                        "attackdamageperlevel": "Dano de ataque por nível", "attackspeed": "Velocidade de ataque",
+                        "attackspeedperlevel": "Vel. de ataque por nível", "movespeed": "Velocidade de movimento",
+                        "attackrange": "Alcance de ataque", "hpregen": "Regeneração de vida",
+                        "hpregenperlevel": "Regen. de vida por nível", "mpregen": "Regeneração de mana",
+                        "mpregenperlevel": "Regen. de mana por nível"}
+
+    @staticmethod
+    def _nums(burn):
         try:
-            cached = json.load(open(path, encoding="utf-8"))
-            if cached.get("v") == self._dd_version and cached.get("champs") == champs:
-                return cached["data"]
-        except (OSError, ValueError, KeyError):
-            pass
-        try:
-            with urllib.request.urlopen(f"{core.DDRAGON}/api/versions.json", timeout=10) as r:
-                versions = json.loads(r.read().decode("utf-8"))
-            cur = self._dd_version if self._dd_version in versions else versions[0]
-            prev = versions[versions.index(cur) + 1]
-        except (urllib.error.URLError, OSError, ValueError, IndexError):
-            return {"ok": False, "msg": "Não consegui ver as versões do jogo."}
-        label = {"hp": "Vida", "hpperlevel": "Vida por nível", "mp": "Mana", "armor": "Armadura", "armorperlevel": "Armadura por nível",
-                 "spellblock": "Resistência mágica", "attackdamage": "Dano de ataque", "attackdamageperlevel": "Dano de ataque por nível",
-                 "attackspeedperlevel": "Vel. de ataque por nível", "movespeed": "Velocidade", "attackrange": "Alcance",
-                 "hpregen": "Regeneração de vida", "attackspeed": "Velocidade de ataque"}
-        def get(ver, alias):
-            with urllib.request.urlopen(f"{core.DDRAGON}/cdn/{ver}/data/pt_BR/champion/{alias}.json", timeout=10) as r:
-                return (json.loads(r.read().decode("utf-8")).get("data") or {}).get(alias) or {}
+            return [float(x) for x in str(burn).split("/")]
+        except ValueError:
+            return None
+
+    def _diff_champ(self, a, b):
+        """Mudanças de um campeão entre dois patches (atributos, recargas, custos, alcances e descrições)."""
         out = []
-        for name in champs:
-            alias = self._alias(name)
+        sa, sb = a.get("stats") or {}, b.get("stats") or {}
+        for k, lbl in self.PATCH_STAT_LABEL.items():
+            x, y = sa.get(k), sb.get(k)
+            if x is not None and y is not None and abs(x - y) > 1e-9:
+                out.append({"what": lbl, "from": x, "to": y, "kind": "buff" if y > x else "nerf"})
+        for key, pa, pb in zip("QWER", a.get("spells") or [], b.get("spells") or []):
+            nm = pb.get("name") or ""
+            for fld, lbl, better_low in (("cooldownBurn", "Recarga", True), ("costBurn", "Custo", True), ("rangeBurn", "Alcance", False)):
+                x, y = pa.get(fld), pb.get(fld)
+                if x != y and x is not None and y is not None:
+                    nx, ny = self._nums(x), self._nums(y)
+                    kind = "ajuste"
+                    if nx and ny:
+                        d = sum(ny) / len(ny) - sum(nx) / len(nx)
+                        kind = "ajuste" if abs(d) < 1e-9 else ("buff" if (d < 0) == better_low else "nerf")
+                    out.append({"what": f"{lbl} do {key} ({nm})", "from": x, "to": y, "kind": kind})
+            if (pa.get("tooltip") or "") != (pb.get("tooltip") or "") or pa.get("name") != pb.get("name"):
+                out.append({"what": f"Descrição do {key} ({nm}) mudou", "from": None, "to": None, "kind": "ajuste"})
+        if (a.get("passive") or {}).get("description") != (b.get("passive") or {}).get("description"):
+            out.append({"what": f"Passiva ({(b.get('passive') or {}).get('name', '')}) mudou", "from": None, "to": None, "kind": "ajuste"})
+        return out
+
+    def patch_history(self):
+        """Histórico de mudanças de todos os campeões nos últimos patches. Monta em segundo plano na primeira vez."""
+        st = getattr(self, "_ph", None)
+        if st is None:
+            st = self._ph = {"running": False, "done": 0, "total": 0, "error": None, "data": None}
             try:
-                a, b = get(prev, alias), get(cur, alias)
-            except (urllib.error.URLError, OSError, ValueError):
-                continue
-            changes = []
-            for k, lbl in label.items():
-                x, y = (a.get("stats") or {}).get(k), (b.get("stats") or {}).get(k)
-                if x is not None and y is not None and abs(x - y) > 1e-9:
-                    changes.append({"what": lbl, "from": x, "to": y, "buff": (y > x) != (k in ())})
-            for key, sa, sb in zip("QWER", a.get("spells") or [], b.get("spells") or []):
-                if sa.get("cooldown") != sb.get("cooldown"):
-                    changes.append({"what": f"Recarga do {key} ({sb.get('name')})", "from": sa.get("cooldownBurn"),
-                                    "to": sb.get("cooldownBurn"), "buff": sum(sb.get("cooldown") or [0]) < sum(sa.get("cooldown") or [0])})
-                if sa.get("cost") != sb.get("cost"):
-                    changes.append({"what": f"Custo do {key} ({sb.get('name')})", "from": sa.get("costBurn"),
-                                    "to": sb.get("costBurn"), "buff": sum(sb.get("cost") or [0]) < sum(sa.get("cost") or [0])})
-                if sa.get("rangeBurn") != sb.get("rangeBurn"):
-                    changes.append({"what": f"Alcance do {key} ({sb.get('name')})", "from": sa.get("rangeBurn"),
-                                    "to": sb.get("rangeBurn"), "buff": True})
-            if changes:
-                out.append({**self._champ_obj(name), "changes": changes,
-                            "verdict": "buff" if all(c["buff"] for c in changes) else "nerf" if not any(c["buff"] for c in changes) else "ajuste"})
-        data = {"ok": True, "from": prev, "to": cur, "champions": out, "checked": len(champs)}
+                with open(os.path.join(core.data_dir(), "patch_history.json"), encoding="utf-8") as f:
+                    st["data"] = json.load(f)
+            except (OSError, ValueError):
+                pass
+        age = time.time() - (st["data"] or {}).get("t", 0)
+        fresh = st["data"] and ((st["data"].get("latest") == self._dd_version and age < 7 * 86400) or age < 12 * 3600)
+        if not fresh and not st["running"]:
+            st.update(running=True, done=0, error=None)
+            threading.Thread(target=self._build_patch_history, daemon=True).start()
+        data = st["data"] or {}
+        mine = {self._canon(c["champ"]) for l in self._cfg["pool"].values() for c in l}
+        patches = []
+        for p in data.get("patches") or []:
+            champs = []
+            for cid, ch in p["champs"].items():
+                name = (self._champs.get(int(cid)) or {}).get("name") if cid.isdigit() else None
+                if not name:
+                    continue
+                kinds = {c["kind"] for c in ch}
+                verdict = "novo" if any(c.get("kind") == "novo" for c in ch) else "buff" if kinds == {"buff"} else "nerf" if kinds == {"nerf"} \
+                    else "buff" if "buff" in kinds and "nerf" not in kinds else "nerf" if "nerf" in kinds and "buff" not in kinds else "ajuste"
+                champs.append({**self._champ_obj(name), "verdict": verdict, "mine": name in mine, "changes": ch})
+            champs.sort(key=lambda c: ({"novo": 0, "buff": 1, "nerf": 2, "ajuste": 3}[c["verdict"]], c["name"]))
+            patches.append({"v": p["v"], "from": p["from"], "to": p["to"], "champs": champs})
+        return {"ok": True, "running": st["running"], "done": st["done"], "total": st["total"], "error": st["error"],
+                "patches": patches}
+
+    def _build_patch_history(self, depth=24):
+        st = self._ph
         try:
-            json.dump({"v": self._dd_version, "champs": champs, "data": data}, open(path, "w", encoding="utf-8"))
-        except OSError:
-            pass
-        return data
+            def get(url):
+                req = urllib.request.Request(url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    return json.loads(r.read().decode("utf-8"))
+            versions = get(f"{core.DDRAGON}/api/versions.json")
+            majors = []
+            for v in versions:
+                mm = ".".join(v.split(".")[:2])
+                if not any(m[0] == mm for m in majors):
+                    majors.append((mm, v))
+                if len(majors) > depth:
+                    break
+            old = st["data"] or {}
+            have = {p["to"]: p for p in old.get("patches") or []}
+            st["total"] = len(majors) - 1
+            patches, newer = [], None
+            for i, (mm, v) in enumerate(majors[:-1]):
+                prev = majors[i + 1][1]
+                if v in have and have[v].get("from") == prev:
+                    patches.append(have[v]); st["done"] += 1; newer = None
+                    continue
+                a = (get(f"{core.DDRAGON}/cdn/{prev}/data/pt_BR/championFull.json").get("data") or {})
+                b = newer if newer is not None else (get(f"{core.DDRAGON}/cdn/{v}/data/pt_BR/championFull.json").get("data") or {})
+                champs = {}
+                for cid_key, cb in b.items():
+                    ca = a.get(cid_key)
+                    key = str(cb.get("key"))
+                    if ca is None:
+                        champs[key] = [{"what": "Campeão novo", "from": None, "to": None, "kind": "novo"}]
+                        continue
+                    ch = self._diff_champ(ca, cb)
+                    if ch:
+                        champs[key] = ch
+                patches.append({"v": mm, "from": prev, "to": v, "champs": champs})
+                newer = a  # o patch anterior serve de "novo" na próxima comparação
+                st["done"] += 1
+            data = {"t": time.time(), "latest": majors[0][1], "patches": patches}
+            st["data"] = data
+            with open(os.path.join(core.data_dir(), "patch_history.json"), "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False)
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            st["error"] = f"Não consegui baixar o histórico de patches ({e})."
+        finally:
+            st["running"] = False
 
     def clear_history(self):
         with self._lock:

@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "4.5.0"
+APP_VERSION = "4.6.0"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -473,6 +473,8 @@ def parse_session(s, id2name):
         "position": mine.get("assignedPosition") or "",
         "enemies": enemies,
         "allies": allies,
+        "ally_positions": {name(p["championId"]): p.get("assignedPosition") or "" for p in my_team
+                           if p.get("cellId") != me and p.get("championId", 0) > 0},
         "banned": sorted(name(c) for c in banned_ids if c > 0),
     }
 
