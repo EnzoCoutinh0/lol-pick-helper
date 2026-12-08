@@ -20,8 +20,8 @@ select option{background:var(--deep);font:14px var(--body)}
 main{flex:1;overflow-y:auto;padding:10px}
 .collapsed main,.collapsed footer{display:none}
 .seg{display:flex;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px;margin-bottom:10px}
-.seg button{flex:1;border:0;background:none;padding:5px 4px;border-radius:6px;color:var(--muted);cursor:pointer;font-size:12px}
-.seg button[aria-pressed="true"]{background:#16304D;color:var(--parch)}
+.seg button{flex:1;min-width:0;white-space:nowrap;border:0;background:none;padding:5px 2px;border-radius:6px;color:var(--muted);cursor:pointer;font-size:12px}
+.seg button[aria-pressed="true"]{background:var(--deep2);color:var(--parch);box-shadow:inset 0 0 0 1px var(--gold-dim)}
 .count{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 8px;color:var(--muted);font-size:12px}
 .count b{font:600 15px var(--display);color:var(--gold)}
 .units{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -45,6 +45,29 @@ h4{margin:14px 0 6px;font:600 12px var(--body);color:var(--gold)}
 .slot.want{border-color:#C8AA6E;background:#C8AA6E14;color:#F2D27C;font-weight:600;position:relative}
 .buy-dot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#F2D27C;box-shadow:0 0 6px #F2D27C}
 .msg{color:var(--muted);font-size:11.5px;margin-top:6px}
+.shop-h{display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px}.shop-h h4{margin:0}
+.live{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.live.on i{background:var(--good);box-shadow:0 0 0 0 var(--good);animation:pulse 1.6s ease-out infinite}.live.err{color:var(--bad)}.live.err i{background:var(--bad)}
+@keyframes pulse{to{box-shadow:0 0 0 6px transparent}}
+.shop{gap:6px!important}
+.slot{min-height:0!important;padding:0!important;flex-direction:column;justify-content:flex-start!important;overflow:hidden;position:relative;border-radius:9px!important;background:var(--deep2)!important}
+.slot .sl-img{width:100%;aspect-ratio:1;position:relative;background:var(--deep)}
+.slot .sl-img img{width:100%;height:100%;object-fit:cover;display:block;opacity:.75;transition:opacity .2s}
+.slot .sl-img .ini,.slot .sl-q{display:grid;place-items:center;font:600 13px var(--display);color:var(--muted);height:100%}
+.slot .sl-n{display:block;width:100%;padding:3px 2px 4px;font-size:10px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.slot.hit .sl-img img{opacity:1}.slot.hit .sl-n{color:var(--parch)}
+.slot.none{border-style:dashed!important;background:transparent!important}.slot.none .sl-n{color:#ffffff40}
+.slot.want{border-color:var(--gold)!important;box-shadow:0 0 0 1px var(--gold),0 0 14px color-mix(in srgb,var(--gold) 45%,transparent)}
+.slot.want .sl-n{color:var(--gold);font-weight:600}
+.sl-buy{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9px;font-weight:700;padding:1px 5px;border-radius:6px;background:var(--gold);color:var(--abyss)}
+.car{display:grid;gap:5px}
+.cv{display:flex;gap:8px;align-items:center;padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--deep)}
+.cv.top{border-color:var(--gold-dim)}
+.cv>img,.cv>.ini{width:30px;height:30px;border-radius:6px;flex:none}
+.cv-b{flex:1;min-width:0}.cv-b b{font-size:12px}
+.cv-b i{display:block;height:4px;border-radius:2px;margin:3px 0 2px;background:linear-gradient(90deg,var(--gold) var(--w),var(--line) var(--w))}
+.cv-b small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sug{display:grid;gap:5px}
 .sg{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--line);background:var(--deep);border-radius:8px;cursor:pointer;text-align:left}
 .sg:hover{border-color:var(--gold-dim)}
@@ -80,13 +103,15 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .wide-btn{width:auto;padding:0 8px;font-size:11.5px;color:var(--gold)}
 .wide main{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
 .col-r{min-width:0}
-.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.bd-card.est .bd-h b::after{content:" · transição";font-weight:400;color:var(--muted);font-size:11px}
 .bd-card{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--deep)}
 .bd-card.cur{border-color:var(--gold);box-shadow:0 0 0 1px #C8AA6E55,0 0 16px #C8AA6E22}
 .bd-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:12.5px}
 .here{font-size:10.5px;color:#1A1306;background:var(--gold);padding:1px 6px;border-radius:8px}
-.bd{--hx:26px;display:grid;gap:2px;justify-content:center}
-.br{display:flex;gap:3px}.br.odd{margin-left:calc(var(--hx) / 2 + 1px)}
+.bd-card{container-type:inline-size;min-width:0}
+.bd{--hx:min(30px,calc((100cqw - 20px) / 7.5));display:grid;gap:2px;justify-content:center}
+.br{display:flex;gap:3px}.br.odd{margin-left:calc(var(--hx) / 2 + 1.5px)}
 .hx{width:var(--hx);height:calc(var(--hx) * 1.12);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#132842;position:relative;overflow:hidden}
 .hx.on{background:var(--gold-dim)}
 .hx img,.hx .ini{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover;clip-path:inherit;font-size:9px;display:grid;place-items:center}
@@ -130,6 +155,8 @@ html[data-theme] body{background:var(--abyss)}
 .ag b{font-size:12.5px}.ag em{font-style:normal;font-size:10.5px;padding:0 5px;border-radius:6px;background:#1F3350}
 .ag.t-ouro em{background:#5A4A1E;color:#F2D27C}.ag.t-prismático em{background:#4A2E66;color:#E2C6FF}.ag.t-prata em{background:#3B4656;color:#D9E1EA}
 .ag p{margin:2px 0 0;font-size:11px;color:var(--muted);line-height:1.35}
+html[data-theme] .hx{background:color-mix(in srgb,var(--line) 75%,var(--deep))}
+html[data-theme] .hx.on{background:var(--gold-dim)}
 </style>
 </head>
 <body>
@@ -153,7 +180,7 @@ html[data-theme] body{background:var(--abyss)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const api=(n,...a)=>window.pywebview.api[n](...a);
-let S={st:null,phase:"final",key:"",optsFilled:false,wide:false,manualUntil:0,lastLevel:null,comps:[],craft:null,augs:null,augDeck:null};
+let S={st:null,phase:"final",shopOpen:true,key:"",optsFilled:false,wide:false,manualUntil:0,lastLevel:null,comps:[],craft:null,augs:null,augDeck:null};
 async function refreshCraft(){ S.craft=await api("tft_craft", S.comps); S.key=""; render(); }
 function craftHtml(){
   const c=S.craft; if(!c||!c.components.length) return "";
@@ -169,13 +196,59 @@ function augHtml(){
   return `<div class="augl">${a.augments.map(x=>`<div class="ag t-${esc(String(x.tier).toLowerCase())}"><img src="${esc(x.img)}" alt="" onerror="this.remove()"><div><b>${esc(x.name)}</b> <em>${esc(x.tier)}</em><p>${esc(x.desc)}</p></div></div>`).join("")}</div>
     <p class="msg">Escolhidos por combinarem com os traços da comp (a Riot não permite mostrar colocação média de aumentos).</p>`;
 }
-function autoPhase(d, lv){ if(!lv||!d) return null; const e=(d.early&&d.early.level)||5, m=(d.middle&&d.middle.level)||7;
-  return d.early&&lv<=e ? "early" : d.middle&&lv<=m ? "middle" : "final"; }
-function boardHtml(src, title, cur){
+const sameU=x=>String(tftCore(x)).toLowerCase().replace(/[^a-z]/g,"");
+/* Tabuleiros de cada nível. O OP.GG traz o nível 5, o 7 e a comp final; os outros são a passagem de um para o outro. */
+function levelBoards(d){
+  if(!d) return [];
+  const fin=(d.units||[]).map(u=>({characterId:u.key,cell:u.cell}));
+  const anchors=[];
+  for(const k of ["early","middle"]) if(d[k]&&(d[k].units||[]).length) anchors.push({lv:+d[k].level||(k==="early"?5:7),units:d[k].units.map(u=>({characterId:u.characterId,cell:u.cell}))});
+  const fLv=Math.max(fin.length,(anchors.length?anchors[anchors.length-1].lv+1:0));
+  anchors.push({lv:fLv,units:fin,final:true});
+  anchors.sort((a,b)=>a.lv-b.lv);
+  const out=[]; const first=anchors[0];
+  const prio=u=>{const f=(d.units||[]).find(x=>sameU(x.key)===sameU(u.characterId));return f?(f.isCore?0:1):2;};
+  const place=list=>{const used=new Set(),res=[];for(const u of list){let c=u.cell?{...u.cell}:null;
+      if(c&&used.has(c.x+","+c.y)){let ok=null;for(let dx=1;dx<7&&!ok;dx++)for(const s of [1,-1]){const x=c.x+dx*s;if(x>=1&&x<=7&&!used.has(x+","+c.y)){ok={x,y:c.y};break;}}c=ok;}
+      if(c) used.add(c.x+","+c.y); res.push({characterId:u.characterId,cell:c});} return res;};
+  for(let L=Math.max(3,first.lv-2); L<=fLv; L++){
+    const exact=anchors.find(a=>a.lv===L);
+    if(exact){ out.push({lv:L,units:exact.units,final:!!exact.final,est:false}); continue; }
+    if(L<first.lv){ // começo: fica com quem segue na comp
+      const later=new Set(anchors.slice(1).flatMap(a=>a.units.map(u=>sameU(u.characterId))));
+      const keep=[...first.units].sort((a,b)=>(later.has(sameU(b.characterId))?1:0)-(later.has(sameU(a.characterId))?1:0)||prio(a)-prio(b)).slice(0,L);
+      out.push({lv:L,units:keep,est:true}); continue; }
+    const i=anchors.findIndex(a=>a.lv>L), A=anchors[i-1], B=anchors[i];
+    const inB=new Set(B.units.map(u=>sameU(u.characterId))), inA=new Set(A.units.map(u=>sameU(u.characterId)));
+    const keepers=A.units.filter(u=>inB.has(sameU(u.characterId))).map(u=>B.units.find(b=>sameU(b.characterId)===sameU(u.characterId)));
+    const leavers=A.units.filter(u=>!inB.has(sameU(u.characterId)));
+    const buys=B.units.filter(u=>!inA.has(sameU(u.characterId))).sort((a,b)=>prio(a)-prio(b));
+    const f=(L-A.lv)/(B.lv-A.lv); let k=Math.round(leavers.length*(1-f));
+    let list=[...keepers,...leavers.slice(0,k)]; list=[...list,...buys.slice(0,Math.max(0,L-list.length))].slice(0,L);
+    out.push({lv:L,units:place(list),est:true});
+  }
+  return out;
+}
+function autoPhase(d, lv){ if(!lv||!d) return null; const bs=levelBoards(d); if(!bs.length) return null;
+  const last=bs[bs.length-1]; if(lv>=last.lv) return "final"; const b=bs.find(x=>x.lv===lv)||bs[0]; return b.final?"final":"lv"+b.lv; }
+/* Prioridade no carrossel: componentes dos itens recomendados, pesando as unidades principais */
+function carouselHtml(d){
+  const rec=S.st.recipes||{}, cnames=S.st.components||{}; if(!Object.keys(rec).length) return "";
+  const score={}, who={}, full=[];
+  for(const u of d.units||[]){ const w=u.priority===1?3:u.priority===2?2.5:u.priority===3?2:u.isCore?2:1;
+    for(const it of (u.items||[]).filter(Boolean)){ full.push({it,w,u:u.key}); for(const c of rec[it]||[]){ score[c]=(score[c]||0)+w; (who[c]=who[c]||new Set()).add(nameOf(u.key)); } } }
+  const have={}; for(const c of S.comps) have[c]=(have[c]||0)+1;
+  const comps=Object.entries(score).sort((a,b)=>b[1]-a[1]).slice(0,6); if(!comps.length) return "";
+  const max=comps[0][1];
+  const top=full.sort((a,b)=>b.w-a.w).filter((x,i,arr)=>arr.findIndex(y=>y.it===x.it)===i).slice(0,3);
+  return `<h4>Prioridade no carrossel</h4><div class="car">${comps.map(([c,s],i)=>`<div class="cv${i<2?" top":""}">${itemImg(c)}<div class="cv-b"><b>${esc(cnames[c]||nameOf(c))}</b><i style="--w:${Math.round(s/max*100)}%"></i><small>para ${esc([...who[c]].slice(0,3).join(", "))}${have[c]?` · você já tem ${have[c]}`:""}</small></div></div>`).join("")}</div>
+    <p class="msg">Se aparecer item pronto, pegue: ${top.map(x=>`<b>${esc((S.st.items||{})[x.it]||human(tftCore(x.it)))}</b> (${esc(nameOf(x.u))})`).join(", ")}.</p>`;
+}
+function boardHtml(src, title, cur, est){
   const cells={}; for(const u of (src.units||[])) if(u.cell) cells[u.cell.x+","+u.cell.y]=u.characterId;
   let rows=""; for(let y=4;y>=1;y--){ let r=""; for(let x=1;x<=7;x++){ const k=cells[x+","+y]; r+=`<div class="hx${k?" on":""}" title="${k?esc(nameOf(k)):""}">${k?unitImg(k):""}</div>`; } rows+=`<div class="br${y%2===0?" odd":""}">${r}</div>`; }
   const noPos=!Object.keys(cells).length;
-  return `<div class="bd-card${cur?" cur":""}"><div class="bd-h"><b>${title}</b>${cur?'<span class="here">seu nível agora</span>':""}</div>
+  return `<div class="bd-card${cur?" cur":""}${est?" est":""}"><div class="bd-h"><b>${title}</b>${cur?'<span class="here">seu nível agora</span>':""}</div>
     ${noPos?`<div class="bd-list">${(src.units||[]).map(u=>`<div class="bl">${unitImg(u.characterId)}<span>${esc(nameOf(u.characterId))}</span></div>`).join("")}</div>`:`<div class="bd">${rows}</div>`}</div>`;
 }
 const tftCore=k=>String(k).replace(/^DA_\d+_/,"").replace(/^DA_|^TFT\d+_/,"").replace(/\d+/g,"").replace(/^_+|_+$/g,"").replace(/__+/g,"_");
@@ -184,10 +257,11 @@ const human=x=>x.replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").trim();
 const IMG=()=>`https://c-tft-api.op.gg/img/set/${(S.st&&S.st.set)||19}`;
 const initials=n=>String(n||"?").replace(/[^A-Za-zÀ-ÿ ]/g," ").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
 function imgFail(img){const t=+(img.dataset.tries||0);img.dataset.tries=t+1;
-  if(t===0&&img.dataset.alt){img.src=img.dataset.alt;return;}
+  const alts=(img.dataset.alt||"").split("|").filter(Boolean); if(t<alts.length){img.src=alts[t];return;}
   img.replaceWith(Object.assign(document.createElement("div"),{className:"ini",textContent:img.dataset.ini||"?"}));}
 const nameOf=k=>(S.st.names&&S.st.names[k])||human(tftCore(k));
-function unitImg(k){const c=tftCore(k),main=`${IMG()}/tft-champion/tiles/${kebab(c)}.jpg`,alt=`${IMG()}/tft-champion/tiles/${c.split("_")[0].toLowerCase()}.jpg`;
+function unitImg(k){const c=tftCore(k),T=`${IMG()}/tft-champion/tiles/`,main=`${T}${kebab(c)}.jpg`,
+  alt=[...new Set([c.split("_")[0].toLowerCase(), kebab(c).split("-")[0], c.toLowerCase().replace(/_/g,"")])].filter(n=>n!==kebab(c)).map(n=>T+n+".jpg").join("|");
   return `<img src="${main}" data-alt="${alt}" data-ini="${esc(initials(nameOf(k)))}" alt="" onerror="imgFail(this)">`;}
 function itemImg(id){const n=(S.st.items&&S.st.items[id])||human(tftCore(id));
   return `<img src="${IMG()}/tft-item/${id}.png" data-ini="${esc(n.slice(0,2))}" title="${esc(n)}" alt="" onerror="imgFail(this)">`;}
@@ -201,15 +275,18 @@ function render(){
   $("deckSel").innerHTML=(d?"":`<option value="">Escolha uma comp</option>`)+st.decks.map(x=>`<option value="${esc(x.id)}" ${d&&x.id===d.id?"selected":""}>${esc((x.tier?x.tier+" · ":"")+x.name)}</option>`).join("");
   $("tier").className="tierb "+esc(d&&d.stat&&d.stat.opTier||"x"); $("tier").textContent=d&&d.stat?d.stat.opTier:"?";
   if(!d){ $("main").innerHTML=`<p class="empty">Escolha uma comp aqui em cima ou em <b>Comps de TFT</b>, na janela principal.</p>`; return; }
-  const finalByKey=Object.fromEntries((d.units||[]).map(u=>[u.key,u]));
-  const phases=[["early","Nível "+((d.early||{}).level||5)],["middle","Nível "+((d.middle||{}).level||7)],["final","Final"]].filter(([k])=>k==="final"||d[k]);
+  const finalByKey=Object.fromEntries((d.units||[]).flatMap(u=>[[u.key,u],[sameU(u.key),u]]));
+  const LB=levelBoards(d);
+  const phases=LB.map(b=>[b.final?"final":"lv"+b.lv, b.final?"Final":"Nv "+b.lv, b]);
   const curPh=autoPhase(d, st.level);
   if(!phases.find(p=>p[0]===S.phase)) S.phase="final";
-  const list= S.phase==="final" ? (d.units||[]).map(u=>u.key) : ((d[S.phase]||{}).units||[]).map(u=>u.characterId);
+  const curB=(phases.find(p=>p[0]===S.phase)||[])[2];
+  const list= S.phase==="final" ? (d.units||[]).map(u=>u.key) : ((curB||{}).units||[]).map(u=>u.characterId);
   const nrm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const ownN=new Set((st.ownedNames||[]).map(nrm)), shopN=new Set((st.shop.slots||[]).filter(s=>s.unit).map(s=>nrm(s.name||nameOf(s.unit))));
   const owned={has:k=>ownN.has(nrm(nameOf(k)))}, inShop={has:k=>shopN.has(nrm(nameOf(k)))};
-  const sorted=[...list].sort((a,b)=>((finalByKey[b]||{}).isCore?1:0)-((finalByKey[a]||{}).isCore?1:0));
+  const fb=k=>finalByKey[k]||finalByKey[sameU(k)]||{};
+  const sorted=[...list].sort((a,b)=>(fb(b).isCore?1:0)-(fb(a).isCore?1:0));
   const missing=(d.units||[]).filter(u=>!owned.has(u.key)).length;
   const sug=(st.suggest||[]);
   const slots=(st.shop.slots||[]);
@@ -220,19 +297,24 @@ function render(){
     : st.shop.running ? (st.gameFound ? "Lendo a loja do jogo" : "Lendo a loja na tela inteira (janela do jogo não encontrada)") + (ago!=null ? `, atualizado há ${ago}s.` : "…")
     : "Ligando a leitura da loja…";
   const finalSrc={units:(d.units||[]).map(u=>({characterId:u.key,cell:u.cell}))};
-  const boards = S.wide ? `<div class="col-r"><h4 style="margin-top:0">Posicionamento por nível</h4><div class="boards">${phases.map(([k,l])=>boardHtml(k==="final"?finalSrc:d[k], k==="final"?"Final"+(d.units?` (${d.units.length} unidades)`:""):l+(k==="early"?" (início)":" (meio)"), k===curPh)).join("")}</div>
+  const boards = S.wide ? `<div class="col-r"><h4 style="margin-top:0">Posicionamento por nível</h4><div class="boards">${phases.map(([k,l,b])=>boardHtml(b.final?finalSrc:b, b.final?"Final"+(d.units?` (${d.units.length} unidades)`:""):"Nível "+b.lv, k===curPh, b.est)).join("")}</div>
+    <p class="msg">Níveis ${LB.filter(b=>!b.est&&!b.final).map(b=>b.lv).join(" e ")||"–"} e a comp final vêm do OP.GG; os marcados como transição mostram a passagem entre eles.</p>
     <h4>Aumentos que combinam com a comp</h4>${augHtml()}
     <h4>Itens das unidades principais</h4><div class="core-items">${(d.units||[]).filter(u=>(u.items||[]).filter(Boolean).length).map(u=>`<div class="ci">${unitImg(u.key)}<div><b>${esc(nameOf(u.key))}</b><div class="its">${(u.items||[]).filter(Boolean).map(itemImg).join("")}</div></div></div>`).join("")}</div></div>` : "";
-  $("main").innerHTML=`${S.wide?'<div class="col-l">':""}${st.level?`<div class="lvl">Nível ${st.level} na sua partida${curPh?`: mostrando ${curPh==="early"?"o início":curPh==="middle"?"o meio":"a comp final"}`:""}</div>`:""}<div class="seg">${phases.map(([k,l])=>`<button aria-pressed="${k===S.phase}" data-p="${k}">${l}${k===curPh?" •":""}</button>`).join("")}</div>
+  $("main").innerHTML=`${S.wide?'<div class="col-l">':""}${st.level?`<div class="lvl">Nível ${st.level} na sua partida${curPh?`: mostrando ${curPh==="final"?"a comp final":"o nível "+curPh.slice(2)}`:""}</div>`:""}<div class="seg">${phases.map(([k,l])=>`<button aria-pressed="${k===S.phase}" data-p="${k}">${l}${k===curPh?" •":""}</button>`).join("")}</div>
     <div class="count"><span>Toque numa unidade quando já tiver</span><span>faltam <b>${missing}</b> de ${(d.units||[]).length}</span></div>
-    <div class="units">${sorted.map(k=>{const f=finalByKey[k]||{};return `<button class="u${f.isCore?" core":""}${owned.has(k)?" own":""}${inShop.has(k)&&!owned.has(k)?" inshop":""}" data-k="${esc(k)}" title="${esc(nameOf(k))}">
+    <div class="units">${sorted.map(k=>{const f=fb(k);return `<button class="u${f.isCore?" core":""}${owned.has(k)?" own":""}${inShop.has(k)&&!owned.has(k)?" inshop":""}" data-k="${esc(k)}" title="${esc(nameOf(k))}">
       <div class="pt">${unitImg(k)}${f.tier>1?`<span class="st">${"★".repeat(f.tier)}</span>`:""}</div><div class="nm">${esc(nameOf(k))}</div>
       <div class="its">${(f.items||[]).filter(Boolean).map(itemImg).join("")}</div></button>`;}).join("")}</div>
-    <h4>Na loja agora</h4>
-    <div class="shop">${[0,1,2,3,4].map(i=>{const s=slots.find(x=>x.slot===i)||{};return `<div class="slot${s.unit?" hit":""}${s.wanted?" want":""}" title="${s.wanted?"Da sua comp: vale comprar":""}">${s.wanted?'<i class="buy-dot"></i>':""}${esc(s.name||s.text||"–")}</div>`;}).join("")}</div>
-    <p class="msg${st.shop.error?" err":""}">${esc(shopMsg)}</p>
+    <div class="shop-h"><h4>Na loja agora</h4><span class="live${st.shop.running&&!st.shop.error?" on":""}${st.shop.error?" err":""}" title="${esc(shopMsg)}"><i></i>${st.shop.error?"erro":st.shop.running?(ago!=null?`há ${ago}s`:"lendo"):"parada"}</span></div>
+    <div class="shop">${[0,1,2,3,4].map(i=>{const s=slots.find(x=>x.slot===i)||{};const nm=s.name||(s.unit?nameOf(s.unit):s.text)||"";
+      return `<div class="slot${s.unit?" hit":""}${s.wanted?" want":""}${!nm?" none":""}" title="${esc(nm)}${s.wanted?": da sua comp, vale comprar":""}">
+        ${s.unit?`<div class="sl-img">${unitImg(s.unit)}</div>`:`<div class="sl-img sl-q">${nm?esc(initials(nm)):"?"}</div>`}
+        <span class="sl-n">${nm?esc(nm):"vazio"}</span>${s.wanted?'<em class="sl-buy">comprar</em>':""}</div>`;}).join("")}</div>
+    ${(!st.shop.running||st.shop.error||!st.gameFound)?`<p class="msg${st.shop.error?" err":""}">${esc(shopMsg)}</p>`:""}
     ${sug.length?`<h4>Comps para o que você tem</h4><div class="sug">${sug.map(c=>`<button class="sg${c.id===d.id?" cur":""}" data-deck="${esc(c.id)}" title="${esc(c.haveNames.join(", "))}"><span class="tierb ${esc(c.tier||"x")} sm">${esc(c.tier||"?")}</span><span class="sg-n">${esc(c.name)}</span><b>${c.have}/${c.total}</b></button>`).join("")}</div>
       <p class="msg">Suas unidades: ${esc((st.ownedNames||[]).join(", "))}. As compras na loja entram sozinhas; toque numa unidade acima para marcar ou desmarcar.</p>`:""}
+    ${carouselHtml(d)}
     ${craftHtml()}
     <h4>Traços</h4><div class="traits">${(d.traits||[]).filter(t=>t.style>0).sort((a,b)=>b.style-a.style).map(t=>{const c=tftCore(t.key);return `<span class="trait s${t.style}"><img src="${IMG()}/tft-trait/${kebab(c)}.svg" alt="" onerror="this.remove()">${t.numUnits} ${esc(human(c))}</span>`;}).join("")}</div>${S.wide?"</div>"+boards:""}`;
 }
@@ -247,7 +329,9 @@ document.addEventListener("contextmenu",e=>{ const cb=e.target.closest(".cmpb");
 $("deckSel").addEventListener("change",async e=>{ if(e.target.value){ await api("tft_select",e.target.value); S.key=""; poll(true); } });
 $("close").addEventListener("click",()=>api("close_tft_overlay"));
 $("collapse").addEventListener("click",()=>{ $("app").classList.toggle("collapsed"); });
-$("wideBtn").addEventListener("click",async()=>{ S.wide=!S.wide; $("app").classList.toggle("wide",S.wide); $("wideBtn").textContent=S.wide?"Compacto":"Detalhes"; S.key=""; await api("tft_overlay_size",S.wide); render(); });
+window.__relayout=()=>{ $("main").scrollTop=0; S.key=""; if(S.st) render(); document.body.style.transform="translateZ(0)"; requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.style.transform="";})); };
+$("wideBtn").addEventListener("click",async()=>{ S.wide=!S.wide; $("app").classList.toggle("wide",S.wide); $("wideBtn").textContent=S.wide?"Compacto":"Detalhes"; window.__relayout(); await api("tft_overlay_size",S.wide); window.__relayout(); setTimeout(window.__relayout,250); });
+window.addEventListener("resize",()=>{ clearTimeout(S._rz); S._rz=setTimeout(window.__relayout,80); });
 $("optShop").addEventListener("change",e=>api("set_tft_options",{tft_shop_reader:e.target.checked}));
 $("optAuto").addEventListener("change",e=>api("set_tft_options",{tft_auto_overlay:e.target.checked}));
 $("optMark").addEventListener("change",e=>api("set_tft_options",{tft_mark_game:e.target.checked}));

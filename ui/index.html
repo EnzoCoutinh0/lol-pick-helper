@@ -986,18 +986,18 @@ body.cmp-out .app{animation:cmpOpen .5s cubic-bezier(.2,.8,.2,1) both}
 /* ---------- temas ---------- */
 body[data-theme="arcane"]{--gold:#E879C9;--gold-dim:#8E3C7E;--good:#7FD8FF;--abyss:#0B0716;--deep:#170F2B;--deep2:#1F1438;--line:#3A2A5C}
 body[data-theme="shadow"]{--gold:#5FE3A1;--gold-dim:#2C7A57;--good:#B6F36A;--abyss:#040D0B;--deep:#0B1D19;--deep2:#102722;--line:#1F4239}
-body[data-theme="arcane"] .btn.primary{background:linear-gradient(180deg,#F7A8E2,#E879C9 45%,#A1488E);border-color:#F7A8E2;color:#1A0716}
-body[data-theme="shadow"] .btn.primary{background:linear-gradient(180deg,#A8F5CB,#5FE3A1 45%,#2C9A6B);border-color:#A8F5CB;color:#02140D}
+body[data-theme="arcane"] .btn.primary,body[data-theme="arcane"] .btn.expand{background:linear-gradient(180deg,#F7A8E2,#E879C9 45%,#A1488E);border-color:#F7A8E2;color:#1A0716}
+body[data-theme="shadow"] .btn.primary,body[data-theme="shadow"] .btn.expand{background:linear-gradient(180deg,#A8F5CB,#5FE3A1 45%,#2C9A6B);border-color:#A8F5CB;color:#02140D}
 body[data-theme="noxus"]{--gold:#E8565B;--gold-dim:#7A1E22;--good:#F2B84B;--bad:#FF8A8F;--abyss:#0D0606;--deep:#1A0C0D;--deep2:#241112;--line:#3E1C1E;--parch:#F3E3DF;--muted:#B39A97}
-body[data-theme="noxus"] .btn.primary{background:linear-gradient(180deg,#F59A9D,#E8565B 45%,#A3282D);border-color:#F59A9D;color:#1A0506}
+body[data-theme="noxus"] .btn.primary,body[data-theme="noxus"] .btn.expand{background:linear-gradient(180deg,#F59A9D,#E8565B 45%,#A3282D);border-color:#F59A9D;color:#1A0506}
 body[data-theme="freljord"]{--gold:#8FD3FF;--gold-dim:#2F6C8F;--good:#C6F1FF;--bad:#FF8FA3;--abyss:#050C14;--deep:#0C1A28;--deep2:#112436;--line:#23405A;--parch:#E8F4FF;--muted:#93AFC7}
-body[data-theme="freljord"] .btn.primary{background:linear-gradient(180deg,#CDEBFF,#8FD3FF 45%,#4C93BF);border-color:#CDEBFF;color:#031420}
+body[data-theme="freljord"] .btn.primary,body[data-theme="freljord"] .btn.expand{background:linear-gradient(180deg,#CDEBFF,#8FD3FF 45%,#4C93BF);border-color:#CDEBFF;color:#031420}
 body[data-theme="piltover"]{--gold:#E9A25F;--gold-dim:#8A5A2B;--good:#4FD1C5;--bad:#F47A7A;--abyss:#0A0C10;--deep:#151A21;--deep2:#1C232C;--line:#2E3945;--parch:#F1E9DD;--muted:#A5ABB5}
-body[data-theme="piltover"] .btn.primary{background:linear-gradient(180deg,#F6C99C,#E9A25F 45%,#A86A2F);border-color:#F6C99C;color:#1A0F04}
+body[data-theme="piltover"] .btn.primary,body[data-theme="piltover"] .btn.expand{background:linear-gradient(180deg,#F6C99C,#E9A25F 45%,#A86A2F);border-color:#F6C99C;color:#1A0F04}
 body[data-theme="ionia"]{--gold:#F49AC1;--gold-dim:#9B4C72;--good:#A6E3A1;--bad:#FF8A80;--abyss:#0F0A10;--deep:#1C1320;--deep2:#251A2B;--line:#3D2B45;--parch:#F7E8F0;--muted:#B9A2B3}
-body[data-theme="ionia"] .btn.primary{background:linear-gradient(180deg,#FAC8DD,#F49AC1 45%,#B85C88);border-color:#FAC8DD;color:#1E0814}
+body[data-theme="ionia"] .btn.primary,body[data-theme="ionia"] .btn.expand{background:linear-gradient(180deg,#FAC8DD,#F49AC1 45%,#B85C88);border-color:#FAC8DD;color:#1E0814}
 body[data-theme="neon"]{--gold:#A78BFA;--gold-dim:#5B3BB5;--good:#22D3EE;--bad:#F43F5E;--abyss:#0F0F23;--deep:#1E1C35;--deep2:#27273B;--line:#4C1D95;--parch:#E2E8F0;--muted:#94A3B8}
-body[data-theme="neon"] .btn.primary{background:linear-gradient(180deg,#CBBBFD,#A78BFA 45%,#6D4CE0);border-color:#CBBBFD;color:#0F0A24}
+body[data-theme="neon"] .btn.primary,body[data-theme="neon"] .btn.expand{background:linear-gradient(180deg,#CBBBFD,#A78BFA 45%,#6D4CE0);border-color:#CBBBFD;color:#0F0A24}
 #bgArt{position:fixed;inset:0 0 0 64px;z-index:0;pointer-events:none;background-size:cover;background-position:center 20%;opacity:0;transition:opacity .8s}
 #bgArt.on{opacity:.16}
 #bgArt::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--abyss) 0%,transparent 40%,transparent 70%,var(--abyss) 100%)}
@@ -1025,9 +1025,9 @@ svg.evo .ax{fill:var(--muted);font-size:11px}
 /* elementos com azul fixo passam a seguir o tema escolhido */
 body[data-theme]:not([data-theme="hextech"]) .seg button[aria-pressed="true"],
 body[data-theme]:not([data-theme="hextech"]) .seg button[aria-selected="true"]{background:var(--deep2);color:var(--parch);box-shadow:inset 0 0 0 1px var(--gold-dim)}
-body[data-theme]:not([data-theme="hextech"]) :is(.panel,.hero-build,.note-box,.comp,.cand,.lastgame,.acct,.card,.cp-box,.counters,.ct,.me-card,.mypick,.arena-pick,.picker,.cp-c,.cp-o,.cp-li,.cw-c,.ban,.alt,.btn:not(.primary),.inp,.seg,.cp-rtabs button,.aug,.slot,.hrow){
+body[data-theme]:not([data-theme="hextech"]) :is(.panel,.hero-build,.note-box,.comp,.cand,.lastgame,.acct,.card,.cp-box,.counters,.ct,.me-card,.mypick,.arena-pick,.picker,.cp-c,.cp-o,.cp-li,.cw-c,.ban,.alt,.btn:not(.primary):not(.expand),.inp,.seg,.cp-rtabs button,.aug,.slot,.hrow){
   background-color:var(--deep);background-image:var(--corners),linear-gradient(160deg,var(--deep2),var(--deep) 65%);background-repeat:no-repeat;border-color:var(--line)}
-body[data-theme]:not([data-theme="hextech"]) :is(.btn:not(.primary),.inp,.seg,.cp-c,.cp-o,.cw-c,.ban,.slot,.aug,.cp-rtabs button){background-image:none}
+body[data-theme]:not([data-theme="hextech"]) :is(.btn:not(.primary):not(.expand),.inp,.seg,.cp-c,.cp-o,.cw-c,.ban,.slot,.aug,.cp-rtabs button){background-image:none}
 body[data-theme]:not([data-theme="hextech"]) .rail{background:linear-gradient(180deg,var(--deep2),var(--abyss) 70%)}
 body[data-theme]:not([data-theme="hextech"]) .logo{background:linear-gradient(135deg,var(--gold),var(--gold-dim))}
 body[data-theme]:not([data-theme="hextech"]) main{background-color:var(--abyss)}
@@ -1036,6 +1036,41 @@ body[data-theme]:not([data-theme="hextech"]) .comp-box{background:linear-gradien
 body[data-theme]:not([data-theme="hextech"]) main{background:radial-gradient(120% 80% at 70% -10%,var(--deep2),transparent 60%),radial-gradient(90% 70% at -10% 110%,var(--deep),transparent 60%),var(--abyss)}
 body[data-theme]:not([data-theme="hextech"]) main::before{opacity:.25;filter:hue-rotate(0deg)}
 body[data-theme]:not([data-theme="hextech"]) .rail .glider{background:radial-gradient(circle at 50% 40%,var(--deep2),var(--deep) 70%);box-shadow:inset 0 0 0 1px var(--gold-dim),0 0 22px var(--gold-dim)}
+
+body[data-theme]:not([data-theme="hextech"]) *{scrollbar-color:var(--gold-dim) transparent}
+body[data-theme]:not([data-theme="hextech"]) ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--gold),var(--gold-dim));background-clip:padding-box}
+
+.aug-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.aug-head h4{margin:0}
+.modes-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.modes-tools .seg{margin:0}.modes-tools .inp{width:200px}
+.modes-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media (max-width:900px){.modes-grid{grid-template-columns:1fr}}
+.mt-row{display:grid;grid-template-columns:44px 1fr;gap:10px;margin-bottom:10px}
+.mt-tier{height:44px;border-radius:10px;display:grid;place-items:center;font:700 18px var(--display);color:var(--abyss);background:var(--muted);position:sticky;top:0}
+.mt-tier.tb-S\+,.mt-tier.tb-OP{background:linear-gradient(135deg,#FF8FA8,#E84057)}.mt-tier.tb-S{background:linear-gradient(135deg,#F2D27C,var(--gold))}
+.mt-tier.tb-A{background:linear-gradient(135deg,#9FFFF2,var(--good))}.mt-tier.tb-B{background:#8DA6C8}
+.mt-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.mc{display:flex;gap:9px;align-items:center;text-align:left;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--deep);color:inherit;cursor:pointer;
+  transition:border-color .15s,transform .15s;animation:mcIn .35s calc(var(--i) * 18ms) both}
+@keyframes mcIn{from{opacity:0;transform:translateY(6px)}}
+.mc:hover{border-color:var(--gold-dim);transform:translateY(-1px)}.mc.open{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold-dim)}
+.mc-pic{width:38px;height:38px;border-radius:8px;overflow:hidden;flex:none}.mc-pic img,.mc-pic>*{width:100%;height:100%;object-fit:cover}
+.mc-b{min-width:0}.mc-b b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mc-b small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-x{grid-column:1/-1;margin:-2px 0 12px 54px;padding:12px 14px;border:1px solid var(--gold-dim);border-radius:12px;background:var(--deep2);animation:mcIn .25s both}
+.mx-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.mx-row{display:flex;gap:12px;align-items:center;margin:6px 0;font-size:12.5px}.mx-row>span{width:110px;color:var(--muted);flex:none}
+.mx-its{display:flex;gap:5px;flex-wrap:wrap}.mx-ic{width:34px;height:34px;border-radius:6px;overflow:hidden}.mx-ic img{width:100%;height:100%}
+.mside{position:sticky;top:0}.mside h3{margin:0 0 4px}
+.si{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.si:first-of-type{border-top:0}
+.si-ic{width:34px;height:34px;border-radius:6px;overflow:hidden;flex:none}.si-ic img{width:100%;height:100%}
+.si b{display:block;font-size:12.5px}.si small{font-size:11px;color:var(--muted)}
+.modes-load{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12.5px;padding:10px 0}
+.modes-load .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--gold);animation:spin .8s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.nav:hover .ic-modes .md-cup{animation:cupLift .6s ease}.nav:hover .ic-modes .md-spark{animation:sparkle .6s ease}
+@keyframes cupLift{40%{transform:translateY(-2px) rotate(-6deg)}}@keyframes sparkle{0%,100%{opacity:1}50%{opacity:.2}}
+.ic-modes .md-cup,.ic-modes .md-spark{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.mc,.mc-x{animation:none}}
 </style>
 </head>
 <body>
@@ -1055,6 +1090,9 @@ body[data-theme]:not([data-theme="hextech"]) .rail .glider{background:radial-gra
     <button class="nav" data-view="tft">
       <svg class="ic ic-hive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" overflow="visible"><path d="M7 3l4 2.3v4.6L7 12.2 3 9.9V5.3zM17 3l4 2.3v4.6l-4 2.3-4-2.3V5.3zM12 11.8l4 2.3v4.6L12 21l-4-2.3v-4.6z"/><g class="h-bee"><g class="h-bob"><g class="h-wing"><ellipse cx="-.6" cy="-3.6" rx="2.2" ry="1.5" fill="#E8F4FF" stroke="#9FC3E6" stroke-width=".6"/><ellipse cx="1.4" cy="-3.3" rx="1.8" ry="1.2" fill="#E8F4FF" stroke="#9FC3E6" stroke-width=".6"/></g><ellipse cx="0" cy="0" rx="4" ry="2.8" fill="#F2C94C" stroke="#1A1306" stroke-width="1"/><path d="M-1-2.5v5M1.4-2.4v4.8" stroke="#1A1306" stroke-width="1.1"/><circle cx="3.6" cy="-.4" r="1.1" fill="#1A1306" stroke="none"/></g></g></svg>
       <span class="tip">Comps de TFT</span></button>
+    <button class="nav" data-view="modes">
+      <svg class="ic ic-modes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="md-cup" d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8.5 20h7M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path class="md-spark" d="M12 1.5v1.2M18.5 3.5l-.8.8M5.5 3.5l.8.8"/></svg>
+      <span class="tip">ARAM e Arena</span></button>
     <button class="nav" data-view="history">
       <svg class="ic ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path class="k-min" d="M12 12V6.5"/><path class="k-hour" d="M12 12l3 2"/></svg>
       <span class="tip">Histórico</span></button>
@@ -1109,6 +1147,16 @@ body[data-theme]:not([data-theme="hextech"]) .rail .glider{background:radial-gra
       <div class="tft-tools"><div class="seg" id="tftTier" role="group" aria-label="Tier"></div>
         <select class="inp" id="tftSort" aria-label="Ordenar"><option value="tier">Ordenar por tier</option><option value="place">Melhor colocação média</option><option value="top4">Mais top 4</option><option value="pick">Mais escolhidas</option></select></div>
       <div id="tftOut"></div>
+    </section>
+
+    <!-- ARAM E ARENA -->
+    <section class="view" id="v-modes" aria-label="ARAM e Arena">
+      <div class="view-head"><div><h1>ARAM e Arena</h1><p id="modesSub">Os campeões mais fortes de cada modo agora.</p></div>
+        <div class="btns" style="margin:0"><button class="btn" id="modesReload">Atualizar</button></div></div>
+      <div class="modes-tools"><div class="seg" id="modesTab" role="tablist"><button role="tab" aria-selected="true" data-m="aram">ARAM</button><button role="tab" aria-selected="false" data-m="arena">Arena</button></div>
+        <div class="seg" id="modesCls" role="group" aria-label="Classe"></div>
+        <input class="inp" id="modesQ" placeholder="Procurar campeão" aria-label="Procurar campeão"></div>
+      <div id="modesOut"></div>
     </section>
 
     <!-- HISTÓRICO -->
@@ -1358,6 +1406,7 @@ function renderView(){
   if(!S.state) return;
   if(S.view==="history") renderHistory();
   if(S.view==="tft" && !S.tft) loadTft();
+  if(S.view==="modes") renderModes();
   if(S.view==="live") renderLive();
   else if(S.view==="pool") renderPool();
   else if(S.view==="stats"){ renderSource(); renderStatsLive(); }
@@ -1936,8 +1985,68 @@ async function afterModeRender(L){
   const list=(r.augments||[]).filter(a=>S.augTier==="all"||String(a.tier)===String(S.augTier));
   const chips=tiers.length>1?`<div class="aug-tiers" role="tablist">${[["all",`Todos (${r.augments.length})`],...tiers.map(t=>[String(t),`Tier ${t} (${r.augments.filter(a=>a.tier===t).length})`])].map(([k,l])=>`<button role="tab" aria-selected="${String(S.augTier)===k}" onclick="S.augTier='${k}';afterModeRender(S.state.live)">${l}</button>`).join("")}</div>`:"";
   r={...r, augments:list};
-  b2.innerHTML=`<h4>Aprimoramentos para ${esc(champ)}, do melhor para o pior</h4>${chips}`+(r.ok&&r.augments.length?`<div class="augs">${r.augments.map((a,i)=>`<div class="aug${a.rank<=3?" top":""}"><span class="perf" title="Nota de desempenho com esse campeão">${a.performance}</span><b><span class="aug-rank">${a.rank}º</span> ${esc(a.name)}${a.tier!=null?` <em class="aug-t t${a.tier}">tier ${a.tier}</em>`:""}</b><p>${esc(a.desc)}</p>${a.popular?`<small>escolhido em ${a.popular}% das vezes</small>`:""}</div>`).join("")}</div><p class="rp-sub" style="margin-top:6px">A posição junta a nota de desempenho (0 a 100, pelo OP.GG) com quantas vezes ele é escolhido, para uma nota alta com poucas partidas não passar na frente. "[valor]" é um número que o OP.GG não informa.</p>`:`<p class="rp-sub">${esc(r.msg||"Sem aprimoramentos para esse campeão.")}</p>`);
+  b2.innerHTML=`<div class="aug-head"><h4>Aprimoramentos para ${esc(champ)}</h4><button class="btn" onclick="api('open_mayhem_page','${esc(champ)}')">Lista mais atual no OP.GG</button></div>${chips}`+(r.ok&&r.augments.length?`<div class="augs">${r.augments.map((a,i)=>`<div class="aug${a.rank<=3?" top":""}"><span class="perf" title="Nota de desempenho com esse campeão">${a.performance}</span><b><span class="aug-rank">${a.rank}º</span> ${esc(a.name)}${a.tier!=null?` <em class="aug-t t${a.tier}">tier ${a.tier}</em>`:""}</b><p>${esc(a.desc)}</p>${a.popular?`<small>escolhido em ${a.popular}% das vezes</small>`:""}</div>`).join("")}</div><p class="rp-sub" style="margin-top:6px">Na mesma ordem do OP.GG: os mais escolhidos com ${esc(champ)} primeiro.${r.hidden?` Escondi ${r.hidden} de ${r.style==="ap"?"dano físico/ataque, que não combinam com um campeão de poder de habilidade":"poder de habilidade, que não combinam com um campeão de dano físico"}.`:""} "[valor]" é um número que o OP.GG não informa.</p>`:`<p class="rp-sub">${esc(r.msg||"Sem aprimoramentos para esse campeão.")}</p>`);
 }
+
+/* ---------- ARAM e Arena ---------- */
+S.modes={m:"aram",cls:"all",q:"",data:{},items:null,open:null,builds:{}};
+const MCLS=[["all","Todos"],["Mage","Magos"],["Marksman","Atiradores"],["Fighter","Lutadores"],["Tank","Tanques"],["Assassin","Assassinos"],["Support","Suportes"]];
+const mpct=v=>v==null?"–":(v*100).toFixed(1).replace(".",",")+"%";
+async function renderModes(force){
+  const M=S.modes, out=$("modesOut"); if(!out) return;
+  $("modesCls").innerHTML=MCLS.map(([k,l])=>`<button aria-pressed="${M.cls===k}" data-c="${k}">${l}</button>`).join("");
+  document.querySelectorAll("#modesTab button").forEach(b=>b.setAttribute("aria-selected",b.dataset.m===M.m));
+  let d=M.data[M.m];
+  if(!d||force){ out.innerHTML=`<div class="modes-load"><span class="spin"></span> Buscando o ranking de ${M.m==="aram"?"ARAM":"Arena"}…</div>`;
+    d=M.data[M.m]=await api("modes_meta",M.m); }
+  if(M.m==="aram" && (!M.items||force) && !M.itemsLoading){ M.itemsLoading=true; api("aram_strong_items").then(r=>{M.items=r;M.itemsLoading=false; const sd=$("modesSide"); if(sd&&S.modes.m==="aram") sd.innerHTML=modesSide();}); }
+  if(!d.ok){ out.innerHTML=`<p class="cmp-empty">${esc(d.msg)}</p>`; return; }
+  $("modesSub").textContent=M.m==="aram"?`Campeões mais fortes no ARAM${d.patch?` (patch ${d.patch})`:""}, ordenados por tier e taxa de vitória.`:`Campeões mais fortes na Arena${d.patch?` (patch ${d.patch})`:""}. Na Arena, a taxa é de partidas em 1º lugar.`;
+  const nq=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+  const rows=d.rows.filter(r=>(M.cls==="all"||r.tags.includes(M.cls))&&(!M.q||nq(r.name).includes(nq(M.q))));
+  const tiers=[...new Set(rows.map(r=>r.tier||"?"))];
+  const card=(r,i)=>`<button class="mc t-${esc(r.tier||"x")}${M.open===r.name?" open":""}" data-ch="${esc(r.name)}" style="--i:${Math.min(i,20)}">
+      <div class="mc-pic">${pic(r.name,"tiles",r.alias)}</div><div class="mc-b"><b>${esc(r.name)}</b>
+      <small title="${M.m==="arena"?"Partidas em 1º lugar":"Taxa de vitória"} e taxa de escolha">${mpct(r.win_rate)} ${M.m==="arena"?"em 1º":"vitória"} · ${mpct(r.pick_rate)} esc.</small></div></button>`;
+  const list=tiers.map(t=>{const rs=rows.filter(r=>(r.tier||"?")===t);return `<div class="mt-row"><div class="mt-tier tb-${esc(t)}">${esc(t)}</div><div class="mt-cards">${rs.map(card).join("")}</div></div>`;}).join("")||`<p class="cmp-empty">Nenhum campeão com esse filtro.</p>`;
+  out.innerHTML=`<div class="modes-grid"><div>${list}</div><div id="modesSide">${modesSide()}</div></div>
+    <p class="credit">Ranking: <button class="link" style="color:var(--gold)" onclick="api('open_url','${esc(d.url||"https://metabot.gg")}')">MetaBot.GG</button>${M.m==="aram"?" · builds: OP.GG":""}</p>`;
+  if(M.m==="aram" && M.open) openAramCard(M.open);
+}
+function modesSide(){
+  const M=S.modes; let side="";
+  if(M.m==="aram"){
+    const it=M.items;
+    side=`<div class="panel mside"><h3>Itens fortes no ARAM</h3><p class="rp-sub">Os que mais aparecem nas builds principais dos ${it&&it.seen?it.seen:10} campeões mais fortes.</p>
+      ${!it?`<div class="modes-load"><span class="spin"></span> Juntando as builds…</div>`:!it.ok?`<p class="rp-sub">${esc(it.msg)}</p>`:it.items.map(x=>`<div class="si">${smallIcon("item",x.id,x.name,"si-ic")}<div><b>${esc(x.name)}</b><small>em ${x.n} das builds · ${x.champs.map(c=>esc(c.name)).join(", ")}</small></div></div>`).join("")}</div>`;
+  } else {
+    side=`<div class="panel mside"><h3>Aprimoramentos e duplas</h3><p class="rp-sub">Os aprimoramentos, itens prismáticos e duplas da Arena mudam por campeão e não vêm nos dados abertos do OP.GG nem do MetaBot.GG. Clique num campeão para abrir a página dele na Arena do OP.GG, com os aprimoramentos e itens prismáticos que estão no meta.</p></div>`;
+  }
+  return side;
+}
+async function openAramCard(name){
+  const M=S.modes; const el=[...document.querySelectorAll(".mc")].find(b=>b.dataset.ch===name); if(!el) return;
+  document.querySelectorAll(".mc-x").forEach(x=>x.remove());
+  const box=document.createElement("div"); box.className="mc-x"; box.innerHTML=`<div class="modes-load"><span class="spin"></span> Build de ${esc(name)}…</div>`;
+  el.closest(".mt-cards").after(box);
+  let b=M.builds[name]; if(!b){ b=M.builds[name]=await api("aram_build",name); }
+  box.innerHTML=`<div class="mx-h"><b>${esc(name)} no ARAM</b><button class="btn" onclick="S.modes.open=null;this.closest('.mc-x').remove();document.querySelectorAll('.mc.open').forEach(x=>x.classList.remove('open'))">Fechar</button></div>`+
+    (b.ok?`<div class="mx-row"><span>Itens principais</span><div class="mx-its">${b.core.map(i=>smallIcon("item",i.id,i.name,"mx-ic")).join("")}${b.boots.slice(0,1).map(i=>smallIcon("item",i.id,i.name,"mx-ic")).join("")}</div></div>
+      ${b.starter.length?`<div class="mx-row"><span>Inicial</span><div class="mx-its">${b.starter.map(i=>smallIcon("item",i.id,i.name,"mx-ic")).join("")}</div></div>`:""}
+      ${b.spells&&b.spells.names?`<div class="mx-row"><span>Feitiços</span><b>${b.spells.names.map(esc).join(" + ")}</b></div>`:""}
+      ${b.skills&&b.skills.length?`<div class="mx-row"><span>Habilidades</span><b>${b.skills.map(esc).join(" › ")}</b></div>`:""}`:`<p class="rp-sub">${esc(b.msg)}</p>`)+
+    `<div class="btns"><button class="btn primary" onclick="openChamp('${esc(name)}')">Página completa</button><button class="btn" onclick="api('open_mayhem_page','${esc(name)}')">Aprimoramentos do ARAM: Caos (OP.GG)</button></div>`;
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("#modesTab button"); if(t){ S.modes.m=t.dataset.m; S.modes.open=null; renderModes(); return; }
+  const c=e.target.closest("#modesCls button"); if(c){ S.modes.cls=c.dataset.c; renderModes(); return; }
+  const mc=e.target.closest(".mc"); if(mc){ const n=mc.dataset.ch;
+    if(S.modes.m==="arena"){ api("open_arena_build",n); return; }
+    S.modes.open = S.modes.open===n?null:n; document.querySelectorAll(".mc.open").forEach(x=>x.classList.remove("open"));
+    if(S.modes.open){ mc.classList.add("open"); openAramCard(n); } else document.querySelectorAll(".mc-x").forEach(x=>x.remove()); }
+});
+document.addEventListener("input",e=>{ if(e.target.id==="modesQ"){ S.modes.q=e.target.value; clearTimeout(S.modes._t); S.modes._t=setTimeout(()=>renderModes(),150); } });
+document.addEventListener("click",e=>{ if(e.target.id==="modesReload"){ S.modes.items=null; S.modes.builds={}; renderModes(true); } });
 
 function focusOn(champ){ S.focus = champ; S.lastLiveKey=""; renderLive(); }
 

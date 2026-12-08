@@ -1,3 +1,27 @@
+## Novidades da versão 4.1
+
+**TFT**
+- **Comps em todos os níveis:** além do nível 5, do 7 e da comp final (que vêm do OP.GG), agora aparecem os níveis do meio, marcados como transição, mostrando quem entra e quem sai de um tabuleiro para o outro. A janela troca sozinha para o seu nível.
+- **Prioridade no carrossel:** os componentes que mais servem para os itens recomendados da comp, pesando as unidades principais, e quais itens prontos pegar se aparecerem.
+- **Loja nova:** as cartas da loja aparecem com a imagem da unidade, um selo "comprar" nas que são da sua comp e um indicador de leitura ao vivo.
+- Os tabuleiros agora cabem inteiros no quadro.
+- Corrigida a imagem da Seraphine (e de outras unidades com variações).
+- Corrigida a janela que ficava em branco ao voltar do modo Detalhes para o compacto.
+
+**ARAM e Arena (tela nova)**
+- Ranking dos campeões mais fortes do ARAM e da Arena (MetaBot.GG), por tier, com filtro por classe e busca.
+- No ARAM, os itens fortes do modo (os que mais aparecem nas builds dos campeões do topo) e, ao clicar num campeão, a build dele no ARAM com o atalho para os aprimoramentos do ARAM: Caos.
+- Na Arena, clicar num campeão abre a página dele na Arena do OP.GG, com os aprimoramentos e itens prismáticos do meta.
+
+**Aprimoramentos do ARAM: Caos**
+- Agora na mesma ordem do OP.GG (os mais escolhidos com o campeão primeiro).
+- Os de tipo de dano errado ficam de fora: um mago como o Brand não vê mais aprimoramentos de ataque físico, e vice-versa.
+- Botão para abrir a lista mais atual no OP.GG, que pode ter aprimoramentos novos antes dos dados abertos.
+
+**Interface**
+- O botão "Expandir" do modo compacto voltou a ser legível em todos os temas.
+- A barra de rolagem segue a cor do tema.
+
 ## Novidades da versão 4.0
 
 **TFT**

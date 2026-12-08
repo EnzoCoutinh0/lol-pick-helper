@@ -1785,9 +1785,116 @@ class Backend:
         if cid is None:
             return {"ok": False, "msg": "Campeão desconhecido."}
         try:
-            return {"ok": True, "augments": self._opgg.aram_augments(cid)}
+            augs = self._opgg.aram_augments(cid)
         except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
             return {"ok": False, "msg": f"Não consegui buscar os aprimoramentos ({e})."}
+        style = self._damage_style(cid)
+        keep = [a for a in augs if self._aug_fits(a, style)]
+        for i, a in enumerate(keep):
+            a = dict(a)
+            keep[i] = {**a, "rank": i + 1}
+        return {"ok": True, "augments": keep, "style": style, "hidden": len(augs) - len(keep),
+                "opggUrl": self._mayhem_url(champ)}
+
+    AD_MARKS = ("dano físico", "velocidade de ataque", "acerto crítico", "letalidade", "dano de ataque",
+                "ao contato", "seus ataques", "ataques básicos", "ataque básico", "penetração de armadura")
+    AP_MARKS = ("poder de habilidade", "dano mágico", "penetração mágica")
+
+    def _damage_style(self, cid):
+        """"ap", "ad" ou "tank", pelo perfil do campeão no Data Dragon."""
+        c = self._champs.get(cid) or {}
+        info, tags = c.get("info") or {}, set(c.get("tags") or [])
+        atk, mag = info.get("attack", 0), info.get("magic", 0)
+        if "Tank" in tags and info.get("defense", 0) >= 8:
+            return "tank"
+        return "ap" if mag > atk or ("Mage" in tags and "Marksman" not in tags and mag >= atk) else "ad"
+
+    def _aug_fits(self, a, style):
+        """Tira os aprimoramentos do tipo de dano errado (ex.: de ataque físico num mago como o Brand)."""
+        t = f"{a.get('name', '')} {a.get('desc', '')}".lower()
+        ad = any(m in t for m in self.AD_MARKS)
+        ap = any(m in t for m in self.AP_MARKS)
+        if style == "ap":
+            return not ad
+        if style == "ad":
+            return not ("poder de habilidade" in t and not ad)
+        return True
+
+    def _mayhem_url(self, champ):
+        alias = str(self._alias(champ) or champ).lower()
+        alias = {"monkeyking": "wukong"}.get(alias, re.sub(r"[^a-z0-9]", "", alias))
+        return f"https://op.gg/pt/lol/modes/aram-mayhem/{alias}/augments"
+
+    def open_mayhem_page(self, champ):
+        """Abre a página de aprimoramentos do ARAM: Caos no OP.GG (a lista mais atual)."""
+        url = self._mayhem_url(champ)
+        try:
+            webview.create_window(f"ARAM: Caos: {champ} (OP.GG)", url=url, width=620, height=900, min_size=(420, 500))
+            return True
+        except Exception:
+            return False
+
+    def modes_meta(self, mode):
+        """Ranking de campeões do ARAM ou da Arena (MetaBot.GG)."""
+        if mode not in ("aram", "arena"):
+            return {"ok": False, "msg": "Modo desconhecido."}
+        try:
+            m = self._opgg.mode_meta(mode)
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Não consegui buscar o ranking ({e})."}
+        rows = []
+        for r in m.get("rows") or []:
+            cid = self._id(r["name"])
+            if cid is None:
+                continue
+            rows.append({**self._champ_obj(r["name"]), "tier": r.get("tier"), "win_rate": r.get("win_rate"),
+                         "pick_rate": r.get("pick_rate"), "style": self._damage_style(cid),
+                         "tags": (self._champs.get(cid) or {}).get("tags") or []})
+        return {"ok": True, "mode": mode, "rows": rows, "patch": m.get("patch"), "url": m.get("url")}
+
+    def aram_build(self, champ):
+        """Build principal do campeão no ARAM (OP.GG)."""
+        cid = self._id(champ)
+        if cid is None:
+            return {"ok": False, "msg": "Campeão desconhecido."}
+        e = self._opgg.aram_entry(cid)
+        if not e or time.time() - e.get("t", 0) > 12 * 3600:
+            try:
+                self._opgg._fetch_aram(cid)
+            except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as ex:
+                return {"ok": False, "msg": f"Não consegui buscar a build ({ex})."}
+            e = self._opgg.aram_entry(cid)
+        if not e or e.get("missing"):
+            return {"ok": False, "msg": "O OP.GG não tem build de ARAM desse campeão agora."}
+        return {"ok": True, "core": (e.get("core") or {}).get("items") or [], "boots": e.get("boots") or [],
+                "starter": e.get("starter") or [], "spells": e.get("spells"), "skills": e.get("skills"),
+                "win_rate": e.get("win_rate"), "play": e.get("play")}
+
+    def aram_strong_items(self, top=10):
+        """Itens que mais aparecem nas builds principais (OP.GG, ARAM) dos campeões mais fortes do ARAM."""
+        meta = self.modes_meta("aram")
+        if not meta.get("ok"):
+            return meta
+        count, users, seen = {}, {}, 0
+        for r in meta["rows"][:top]:
+            cid = self._id(r["name"])
+            e = self._opgg.aram_entry(cid)
+            if not e or time.time() - e.get("t", 0) > 12 * 3600:
+                try:
+                    self._opgg._fetch_aram(cid)
+                except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError):
+                    continue
+                e = self._opgg.aram_entry(cid)
+            if not e or e.get("missing"):
+                continue
+            seen += 1
+            its = [i for i in ((e.get("core") or {}).get("items") or [])] + [i for i in (e.get("boots") or [])][:1]
+            for i in its:
+                count[i["id"]] = count.get(i["id"], 0) + 1
+                users.setdefault(i["id"], {"name": i["name"], "champs": []})["champs"].append(self._champ_obj(r["name"]))
+        items = sorted(count, key=lambda k: -count[k])[:10]
+        return {"ok": True, "seen": seen, "items": [{"id": k, "name": users[k]["name"], "n": count[k],
+                                                      "champs": users[k]["champs"][:5]} for k in items]}
 
     def tft_meta(self):
         try:
@@ -2022,6 +2129,7 @@ class Backend:
                     names[u["characterId"]] = self.tft_unit_name(u["characterId"])
         return {
             "deck": deck, "names": names, "items": (meta or {}).get("items", {}), "set": (meta or {}).get("set"),
+            "recipes": (meta or {}).get("recipes", {}), "components": (meta or {}).get("components", {}),
             "decks": [{"id": d.get("id"), "name": (d.get("name") or {}).get("pt_BR") or (d.get("name") or {}).get("en_US"),
                        "tier": (d.get("stat") or {}).get("opTier")} for d in (meta or {}).get("decks", [])],
             "owned": sorted(self._tft_owned), "inGame": self._tft_in_game, "gameFound": self._game_found,
@@ -2076,10 +2184,22 @@ class Backend:
             sw = 1920
         wdt, hgt = (1040, 760) if detailed else (360, 640)
         try:
-            win.resize(wdt, hgt)
             win.move(max(0, sw - wdt - 30), 70)
+            win.resize(wdt, hgt)
         except Exception:
             return False
+
+        def nudge():
+            # o WebView2 às vezes não redesenha depois de encolher a janela: um ajuste de 1 px força o redesenho
+            time.sleep(0.15)
+            try:
+                win.resize(wdt + 1, hgt)
+                time.sleep(0.06)
+                win.resize(wdt, hgt)
+                win.evaluate_js("window.__relayout && window.__relayout()")
+            except Exception:
+                pass
+        threading.Thread(target=nudge, daemon=True).start()
         return True
 
     def close_tft_overlay(self):

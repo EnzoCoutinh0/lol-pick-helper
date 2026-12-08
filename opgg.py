@@ -1173,8 +1173,8 @@ class Provider:
         rows = [a for a in ((d.get("data") or {}).get("augments") or [])
                 if str(a.get("name") or "").strip() and 0 < (a.get("performance") or 0) <= 100]
         # todos juntos, ranqueados pela nota puxada para a média quando pouca gente escolhe (sorte de amostra)
-        score = lambda a: ((a.get("performance") or 0) * (a.get("popular") or 0) + 60 * 0.04) / ((a.get("popular") or 0) + 0.04)
-        solid, rest = sorted(rows, key=lambda a: -score(a)), []
+        # na ordem do próprio OP.GG (os mais escolhidos com o campeão); o desempenho só desempata
+        solid, rest = sorted(rows, key=lambda a: (-(a.get("popular") or 0), -(a.get("performance") or 0))), []
         def clean(t):
             t = re.sub(r"<font[^>]*>\s*\?\s*</font>", "[valor]", str(t or ""))
             t = re.sub(r"<br\s*/?>", " ", t)
@@ -1191,13 +1191,16 @@ class Provider:
     METABOT = "https://metabot.gg/api/mcp"
 
     def arena_meta(self):
-        """Campeões mais fortes da Arena agora (MetaBot.GG, que pede crédito com link)."""
-        hit = self._compare_cache.get(("arena",))
+        return self.mode_meta("arena")
+
+    def mode_meta(self, mode):
+        """Ranking de campeões da Arena ou do ARAM agora (MetaBot.GG, que pede crédito com link)."""
+        hit = self._compare_cache.get((mode,))
         if hit and time.time() - hit[0] < 6 * 3600:
             return hit[1]
         if getattr(self, "_metabot", None) is None:
             self._metabot = Client(endpoint=self.METABOT, send_client_app=False)
-        sc = self._metabot.call("get_game_meta", {"game": "league", "mode": "arena", "lang": "pt_BR"})
+        sc = self._metabot.call("get_game_meta", {"game": "league", "mode": mode, "lang": "pt_BR"})
         def num(v):
             try:
                 return float(str(v).replace("%", "").replace(",", ".")) / 100
@@ -1210,8 +1213,8 @@ class Provider:
                          "win_rate": num(st.get("win rate") or st.get("taxa de vitória")),
                          "pick_rate": num(st.get("pick rate") or st.get("taxa de escolha"))})
         result = {"rows": rows, "patch": sc.get("patch"), "url": (sc.get("cta") or {}).get("url")
-                  or "https://metabot.gg/pt_BR/league/arena/tier-list"}
-        self._compare_cache[("arena",)] = (time.time(), result)
+                  or f"https://metabot.gg/pt_BR/league/{mode}/tier-list"}
+        self._compare_cache[(mode,)] = (time.time(), result)
         return result
 
     # ---- TFT ------------------------------------------------------------------
