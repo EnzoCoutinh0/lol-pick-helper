@@ -815,6 +815,31 @@ class Provider:
         self._compare_cache[key] = (time.time(), g)
         return g
 
+    def _analysis(self, cid, pos):
+        """Análise geral do campeão na rota (build, runas, feitiços, habilidades). Cache de 6 h em memória."""
+        key = ("a", cid, pos)
+        hit = self._compare_cache.get(key)
+        if hit and time.time() - hit[0] < 6 * 3600:
+            return hit[1]
+        if self._compare_client is None:
+            self._compare_client = Client(endpoint=self.client.endpoint)
+        info = self.cache["champions"]["data"]
+        if str(cid) not in info:
+            raise OPGGError("Campeão desconhecido para o OP.GG.")
+        try:
+            g = self._compare_client.call("lol_get_champion_analysis", {
+                "champion": opgg_name(info[str(cid)]["name"]), "position": POS_OPGG[pos],
+                "game_mode": "ranked", "lang": "pt_BR"})
+        except OPGGError as e:
+            if str(e) == FRIENDLY["invalid position or champion specified"]:
+                raise OPGGError(f"no_data:{cid}")
+            raise
+        d = g.get("data") or {}
+        if not (d.get("runes") or d.get("core_items")):
+            raise OPGGError(f"no_data:{cid}")  # rota em que quase ninguém joga com ele
+        self._compare_cache[key] = (time.time(), g)
+        return g
+
     def _ensure_champions(self):
         if self.cache["champions"]["data"]:
             return
@@ -834,7 +859,7 @@ class Provider:
     def champion_page(self, cid, pos):
         """Página do campeão na rota: estatísticas, runas, feitiços, habilidades, itens e counters (OP.GG)."""
         self._ensure_champions()
-        guide = self._guide(cid, cid, pos)
+        guide = self._analysis(cid, pos)
         data = guide.get("data") or {}
         side = self._side(guide, pos, None)
         lst = lambda key, n: [{"items": [{"id": i, "name": nm} for i, nm in zip(e.get("ids") or [], e.get("ids_names") or [])],
@@ -847,7 +872,9 @@ class Provider:
             if prog:
                 positions.append({"pos": prog, "role_rate": (p.get("stats") or {}).get("role_rate") or 0})
         rows = []
-        for c in data.get("counters") or []:
+        pos_entry = next((p for p in ((data.get("summary") or {}).get("positions") or [])
+                          if str(p.get("name", "")).lower() == POS_OPGG[pos]), {}) or {}
+        for c in pos_entry.get("counters") or data.get("counters") or []:
             play, win = c.get("play") or 0, c.get("win") or 0
             if c.get("champion_id") is not None and play:
                 rows.append((int(c["champion_id"]), win / play, play))

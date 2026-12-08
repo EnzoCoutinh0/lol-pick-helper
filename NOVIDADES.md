@@ -1,3 +1,7 @@
+## Novidades da versão 3.5.3
+
+- **Página do campeão:** runas, feitiços, habilidades e itens voltaram a aparecer. A página agora usa a análise geral do campeão no OP.GG, que traz a build completa da rota. Antes ela usava o confronto do campeão contra ele mesmo, que o OP.GG devolve sem build.
+
 ## Novidades da versão 3.5.2
 
 - **Loja do TFT:** a leitura contínua agora liga sempre que a janela do TFT está aberta com uma comp escolhida, sem depender de o programa reconhecer a partida. Fora do jogo ela não encontra cartas e não marca nada. A janela mostra há quantos segundos a loja foi lida pela última vez.
