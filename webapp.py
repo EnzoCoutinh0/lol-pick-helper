@@ -358,6 +358,7 @@ class Backend:
 
         self._images = ImageCache(self)
         self._mm = mymatches.MyMatches()
+        self._mm.role_guess = lambda cid: (self._roles(cid) or [""])[0] if cid is not None else ""
         self._diary = diary.Diary()
         self._tftm = tftmatches.TFTMatches()
         self._sync_matches(delay=15)
@@ -724,8 +725,9 @@ class Backend:
             try:
                 with open(os.path.join(core.data_dir(), "items_tree.json"), encoding="utf-8") as f:
                     disk = json.load(f)
-                if disk.get("fmt") == 2:  # formato com atributos (biblioteca de itens)
-                    st["v"], st["data"] = disk.get("v"), {int(k): v for k, v in (disk.get("data") or {}).items()}
+                # formato antigo (sem atributos): usa as receitas enquanto baixa o novo
+                st["v"] = disk.get("v") if disk.get("fmt") == 2 else None
+                st["data"] = {int(k): v for k, v in (disk.get("data") or {}).items()}
             except (OSError, ValueError):
                 pass
         if self._dd_version and st["v"] != self._dd_version and not st["loading"]:
@@ -3315,14 +3317,14 @@ class Backend:
         units = dict(self._tft_all_units())
         # todos os nomes de campeões entram na comparação: uma unidade fora da comp (ex.: Senna)
         # é reconhecida como ela mesma, em vez de virar a mais parecida da comp (Leona)
+        for u in (deck or {}).get("units", []):  # as da comp primeiro: elas ficam com a chave do TFT
+            units.setdefault(u["key"], self.tft_unit_name(u["key"]))
         names_in = {core.norm(n) for n in units.values()}
         for cid, c in self._champs.items():
             if core.norm(c["name"]) not in names_in:
                 units[f"LOL:{cid}"] = c["name"]
         if not deck:
             return {"units": units, "wanted": set(), "owned": set()}
-        for u in deck.get("units", []):
-            units.setdefault(u["key"], self.tft_unit_name(u["key"]))
         owned_names = {core.norm(self.tft_unit_name(k)) for k in self._tft_owned}
         comp_names = {core.norm(self.tft_unit_name(u["key"])) for u in deck.get("units", [])}
         # unidades da comp continuam marcadas mesmo depois de compradas: mais cópias sobem a estrela
@@ -3332,6 +3334,14 @@ class Backend:
 
     def _tft_bought(self, key):
         """Leitor da loja viu uma compra: a unidade passa a contar como sua."""
+        if str(key).startswith("LOL:"):  # unidade fora das comps: guarda num formato que o nome entende
+            try:
+                c = self._champs.get(int(str(key)[4:])) or {}
+            except ValueError:
+                c = {}
+            if not c:
+                return
+            key = "TFT_" + (c.get("alias") or re.sub(r"[^A-Za-z]", "", c.get("name", "")))
         self._tft_owned.add(key)
 
     def _tft_suggest(self, n=3):

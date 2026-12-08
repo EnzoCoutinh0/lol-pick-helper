@@ -1250,7 +1250,6 @@ body.compact .cpk-g{grid-template-columns:1fr}
 .rp-f.good{border-color:color-mix(in srgb,var(--good) 50%,transparent)}.rp-f.bad{border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
 .rp-f small{color:var(--muted)}.rp-f b{font-size:15px}
 .lp-r.gp{grid-template-columns:52px 1fr}.lp-r.gp b{font-size:16px}
-@media print{ .rail,.side,.btn,.an-list,.view-head p,#toast{display:none!important} body{background:#fff!important;color:#000!important} .panel,.an-detail{border:0!important;background:none!important;box-shadow:none!important} .an-grid{display:block!important} *{color:#000!important} }
 
 .rep-ready{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--gold-dim);background:var(--deep);box-shadow:0 10px 30px #0008}
 .rep-ready .face{width:36px;height:36px;border-radius:50%;overflow:hidden}.rep-ready .face img{width:100%;height:100%}
@@ -1275,7 +1274,7 @@ body.compact .cpk-g{grid-template-columns:1fr}
 .chips-g{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip-t{border:1px solid var(--line);background:var(--deep);color:var(--parch);border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
 .chip-t.on{border-color:var(--gold);color:var(--gold)}
 .goal{display:grid;grid-template-columns:1fr 120px 80px;gap:10px;align-items:center;padding:7px 0;border-top:1px dashed var(--line);font-size:12.5px}
-.goal small{display:block;color:var(--muted)}.spark{width:120px;height:28px}.spark polyline{fill:none;stroke:var(--gold);stroke-width:1.6}
+.goal small{display:block;color:var(--muted)}.gspark{width:120px;height:28px}.gspark polyline{fill:none;stroke:var(--gold);stroke-width:1.6}
 .dy-new{display:grid;grid-template-columns:200px 1fr auto;gap:8px;align-items:start;margin:8px 0 12px}
 .dy-new textarea,.dy-new select{background:var(--deep);border:1px solid var(--line);color:var(--parch);border-radius:8px;padding:7px;font:inherit;font-size:13px}
 .dy-e{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px dashed var(--line)}.dy-e small{color:var(--muted);grid-column:1}.dy-e p{margin:0;grid-column:1;font-size:13px}.dy-e .btn{grid-column:2;grid-row:1/3;align-self:center}
@@ -1426,7 +1425,7 @@ body.compact .cpk-g{grid-template-columns:1fr}
     <!-- JOGADOR -->
     <section class="view" id="v-player" aria-label="Jogador">
       <div class="view-head"><div><h1>Jogador</h1><p>Tudo sobre você: forma, campeões, duos, bans, objetivos e missões do dia.</p></div>
-        <button class="btn" onclick="window.print()" title="Use Salvar como PDF na janela de impressão">Exportar PDF</button></div>
+        <button class="btn" onclick="printSection('playerOut','Resumo do jogador')" title="Abre a impressão: escolha Salvar como PDF">Exportar PDF</button></div>
       <div id="playerOut"><p class="rp-sub"><span class="spin"></span> Carregando…</p></div>
     </section>
 
@@ -2029,7 +2028,7 @@ async function renderPlayer(){
   const nf=v=>v==null?"–":Number(v).toLocaleString("pt-BR",{maximumFractionDigits:1});
   const F=r.favorite;
   const spark=v=>{ if(!v||v.length<2) return ""; const W=120,H=28,mx=Math.max(...v),mn=Math.min(...v),rg=(mx-mn)||1;
-    return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${v.map((x,i)=>`${(i*(W-4)/(v.length-1)+2).toFixed(1)},${(H-2-(x-mn)/rg*(H-4)).toFixed(1)}`).join(" ")}"/></svg>`; };
+    return `<svg class="gspark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${v.map((x,i)=>`${(i*(W-4)/(v.length-1)+2).toFixed(1)},${(H-2-(x-mn)/rg*(H-4)).toFixed(1)}`).join(" ")}"/></svg>`; };
   box.innerHTML=`<div class="pl-grid">
     <div class="panel pl-id"><h2>${esc(r.riotId||"Seu perfil")}</h2>
       <p class="rp-sub">${r.games?`${r.games} partidas de Summoner's Rift guardadas · ${r.wr}% de vitória`:"Abra o cliente do LoL para o programa ler as suas partidas."}</p>
@@ -2150,6 +2149,40 @@ async function loadTierMeta(pos){
     <div class="tm-tiers">${r.tiers.map(t=>`<div><h4>${esc(t.label)}</h4>${t.top.map(c=>`<div class="pl-row"><span>${esc(c.name)}</span><span></span><b>${fmtv(c.wr)}%</b></div>`).join("")}</div>`).join("")}</div>
     <p class="rp-sub">Taxa de vitória da rota em cada faixa de elo (OP.GG).</p>`;
 }
+
+/* ---------- exportar PDF: documento limpo, só com o conteúdo escolhido ---------- */
+function printSection(id, title){
+  const src=$(id); if(!src){ toast("Nada para exportar ainda.",true); return; }
+  const clone=src.cloneNode(true);
+  clone.querySelectorAll("input,select,textarea,.btns,.chips-g,.dy-new,script").forEach(e=>e.remove());
+  clone.querySelectorAll("button").forEach(b=>{ if(b.classList.contains("btn")||b.classList.contains("ct-add")){ b.remove(); return; }
+    const sp=document.createElement("span"); sp.className=b.className; sp.innerHTML=b.innerHTML; b.replaceWith(sp); });
+  const styles=[...document.querySelectorAll("style")].map(s=>s.textContent).join("\n");
+  const css=`${styles}
+    :root,body{--abyss:#fff;--deep:#fff;--deep2:#f4f6f8;--line:#d0d7de;--parch:#1f2328;--muted:#57606a;--gold:#0f766e;--gold-dim:#99d5cc;--good:#1a7f37;--bad:#cf222e;--warn:#9a6700}
+    html,body{background:#fff!important;color:#1f2328!important;height:auto!important;overflow:visible!important;display:block!important}
+    body{margin:0;padding:18px 22px;font-size:12px}
+    body::before,body::after{display:none!important}
+    *{animation:none!important;transition:none!important;box-shadow:none!important;text-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .reveal,.enter,[class*="fade"]{opacity:1!important;transform:none!important}
+    .panel,.an-detail,.rp-f,.pl-avg div{background:#fff!important;border-color:#d0d7de!important}
+    .panel{break-inside:avoid;margin-bottom:12px}
+    .pl-grid{grid-template-columns:1fr 1fr!important}.pl-wide{grid-column:1/-1}
+    .an-grid{display:block!important}
+    h1.doc{font-size:20px;margin:0 0 2px}.doc-sub{color:#57606a;margin:0 0 14px}
+    img{max-width:100%}
+    @page{size:A4;margin:12mm}`;
+  const f=document.createElement("iframe"); f.setAttribute("aria-hidden","true");
+  f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  document.body.appendChild(f);
+  const d=f.contentDocument;
+  d.open(); d.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>
+    <h1 class="doc">${esc(title)}</h1><p class="doc-sub">LoL Pick Helper · ${new Date().toLocaleString("pt-BR")}</p>${clone.innerHTML}</body></html>`); d.close();
+  let fired=false;
+  const go=()=>{ if(fired) return; fired=true; try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ toast("Não consegui abrir a impressão.",true); } setTimeout(()=>f.remove(),60000); };
+  const imgs=[...d.images].filter(i=>!i.complete);
+  if(!imgs.length) setTimeout(go,150); else { let n=imgs.length; const done=()=>{ if(--n<=0) go(); }; imgs.forEach(i=>{ i.onload=i.onerror=done; }); setTimeout(go,2500); }
+}
 /* ---------- análise das partidas ---------- */
 S.an={sel:null,cache:{}};
 async function renderAnalysis(){
@@ -2192,7 +2225,7 @@ async function showMatch(gid){
       <span>${f.ka} abates/assist. · ${f.deaths} morte${f.deaths===1?"":"s"}</span><span>${f.csMin} cs/min${f.vsOpp?` · ${f.vsOpp.cs>=0?"+":""}${f.vsOpp.cs} cs vs ${r.opp?esc(r.opp.name):"adversário"}`:""}</span>
       <span class="${f.teamGold>=0?"good-t":"bad-t"}">Time: ${f.teamGold>=0?"+":""}${f.teamGold.toLocaleString("pt-BR")} de ouro na fase</span></div>`).join("")}</div>`:"";
   box.innerHTML=`<div class="an-h"><b>${esc(r.champ.name)}</b> <span class="vd ${r.win?"buff":"nerf"}">${r.win?"Vitória":"Derrota"}</span>${R.k!=null?` <span class="rp-sub">${R.k}/${R.d}/${R.a} · ${R.cs} cs · ${Math.round((R.kp||0)*100)}% de participação</span>`:""}
-      <button class="btn" style="margin-left:auto" onclick="window.print()" title="Use Salvar como PDF na janela de impressão">Exportar PDF</button></div>${cmp}${ph}${lane}
+      <button class="btn" style="margin-left:auto" onclick="printSection('anDetail','Relatório da partida')" title="Abre a impressão: escolha Salvar como PDF">Exportar PDF</button></div>${cmp}${ph}${lane}
     <svg class="gold" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diferença de ouro do seu time"><defs><clipPath id="gUp"><rect x="0" y="0" width="${W}" height="${H/2}"/></clipPath><clipPath id="gDn"><rect x="0" y="${H/2}" width="${W}" height="${H/2}"/></clipPath></defs>
       <line x1="${P}" x2="${W-P}" y1="${H/2}" y2="${H/2}" class="mid"/><path d="${area}" class="ar up" clip-path="url(#gUp)"/><path d="${area}" class="ar dn" clip-path="url(#gDn)"/>${marks}
       <text x="${P}" y="12" class="ax">+${mx}</text><text x="${P}" y="${H-4}" class="ax">-${mx}</text><text x="${W-P}" y="${H-4}" class="ax" text-anchor="end">${n-1} min</text></svg>

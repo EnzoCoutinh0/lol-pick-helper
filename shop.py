@@ -234,10 +234,10 @@ class ShopReader:
         scale = 2 if img.height >= 24 else 3
         names = targets.get("units", {})
         by_norm = {}
-        for k, v in names.items():
+        for k, v in names.items():  # mesma pessoa com duas chaves: vale a do TFT
             n = _norm(v)
-            if n and (n not in by_norm or not str(by_norm[n]).startswith("LOL:")):
-                by_norm.setdefault(n, k)
+            if n and (n not in by_norm or str(by_norm[n]).startswith("LOL:")):
+                by_norm[n] = k
         gray = ImageOps.autocontrast(ImageOps.grayscale(img))
         big = ImageOps.invert(gray).resize((img.width * scale, img.height * scale))
         per = [[] for _ in range(5)]

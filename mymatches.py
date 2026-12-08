@@ -32,7 +32,26 @@ def lane_of(timeline):
     return ""
 
 
-def summarize(g, my_puuid):
+SUPPORT_ITEMS = {3865, 3866, 3867, 3869, 3870, 3871, 3876, 3877}
+
+
+def _guess_pos(p, role_guess=None):
+    """Rota quando o cliente não marca (partidas curtas vêm com rota "NONE"): Golpear = selva,
+    item de suporte = suporte; senão, a rota mais comum do campeão."""
+    st = p.get("stats") or {}
+    if 11 in (p.get("spell1Id"), p.get("spell2Id")):
+        return "jungle"
+    if any(st.get(f"item{i}") in SUPPORT_ITEMS for i in range(7)):
+        return "utility"
+    if role_guess:
+        try:
+            return role_guess(p.get("championId")) or ""
+        except Exception:
+            return ""
+    return ""
+
+
+def summarize(g, my_puuid, role_guess=None):
     """Resumo de uma partida (formato do histórico do cliente) do seu ponto de vista."""
     if not g or g.get("queueId") not in SR_QUEUES or (g.get("gameDuration") or 0) < 300:
         return None
@@ -44,10 +63,10 @@ def summarize(g, my_puuid):
     st = me.get("stats") or {}
     if st.get("gameEndedInEarlySurrender") or any((p.get("stats") or {}).get("gameEndedInEarlySurrender") for p in parts):
         return None  # remake: não conta como vitória nem derrota
-    pos = lane_of(me.get("timeline"))
+    pos = lane_of(me.get("timeline")) or _guess_pos(me, role_guess)
     team = [p for p in parts if p.get("teamId") == me.get("teamId")]
     enemy = [p for p in parts if p.get("teamId") != me.get("teamId")]
-    opp = next((p for p in enemy if lane_of(p.get("timeline")) == pos), None) if pos else None
+    opp = next((p for p in enemy if (lane_of(p.get("timeline")) or _guess_pos(p, role_guess)) == pos), None) if pos else None
     team_kills = sum((p.get("stats") or {}).get("kills", 0) for p in team) or 1
     dur = g.get("gameDuration") or 1
     if dur > 10000:  # algumas versões mandam em milissegundos
@@ -69,7 +88,7 @@ def summarize(g, my_puuid):
         "mates": [{"puuid": ids.get(p.get("participantId")), "name": _riot_name(g, p.get("participantId"))}
                   for p in team if p is not me and ids.get(p.get("participantId"))],
         "bans": [b.get("championId") for t in g.get("teams") or [] for b in (t.get("bans") or []) if (b.get("championId") or 0) > 0],
-        "v": 2,
+        "v": 3,
     }
 
 
@@ -88,6 +107,7 @@ class MyMatches:
         self.lock = threading.Lock()
         self.busy = False
         self.data = {"puuid": None, "games": {}, "timelines": {}, "t": 0}
+        self.role_guess = None  # campeão -> rota mais comum (o programa preenche)
         try:
             with open(self.path, encoding="utf-8") as f:
                 self.data.update(json.load(f))
@@ -138,10 +158,10 @@ class MyMatches:
                     seen.add(g.get("gameId"))
                     gid = str(g.get("gameId"))
                     old = self.data["games"].get(gid)
-                    if g.get("queueId") not in SR_QUEUES or (old and old.get("v", 1) >= 2):
+                    if g.get("queueId") not in SR_QUEUES or (old and old.get("v", 1) >= 3):
                         continue
                     full = lcu.get(f"/lol-match-history/v1/games/{g['gameId']}")
-                    s = summarize(full, puuid)
+                    s = summarize(full, puuid, self.role_guess)
                     with self.lock:
                         if s:
                             if not old:

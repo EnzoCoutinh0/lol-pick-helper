@@ -1,3 +1,11 @@
+## Novidades da versão 5.1.3
+
+- Exportar PDF corrigido: o relatório da partida e a tela Jogador saem num documento limpo, em página A4, com as cores e os gráficos (antes saía uma coluna estreita e cortada).
+- Gráficos de "Evolução por semana" voltaram ao tamanho certo (tinham ficado pequenos na 5.1).
+- Partidas curtas (rendição aos 15 minutos) agora têm rota: o cliente não marca a rota nelas, então o programa descobre pelo Golpear, pelo item de suporte ou pela rota mais comum do campeão. Elas passam a contar na análise por rota e nos confrontos.
+- Loja do TFT: uma unidade da comp nunca é lida com a chave errada, e compras de unidades fora das comps são guardadas certinho para as sugestões.
+- Itens: enquanto a lista nova de itens baixa, o assistente da partida continua usando a lista anterior.
+
 ## Novidades da versão 5.1.2
 
 - "Contra essa composição": a coluna "Melhor que você sabe jogar" agora segue a mesma ordem e a mesma nota da recomendação principal logo abaixo, com os motivos de composição de cada campeão. Antes eram duas contas diferentes e podiam indicar campeões diferentes.
