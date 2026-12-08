@@ -1,3 +1,7 @@
+## Novidades da versão 3.4
+
+- **Counters do oponente de rota:** assim que o provável inimigo da sua rota é escolhido, aparece logo abaixo da recomendação um bloco com os melhores counters contra ele. São até 6 campeões que mais vencem ele nessa rota, pelas partidas do OP.GG (não só os da sua lista), com a taxa de vitória e o número de jogos. O programa marca os que estão na sua lista e os que você não tem, e tem um botão para adicionar os outros à lista. Clique num counter para abrir o confronto em detalhe. Funciona mesmo se você não tiver lista para a rota.
+
 ## Novidades da versão 3.3
 
 - **Abertura animada:** ao abrir, um emblema hextech se desenha, os anéis giram e o núcleo acende. Clique para pular.

@@ -831,6 +831,25 @@ class Backend:
 
         results = core.recommend(cfg, position, enemies, unavailable, stats_fn)
         lane_id = results[0][4].get("lane_id") if results else None
+        if lane_id is None and position in opgg.POS_OPGG:
+            # sem lista nessa rota: acha o inimigo que mais joga na sua rota
+            for n in enemies:
+                i = self._id(n)
+                if i is not None and self._roles(i)[:1] == [position]:
+                    lane_id = i
+                    break
+        lane_counters = None
+        if source == "opgg" and lane_id is not None and position in opgg.POS_OPGG:
+            pool_ids = {self._id(c["champ"]) for c in core.pool_champs(cfg, position)}
+            taken = {i for i in (self._id(x) for x in enemies + allies + banned) if i is not None}
+            rows, loading = self._opgg.lane_counters(lane_id, position, exclude=taken)
+            owned_ids = {self._id(n) for n in s.get("owned") or []} - {None}
+            lane_counters = {"vs": self._champ_obj(self._canon(names.get(lane_id) or self._champs.get(lane_id, {}).get("name", ""))),
+                             "loading": loading,
+                             "list": [{**self._champ_obj(self._canon(names.get(c) or self._champs.get(c, {}).get("name", str(c)))),
+                                       "wr": round(wr * 100, 1), "games": games, "inPool": c in pool_ids,
+                                       "owned": c in owned_ids if owned_ids else True}
+                                      for c, wr, games in rows]}
         bans = []
         if source == "opgg" and position in opgg.POS_OPGG:
             pool_ids = [(self._id(c["champ"]), float(c.get("comfort", 3))) for c in core.pool_champs(cfg, position)]
@@ -849,6 +868,7 @@ class Backend:
             "banned": [self._champ_obj(n) for n in banned],
             "notOwned": [self._champ_obj(n) for n in not_owned],
             "lane": names.get(lane_id) and self._canon(names[lane_id]),
+            "laneCounters": lane_counters,
             "hasStats": has_stats,
             "bans": bans,
             "phase": s.get("phase", ""),

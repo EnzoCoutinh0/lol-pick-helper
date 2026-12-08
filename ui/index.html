@@ -701,6 +701,38 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
 @media (prefers-reduced-motion:reduce){#fx,#intro{display:none}.tilt{transform:none!important}}
 body.fx-lite .tilt{transform:none!important}
 body.fx-lite .enter,body.fx-lite .hero.reveal *{animation:none!important}
+
+/* counters do oponente de rota */
+.counters{margin:26px 0 8px;padding:18px 18px 20px;border:1px solid #2A4366;border-radius:12px;position:relative;overflow:hidden;
+  background:var(--corners),radial-gradient(90% 120% at 0% 0%,#E8405722,transparent 55%),linear-gradient(160deg,#10243Bee,#0A1829ee 60%);background-repeat:no-repeat;box-shadow:inset 0 1px 0 #FFFFFF0d,0 10px 30px #0006}
+.ct-head{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.ct-vs{width:58px;height:58px;flex:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#E84057;padding:2px;animation:vsPulse 2.4s ease-in-out infinite}
+.ct-vs img,.ct-vs .ini{width:100%;height:100%;object-fit:cover;clip-path:inherit;display:grid;place-items:center;background:var(--deep)}
+@keyframes vsPulse{50%{filter:drop-shadow(0 0 12px #E84057)}}
+.ct-kicker{color:#FF8FA0;font-size:13px}
+.ct-head h3{margin:2px 0 2px;font:700 22px/1.1 var(--display);background:linear-gradient(180deg,#FFF6DD,#C8AA6E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ct-head p{margin:0;color:var(--muted);font-size:13px}
+.ct-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.ct-skel{min-height:210px}
+.ct{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--deep);overflow:hidden;position:relative;transition:transform .2s,border-color .2s,box-shadow .2s}
+.ct:hover{transform:translateY(-4px);border-color:var(--good);box-shadow:0 12px 28px #0008,0 0 20px #2FD4C033}
+.ct.top{border-color:#2FD4C0aa;box-shadow:0 0 0 1px #2FD4C055,0 0 24px #2FD4C033}
+.ct.locked{opacity:.62}
+.ct-main{background:none;border:0;padding:0 0 10px;text-align:left;cursor:pointer;color:inherit;display:flex;flex-direction:column}
+.ct-pic{position:relative;height:96px;overflow:hidden}
+.ct-pic img{width:100%;height:100%;object-fit:cover;object-position:center 20%;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.ct:hover .ct-pic img{transform:scale(1.08)}
+.ct-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,var(--deep))}
+.ct-rank{position:absolute;top:6px;left:6px;z-index:1;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--display);background:#050E1Acc;border:1px solid var(--gold-dim);color:var(--gold)}
+.ct.top .ct-rank{background:linear-gradient(135deg,#9FFFF2,#2FD4C0);color:#04302E;border-color:#9FFFF2}
+.ct-main b{padding:4px 10px 0;font:600 16px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-wr{padding:0 10px;font:700 24px/1.1 var(--display);color:var(--good);text-shadow:0 0 16px #2FD4C066}
+.ct-main small{padding:0 10px;color:var(--muted);font-size:11.5px}
+.ct-bar{margin:8px 10px 0;height:4px;border-radius:2px;background:#1F3350;overflow:hidden}
+.ct-bar i{display:block;height:100%;background:linear-gradient(90deg,#1E9C8E,#2FD4C0,#9FFFF2);box-shadow:0 0 8px #2FD4C0;animation:barGrow .9s .2s cubic-bezier(.2,.9,.2,1) both}
+.ct .tagx{margin:0 10px 10px;align-self:flex-start}
+.ct-add{margin:0 10px 10px;align-self:flex-start;border:1px dashed var(--gold-dim);background:none;color:var(--gold);border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}
+.ct-add:hover{background:#C8AA6E1a;border-style:solid}
 </style>
 </head>
 <body>
@@ -1087,7 +1119,7 @@ addEventListener("resize", moveGlider); setTimeout(moveGlider, 50);
 
 /* entradas escalonadas logo depois de trocar de tela */
 S.enterUntil = performance.now() + 3200;
-const ENTER_SEL = ".card,.cand,.comp,.at,.alt,.hrow,.panel,.lastgame,.ready .who,.arena-pick,.metric,.irow,.pick";
+const ENTER_SEL = ".card,.cand,.comp,.at,.alt,.hrow,.panel,.lastgame,.ready .who,.arena-pick,.metric,.irow,.pick,.ct";
 new MutationObserver(muts => {
   if(performance.now() > S.enterUntil || FX.lite || reduceMotion) return;
   const seen = new Map();
@@ -1128,7 +1160,7 @@ function markNewEnemies(){
 }
 
 /* cards 3D que seguem o mouse */
-const TILT_SEL = ".card,.comp,.at,.lastgame,.arena-pick";
+const TILT_SEL = ".card,.comp,.at,.lastgame,.arena-pick,.ct";
 document.addEventListener("pointermove", e => {
   if(FX.lite || reduceMotion) return;
   const el = e.target.closest && e.target.closest(TILT_SEL); 
@@ -1240,6 +1272,7 @@ function renderLive(){
     html += `<div class="waiting"><h2>Nenhum campeão seu disponível</h2>
       <p>Todos os campeões da sua lista para essa posição foram banidos, escolhidos ou você não tem. Adicione mais em Seus campeões.</p>
       <button class="btn primary" onclick="show('pool')">Abrir seus campeões</button></div>`;
+    html += laneCountersHtml(L);
   } else {
     const isBest = shown===best;
     const swap = S.lastBest !== shown.champ;
@@ -1264,6 +1297,7 @@ function renderLive(){
         ${L.hasStats ? `<ul class="reasons">${shown.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${L.source==="opgg"?`<p class="credit">Estatísticas: OP.GG${L.statsLoading?" (baixando…)":""}</p>`:""}`
           : `<p class="no-stats">Ainda sem estatísticas: a nota usa só o seu domínio e os seus ajustes. <button onclick="show('stats')">Baixar partidas</button> para comparar matchups de verdade.</p>`}
       </div></div>`;
+    html += laneCountersHtml(L);
     if(results.length>1){
       html += `<div class="alts-head">Outras opções da sua lista. Clique para comparar.</div><div class="alts">` +
         results.slice(0,7).map(r => r===best && !S.focus ? "" : `<button class="alt" aria-pressed="${r.champ===shown.champ}" onclick="focusOn(${esc(JSON.stringify(r.champ))})">
@@ -1277,6 +1311,30 @@ function renderLive(){
   if(S.pendingReveal){ S.pendingReveal=false; revealHero(); }
   markNewEnemies();
   const hb=$("heroBuild"); if(hb){ const [c,o,p]=hb.dataset.key.split("|"); loadHeroBuild(c,o,p); }
+}
+function laneCountersHtml(L){
+  let html='';
+  const LC = L.laneCounters;
+  if(LC && LC.vs && LC.vs.name){
+    const pct = v => v.toFixed(1).replace(".",",")+"%";
+    html += `<section class="counters" aria-label="Counters contra ${esc(LC.vs.name)}">
+      <div class="ct-head"><div class="ct-vs">${pic(LC.vs.name,"icon",LC.vs.alias)}</div>
+        <div><span class="ct-kicker">Provável oponente na sua rota</span><h3>Melhores counters contra ${esc(LC.vs.name)}</h3>
+        <p>Quem mais vence ${esc(LC.vs.name)} em ${esc(L.posLabel)}, pelas partidas do OP.GG. Clique para comparar.</p></div></div>
+      ${LC.loading ? `<div class="ct-grid">${'<div class="skel ct-skel"></div>'.repeat(6)}</div>`
+        : LC.list.length ? `<div class="ct-grid">${LC.list.map((c,i)=>`<div class="ct${i===0?" top":""}${c.owned?"":" locked"}">
+          <button class="ct-main" onclick="openCompare(${esc(JSON.stringify(c.name))},${esc(JSON.stringify(LC.vs.name))},'${L.position}')" title="Comparar ${esc(c.name)} x ${esc(LC.vs.name)}">
+            <div class="ct-pic">${pic(c.name,"tiles",c.alias)}<span class="ct-rank">${i+1}</span></div>
+            <b>${esc(c.name)}</b>
+            <span class="ct-wr">${pct(c.wr)}</span><small>de vitória em ${c.games.toLocaleString("pt-BR")} jogos</small>
+            <div class="ct-bar"><i style="width:${Math.max(4,Math.min(100,(c.wr-40)*5))}%"></i></div>
+          </button>
+          ${c.inPool ? `<span class="tagx me">na sua lista</span>` : c.owned ? `<button class="ct-add" onclick="addCounter(${esc(JSON.stringify(c.name))},'${L.position}')">+ Adicionar à lista</button>` : `<span class="tagx">você não tem</span>`}
+        </div>`).join("")}</div>`
+        : `<p class="no-stats">O OP.GG ainda não tem jogos suficientes de ${esc(LC.vs.name)} nessa rota para listar counters.</p>`}
+    </section>`;
+  }
+  return html;
 }
 /* ---------------- modos: ARAM, ARAM: Caos e Arena ---------------- */
 function candRow(r, i, showWr){
@@ -1443,6 +1501,7 @@ function renderPool(){
   }).join("") + `<button class="add" onclick="openPicker('Adicionar campeão de ${POS.find(p=>p[0]===S.poolPos)[1]}', addPool, (S.state.pool[S.poolPos]||[]).map(c=>c.champ), S.poolPos)"><span><b>+</b>Adicionar campeão</span></button>`;
 }
 function findMu(champ){ const m=S.state.matchups; const k=Object.keys(m).find(k=>norm(k)===norm(champ)); return k?m[k]:{}; }
+async function addCounter(champ, pos){ await api("set_pool", pos, champ, 3); toast(`${champ} adicionado à sua lista.`); refreshSoon(); }
 async function addPool(champ){ await api("set_pool", S.poolPos, champ, 3); toast(`${champ} adicionado.`); refreshSoon(); }
 async function setComfort(champ, n){ await api("set_pool", S.poolPos, champ, n); refreshSoon(); }
 async function removePool(champ){ await api("remove_pool", S.poolPos, champ); toast(`${champ} removido.`); refreshSoon(); }

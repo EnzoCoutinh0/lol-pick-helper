@@ -937,6 +937,28 @@ class Provider:
         return scored[:limit]
 
     # ---- ARAM / ARAM: Caos ---------------------------------------------------
+    def lane_counters(self, opp_id, pos, exclude=(), n=6, min_games=120):
+        """Campeões que mais vencem o oponente de rota (dados globais do OP.GG).
+        Devolve (lista, carregando): [(campeão_id, taxa_de_vitória_contra, jogos)]."""
+        key = f"{opp_id}:{pos}"
+        entry = self.cache["matchups"].get(key)
+        if entry is None or not self._fresh(entry, TTL_MATCHUPS):
+            self.want({pos: [opp_id]}, urgent=True)
+            if entry is None:
+                return [], True
+        vs = entry.get("vs") or {}
+        total = sum(p for p, _w in vs.values()) or 1
+        floor = max(min_games, int(total * 0.004))
+        rows = []
+        for cid, (play, win) in vs.items():
+            cid = int(cid)
+            if cid in exclude or play < floor or win / play > 0.5:  # só quem vence o oponente
+                continue
+            rows.append((cid, 1 - win / play, play))
+        # taxa ajustada pelo número de jogos, para poucas partidas não dominarem a lista
+        rows.sort(key=lambda r: -((r[1] * r[2] + 0.5 * 200) / (r[2] + 200)))
+        return rows[:n], False
+
     def want_aram(self, champ_ids):
         with self._lock:
             for cid in champ_ids:
