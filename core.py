@@ -18,7 +18,8 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "4.9.0"
+APP_VERSION = "5.0.0"
+SITE_URL = "https://enzocoutinh0.github.io/lol-pick-helper"  # site do programa (GitHub Pages)
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -140,6 +141,8 @@ def load_config():
                 if "auto" not in e:
                     e["auto"] = True
         cfg["migrated_35"] = True
+    if cfg.get("theme") in (None, "", "hextech"):  # 5.0: tema padrão próprio, sem as cores do cliente do LoL
+        cfg["theme"] = "padrao"
     cfg.setdefault("hidden_auto", [])
     cfg.setdefault("sample", "Challenger + Grão-Mestre")
     cfg.setdefault("collect_target", 1000)

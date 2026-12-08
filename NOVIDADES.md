@@ -1,3 +1,19 @@
+## Novidades da versão 5.0
+
+**Patches novos aparecem sozinhos**
+- O programa confere a cada 3 horas se saiu patch novo. Quando sai, atualiza campeões, itens e a tela de Patches (com as mudanças do novo patch), mesmo com o programa aberto, e avisa.
+
+**Arena e ARAM: Caos com dados coletados pelo projeto**
+- Os dados de partidas reais passam a ser coletados pela API oficial da Riot num serviço automático do projeto e publicados no site. O programa só baixa o arquivo: ninguém precisa de chave.
+- Fica ativo assim que a Riot aprovar a chave do programa. Até lá, as telas usam OP.GG e MetaBot.GG.
+- Aprimoramentos e itens da Arena agora são ordenados pelos mais escolhidos com cada campeão, como pede a política da Riot (sem taxa de vitória nem nota de desempenho).
+
+**Assistente da partida**
+- "Item em construção" mostra o item que os seus componentes montam, o que falta e o seu ouro. As opções seguintes aparecem como opções da build, sem ordem de compra.
+
+**Visual próprio**
+- Novo tema padrão "Grafite", com identidade própria. Os temas ganharam nomes neutros.
+
 ## Novidades da versão 4.9
 
 **Bans pelos picks marcados**

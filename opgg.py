@@ -1241,9 +1241,9 @@ class Provider:
             "desired_output_fields": ["data.augments[].{id,name,desc,tier,performance,popular}"]})
         rows = [a for a in ((d.get("data") or {}).get("augments") or [])
                 if str(a.get("name") or "").strip() and 0 < (a.get("performance") or 0) <= 100]
-        # todos juntos, ranqueados pela nota puxada para a média quando pouca gente escolhe (sorte de amostra)
-        # na ordem do próprio OP.GG (os mais escolhidos com o campeão); o desempenho só desempata
-        solid, rest = sorted(rows, key=lambda a: (-(a.get("popular") or 0), -(a.get("performance") or 0))), []
+        # só pela popularidade (os mais escolhidos com o campeão): a política da Riot não permite
+        # mostrar nem ordenar por taxa de vitória ou nota de desempenho de aprimoramentos
+        solid, rest = sorted(rows, key=lambda a: -(a.get("popular") or 0)), []
         def clean(t):
             t = re.sub(r"<font[^>]*>\s*\?\s*</font>", "[valor]", str(t or ""))
             t = re.sub(r"<br\s*/?>", " ", t)
@@ -1251,7 +1251,7 @@ class Provider:
             t = re.sub(r"(?<=\s)\?(?=\s)", "[valor]", t)
             return re.sub(r"\s+", " ", t).strip()
         result = [{"id": a.get("id"), "name": a.get("name"), "desc": clean(a.get("desc")),
-                   "tier": a.get("tier"), "performance": round(a.get("performance") or 0),
+                   "tier": a.get("tier"), "performance": None,
                    "popular": round((a.get("popular") or 0) * 100), "rank": i + 1} for i, a in enumerate(solid + rest)]
         self._compare_cache[key] = (time.time(), result)
         return result

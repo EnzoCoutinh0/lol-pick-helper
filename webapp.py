@@ -324,6 +324,7 @@ class Backend:
                          args=(self._q, lambda: self._cfg.get("install_dir", ""), self._stop), daemon=True).start()
         threading.Thread(target=self._pump, daemon=True).start()
         threading.Thread(target=self._load_ddragon, daemon=True).start()
+        threading.Thread(target=self._watch_patch, daemon=True).start()
         threading.Thread(target=self._check_update, daemon=True).start()
 
     # ------------------------------------------------------------ internos
@@ -1231,6 +1232,27 @@ class Backend:
             "arenaPicked": self._arena_picked(self._canon(s["my_champion"]), allies) if s.get("my_champion") else None,
         }
 
+    def _watch_patch(self):
+        """Confere a cada 3 h se saiu patch novo e recarrega campeões, itens, perfis e o histórico de patches."""
+        while not self._stop.wait(3 * 3600):
+            try:
+                with urllib.request.urlopen(f"{core.DDRAGON}/api/versions.json", timeout=15) as r:
+                    latest = json.loads(r.read().decode("utf-8"))[0]
+            except Exception:
+                continue
+            if latest and latest != self._dd_version:
+                old = self._dd_version
+                self._load_ddragon()
+                self._items_cache = None  # nomes dos itens do patch novo
+                ph = getattr(self, "_ph", None)
+                if ph is not None and not ph["running"]:
+                    ph.update(running=True, done=0, error=None)
+                    threading.Thread(target=self._build_patch_history, daemon=True).start()
+                with self._lock:
+                    self._new_patch = {"from": old, "to": self._dd_version, "t": time.time()}
+                    self._stats_rev += 1
+                    self._champs_rev += 1
+
     def _load_ddragon(self):
         try:
             version, champs = core.fetch_ddragon()
@@ -1404,7 +1426,7 @@ class Backend:
         """Tema de cores, arte de fundo e volume dos sons."""
         with self._lock:
             if "theme" in opts:
-                self._cfg["theme"] = opts["theme"] if opts["theme"] in ("hextech", "arcane", "shadow", "noxus", "freljord", "piltover", "ionia", "neon", "skin") else "hextech"
+                self._cfg["theme"] = opts["theme"] if opts["theme"] in ("padrao", "arcane", "shadow", "noxus", "freljord", "piltover", "ionia", "neon", "skin") else "padrao"
             if "bg" in opts:
                 self._cfg["bg_champ"] = self._canon(opts["bg"]) if opts["bg"] else ""
                 self._cfg["bg_skin"] = 0
@@ -1690,7 +1712,7 @@ class Backend:
                 "matchups": self._cfg["matchups"],
                 "compact": bool(self._cfg.get("compact", False)),
                 "fx": self._cfg.get("fx", "full"),
-                "look": {"theme": self._cfg.get("theme", "hextech"), "bg": self._cfg.get("bg_champ", ""),
+                "look": {"theme": self._cfg.get("theme", "padrao"), "bg": self._cfg.get("bg_champ", ""),
                          "bgAlias": self._alias(self._cfg.get("bg_champ")) if self._cfg.get("bg_champ") else "",
                          "bgSkin": int(self._cfg.get("bg_skin", 0) or 0),
                          "bgSkinName": self._cfg.get("bg_skin_name", ""),
@@ -1711,6 +1733,7 @@ class Backend:
                 "stats": {**summary, **self._stats_state},
                 "source": self._source(),
                 "autoPool": bool(self._cfg.get("auto_pool", True)),
+                "newPatch": getattr(self, "_new_patch", None),
                 "countNormals": bool(self._cfg.get("count_normals", True)),
                 "hiddenCount": len(self._cfg.get("hidden_auto", [])),
                 "opgg": self._opgg.status(),
@@ -2542,7 +2565,7 @@ class Backend:
         if mine.get("ok") and mine.get("matches", 0) >= 50:
             return {"ok": True, "source": "riot", "games": mine["games"], "matches": mine["matches"],
                     "augments": [{"rank": a["rank"], "name": a["name"], "desc": a["desc"], "tier": a["tier"], "icon": a["icon"],
-                                  "games": a["games"], "performance": None, "popular": None} for a in mine["augments"]]}
+                                  "games": a["games"], "performance": None, "popular": a.get("pick")} for a in mine["augments"]]}
         try:
             augs = self._opgg.aram_augments(cid)
         except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
@@ -2672,11 +2695,74 @@ class Backend:
         self._gf = gf
         return gf
 
+    def _shared_modes(self):
+        """Dados de Arena e ARAM: Caos coletados pelo projeto (site do programa), baixados a cada 6 h.
+        Só são usados quando o arquivo vem marcado como liberado (chave aprovada pela Riot)."""
+        st = getattr(self, "_shm", None)
+        if st is None:
+            st = self._shm = {"data": None, "t": 0, "loading": False}
+            try:
+                with open(os.path.join(core.data_dir(), "shared_modes.json"), encoding="utf-8") as f:
+                    disk = json.load(f)
+                st["data"], st["t"] = disk.get("data"), disk.get("t", 0)
+            except (OSError, ValueError):
+                pass
+        if time.time() - st["t"] > 6 * 3600 and not st["loading"]:
+            st["loading"] = True
+
+            def load():
+                try:
+                    req = urllib.request.Request(f"{core.SITE_URL}/data/modes.json",
+                                                 headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+                    with urllib.request.urlopen(req, timeout=20) as r:
+                        data = json.loads(r.read().decode("utf-8"))
+                    st["data"] = data
+                    with open(os.path.join(core.data_dir(), "shared_modes.json"), "w", encoding="utf-8") as f:
+                        json.dump({"t": time.time(), "data": data}, f)
+                except urllib.error.HTTPError as e:
+                    if e.code == 404:
+                        st["data"] = None  # ainda não publicado
+                except (urllib.error.URLError, OSError, ValueError):
+                    pass
+                finally:
+                    st["t"] = time.time()
+                    st["loading"] = False
+                    with self._lock:
+                        self._stats_rev += 1
+            threading.Thread(target=load, daemon=True).start()
+        d = st["data"]
+        return d if isinstance(d, dict) and d.get("public") else None
+
+    def _shared_agg(self, mode):
+        """(totais, patch, atualizado) do modo nos dados publicados, ou None."""
+        d = self._shared_modes()
+        m = ((d or {}).get("modes") or {}).get(mode) or {}
+        patches = m.get("patches") or {}
+        if not patches:
+            return None
+        order = sorted(patches, key=lambda v: [int(x) for x in v.split(".") if x.isdigit()], reverse=True)
+        agg = patches[order[0]]
+        if agg.get("matches", 0) < 300 and len(order) > 1:  # começo de patch: soma o anterior
+            agg = stats.merge_agg(agg, patches[order[1]])
+        return agg, order[0], d.get("updated")
+
     def _mode_rep(self, mode):
-        """Relatório do modo, refeito só quando chegam partidas novas."""
+        """Relatório do modo: dados publicados pelo projeto ou, no modo desenvolvedor, as partidas deste PC."""
         cache = getattr(self, "_mrep", None)
         if cache is None:
             cache = self._mrep = {}
+        shared = self._shared_agg(mode)
+        if shared:
+            agg, patch, updated = shared
+            hit = cache.get(("shared", mode))
+            if hit and hit[0] == updated:
+                return hit[1], hit[1]["matches"]
+            rep = stats.report_from_agg(agg, mode)
+            rep["source"], rep["patch"], rep["updated"] = "shared", patch, updated
+            cache[("shared", mode)] = (updated, rep)
+            return rep, rep["matches"]
+        if not self._cfg.get("dev_mode"):
+            return stats.report_from_agg({}, mode), 0
         db = stats.ModeDB()
         try:
             n = (db.mode_summary().get(mode) or {}).get("matches", 0)
@@ -2706,7 +2792,9 @@ class Backend:
                           key=lambda x: -x[1])[:12]
         return {"ok": True, "mode": mode, "matches": n, "games": rep["games"], "champs": champs, "duos": duos,
                 "topAugs": [{**gf["augs"][str(a)], "id": a, "games": rep["gaug_n"].get(a, 0)} for a, _s in top_augs],
-                "collect": self._mstate_view(), "hasKey": bool(self._cfg.get("api_key"))}
+                "collect": self._mstate_view(), "hasKey": bool(self._cfg.get("api_key")),
+                "devMode": bool(self._cfg.get("dev_mode")),
+                "shared": {"ok": rep.get("source") == "shared", "patch": rep.get("patch"), "updated": rep.get("updated")}}
 
     def mode_champ(self, mode, champ):
         """Todos os aprimoramentos do modo e os itens, do melhor para o pior para esse campeão."""
@@ -2724,7 +2812,8 @@ class Backend:
             if not meta or meta["mode"] != mode:
                 continue
             seen.add(str(x["id"]))
-            augs.append({**meta, "id": x["id"], "games": x["games"], "all_games": x["all_games"], "score": round(x["score"], 3)})
+            augs.append({**meta, "id": x["id"], "games": x["games"], "all_games": x["all_games"], "score": round(x["score"], 3),
+                         "pick": x.get("pick")})
         # os que ainda não apareceram nas partidas vão no fim, para a lista ficar completa
         rest = [{**m, "id": int(k), "games": 0, "all_games": 0, "score": None} for k, m in gf["augs"].items()
                 if m["mode"] == mode and k not in seen]
@@ -2739,7 +2828,7 @@ class Backend:
                 continue
             if x["games"] < 2 and x["all_games"] < 20:
                 continue
-            items.append({**meta, "id": x["id"], "games": x["games"], "score": round(x["score"], 3)})
+            items.append({**meta, "id": x["id"], "games": x["games"], "score": round(x["score"], 3), "pick": x.get("pick")})
         return {"ok": True, "mode": mode, "champ": self._champ_obj(champ), "games": games, "matches": n,
                 "augments": augs, "prismatic": [i for i in items if i["prismatic"]][:12],
                 "items": [i for i in items if not i["prismatic"]][:12]}
@@ -2749,7 +2838,9 @@ class Backend:
         return dict(st)
 
     def start_mode_collect(self, modes, target):
-        """Baixa partidas de Arena e/ou ARAM: Caos pela API da Riot (precisa da chave)."""
+        """Modo desenvolvedor: baixa partidas de Arena e/ou ARAM: Caos com a sua chave, só neste PC (teste)."""
+        if not self._cfg.get("dev_mode"):
+            return {"ok": False, "msg": "A coleta com chave própria é só para testes (modo desenvolvedor)."}
         key = self._cfg.get("api_key")
         if not key:
             return {"ok": False, "msg": "Coloque a sua chave da API da Riot em Estatísticas para baixar partidas."}
@@ -3070,7 +3161,7 @@ class Backend:
             "suggest": self._tft_suggest(),
             "phase": self._phase,
             "level": st.get("level"),
-            "theme": self._cfg.get("theme", "hextech"),
+            "theme": self._cfg.get("theme", "padrao"),
             "palette": {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if k.startswith("--")}
             if self._cfg.get("theme") == "skin" else None,
             "shop": {"running": st.get("running"), "error": st.get("error"), "updated": st.get("updated"),
@@ -3130,7 +3221,7 @@ class Backend:
         for side in ("allies", "enemies"):
             for p in st[side]:
                 p["alias"] = self._alias(p["champ"]) or ""
-        return {"ok": True, **st, "theme": self._cfg.get("theme", "hextech"),
+        return {"ok": True, **st, "theme": self._cfg.get("theme", "padrao"),
                 "palette": {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if k.startswith("--")}
                 if self._cfg.get("theme") == "skin" else None, "imgBase": self._images.base,
                 "auto": bool(self._cfg.get("assist_auto", True))}

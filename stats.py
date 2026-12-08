@@ -540,83 +540,125 @@ def _y(mode, place, win):
     return 1.0 if win else -1.0
 
 
-def mode_report(db, mode):
-    """Tudo que a tela precisa de um modo: campeões, aprimoramentos e itens por campeão, duplas."""
-    rows = db._rows(mode)
-    champ_sum, champ_n, champ_place, champ_first = {}, {}, {}, {}
-    for _m, c, _t, place, win, _a, _i in rows:
+def aggregate_rows(rows, mode):
+    """Totais anônimos de um modo (sem ids de partida nem de jogador), no formato publicado pela coleta:
+    champs {campeão: [jogos, soma_nota, 1ºs_ou_vitórias, soma_colocação]}, aug/item {id: jogos},
+    caug/citem {"campeão:id": jogos}, duo {"a:b": [jogos, soma_nota]}, matches."""
+    agg = {"champs": {}, "aug": {}, "caug": {}, "item": {}, "citem": {}, "duo": {}, "matches": 0}
+    matches, teams = set(), {}
+    for m, c, t, place, win, a, i in rows:
+        matches.add(m)
         y = _y(mode, place, win)
-        champ_sum[c] = champ_sum.get(c, 0.0) + y
-        champ_n[c] = champ_n.get(c, 0) + 1
-        champ_place[c] = champ_place.get(c, 0) + (place or 0)
-        champ_first[c] = champ_first.get(c, 0) + (1 if (place == 1 if mode == "arena" else win) else 0)
-    mean = {c: champ_sum[c] / champ_n[c] for c in champ_n}
-    # aprimoramentos e itens: efeito acima da média do próprio campeão
-    g_aug, g_aug_n, c_aug, c_aug_n = {}, {}, {}, {}
-    g_it, g_it_n, c_it, c_it_n = {}, {}, {}, {}
-    for _m, c, _t, place, win, a, i in rows:
-        d = _y(mode, place, win) - mean[c]
-        for aug in set(json.loads(a or "[]")):
-            g_aug[aug] = g_aug.get(aug, 0.0) + d; g_aug_n[aug] = g_aug_n.get(aug, 0) + 1
-            c_aug[(c, aug)] = c_aug.get((c, aug), 0.0) + d; c_aug_n[(c, aug)] = c_aug_n.get((c, aug), 0) + 1
-        for it in set(json.loads(i or "[]")):
-            g_it[it] = g_it.get(it, 0.0) + d; g_it_n[it] = g_it_n.get(it, 0) + 1
-            c_it[(c, it)] = c_it.get((c, it), 0.0) + d; c_it_n[(c, it)] = c_it_n.get((c, it), 0) + 1
-    gaug = {a: g_aug[a] / (g_aug_n[a] + K_AUG_GLOBAL) for a in g_aug}
-    git = {i: g_it[i] / (g_it_n[i] + K_AUG_GLOBAL) for i in g_it}
-    total = sum(champ_n.values()) or 1
-    allmean = sum(champ_sum.values()) / total if total else 0.0
+        r = agg["champs"].setdefault(str(c), [0, 0.0, 0, 0])
+        r[0] += 1
+        r[1] = round(r[1] + y, 4)
+        r[2] += 1 if (place == 1 if mode == "arena" else win) else 0
+        r[3] += place or 0
+        for aug in set(json.loads(a) if isinstance(a, str) else (a or [])):
+            agg["aug"][str(aug)] = agg["aug"].get(str(aug), 0) + 1
+            k = f"{c}:{aug}"
+            agg["caug"][k] = agg["caug"].get(k, 0) + 1
+        for it in set(json.loads(i) if isinstance(i, str) else (i or [])):
+            agg["item"][str(it)] = agg["item"].get(str(it), 0) + 1
+            k = f"{c}:{it}"
+            agg["citem"][k] = agg["citem"].get(k, 0) + 1
+        if mode == "arena":
+            teams.setdefault((m, t), []).append((c, place))
+    for members in teams.values():
+        if len(members) != 2:
+            continue
+        (a, pa), (b, _pb) = sorted(members)
+        d = agg["duo"].setdefault(f"{a}:{b}", [0, 0.0])
+        d[0] += 1
+        d[1] = round(d[1] + _y(mode, pa, None), 4)
+    agg["matches"] = len(matches)
+    return agg
+
+
+def merge_agg(a, b):
+    """Soma dois totais (mesmo modo e patch)."""
+    out = json.loads(json.dumps(a or {"champs": {}, "aug": {}, "caug": {}, "item": {}, "citem": {}, "duo": {}, "matches": 0}))
+    for k, v in (b or {}).get("champs", {}).items():
+        r = out["champs"].setdefault(k, [0, 0.0, 0, 0])
+        for j in range(4):
+            r[j] = round(r[j] + v[j], 4)
+    for key in ("aug", "caug", "item", "citem"):
+        for k, v in (b or {}).get(key, {}).items():
+            out.setdefault(key, {})[k] = out.get(key, {}).get(k, 0) + v
+    for k, v in (b or {}).get("duo", {}).items():
+        d = out["duo"].setdefault(k, [0, 0.0])
+        d[0] += v[0]
+        d[1] = round(d[1] + v[1], 4)
+    out["matches"] = out.get("matches", 0) + (b or {}).get("matches", 0)
+    return out
+
+
+def report_from_agg(agg, mode):
+    """Relatório da tela a partir dos totais. Campeões e duplas pelo resultado; aprimoramentos e itens
+    só pela popularidade (quantas vezes são escolhidos), sem taxa de vitória, como pede a política da Riot."""
+    champs_raw = {int(k): v for k, v in (agg or {}).get("champs", {}).items()}
+    total = sum(v[0] for v in champs_raw.values()) or 1
+    allmean = sum(v[1] for v in champs_raw.values()) / total
+    mean = {c: v[1] / v[0] for c, v in champs_raw.items() if v[0]}
     champs = []
-    for c, n in champ_n.items():
-        score = (champ_sum[c] + K_CHAMP * allmean) / (n + K_CHAMP)
-        champs.append({"id": c, "games": n, "score": score, "pick": n / total,
-                       "first": champ_first[c] / n, "avg_place": champ_place[c] / n if mode == "arena" else None,
-                       "win_rate": champ_first[c] / n if mode != "arena" else None})
+    for c, (n, ysum, first, psum) in champs_raw.items():
+        if not n:
+            continue
+        champs.append({"id": c, "games": n, "score": (ysum + K_CHAMP * allmean) / (n + K_CHAMP), "pick": n / total,
+                       "first": first / n, "avg_place": psum / n if mode == "arena" else None,
+                       "win_rate": first / n if mode != "arena" else None})
     champs.sort(key=lambda r: -r["score"])
-    # tiers pela posição no ranking (entre os com jogos suficientes)
     ranked = [r for r in champs if r["games"] >= 8] or champs
     for i, r in enumerate(ranked):
         f = i / max(1, len(ranked) - 1)
         r["tier"] = "S+" if f < .06 else "S" if f < .2 else "A" if f < .45 else "B" if f < .75 else "C"
     for r in champs:
         r.setdefault("tier", "?")
-    # duplas da Arena
     duos = []
-    if mode == "arena":
-        by_team = {}
-        for m, c, t, place, win, _a, _i in rows:
-            by_team.setdefault((m, t), []).append((c, place))
-        pair_sum, pair_n = {}, {}
-        for members in by_team.values():
-            if len(members) != 2:
-                continue
-            (a, pa), (b, _pb) = sorted(members)
-            y = _y(mode, pa, None)
-            pair_sum[(a, b)] = pair_sum.get((a, b), 0.0) + y
-            pair_n[(a, b)] = pair_n.get((a, b), 0) + 1
-        for (a, b), n in pair_n.items():
-            prior = (mean.get(a, 0) + mean.get(b, 0)) / 2
-            duos.append({"a": a, "b": b, "games": n, "score": (pair_sum[(a, b)] + K_DUO * prior) / (n + K_DUO)})
-        duos.sort(key=lambda d: -d["score"])
-        duos = [d for d in duos if d["games"] >= 3][:40]
-    return {"champs": champs, "gaug": gaug, "gaug_n": g_aug_n, "git": git, "git_n": g_it_n,
-            "c_aug": c_aug, "c_aug_n": c_aug_n, "c_it": c_it, "c_it_n": c_it_n, "duos": duos,
-            "games": total, "matches": len({r[0] for r in rows})}
+    for k, (n, ysum) in (agg or {}).get("duo", {}).items():
+        a, b = (int(x) for x in k.split(":"))
+        prior = (mean.get(a, 0) + mean.get(b, 0)) / 2
+        duos.append({"a": a, "b": b, "games": n, "score": (ysum + K_DUO * prior) / (n + K_DUO)})
+    duos.sort(key=lambda d: -d["score"])
+    duos = [d for d in duos if d["games"] >= 3][:40]
+
+    def split(m):
+        out = {}
+        for k, n in m.items():
+            c, x = k.split(":")
+            out[(int(c), int(x))] = n
+        return out
+    g_aug_n = {int(k): v for k, v in (agg or {}).get("aug", {}).items()}
+    g_it_n = {int(k): v for k, v in (agg or {}).get("item", {}).items()}
+    return {"champs": champs, "duos": duos, "games": total, "matches": (agg or {}).get("matches", 0),
+            "gaug": {a: n / total for a, n in g_aug_n.items()}, "gaug_n": g_aug_n,
+            "git": {i: n / total for i, n in g_it_n.items()}, "git_n": g_it_n,
+            "c_aug_n": split((agg or {}).get("caug", {})), "c_it_n": split((agg or {}).get("citem", {})),
+            "c_games": {c: v[0] for c, v in champs_raw.items()}}
+
+
+def mode_report(db, mode):
+    """Tudo que a tela precisa de um modo, a partir das partidas guardadas neste PC."""
+    return report_from_agg(aggregate_rows(db._rows(mode), mode), mode)
 
 
 def champ_rankings(rep, champ):
-    """Aprimoramentos e itens do campeão, do melhor para o pior (puxados para o efeito geral com poucos jogos)."""
-    def rank(cmap, cn, gmap, gn, k):
-        keys = set(gmap) | {x for (c, x) in cn if c == champ}
+    """Aprimoramentos e itens do campeão, dos mais escolhidos com ele para os menos
+    (com poucos jogos, puxa para a popularidade geral). Não usa vitória nem colocação."""
+    games = (rep.get("c_games") or {}).get(champ, 0)
+
+    def rank(cn, gshare, gn, k):
+        keys = set(gshare) | {x for (c, x) in cn if c == champ}
         out = []
         for x in keys:
             n = cn.get((champ, x), 0)
-            val = (cmap.get((champ, x), 0.0) + k * gmap.get(x, 0.0)) / (n + k)
-            out.append({"id": x, "score": val, "games": n, "all_games": gn.get(x, 0)})
+            val = (n + k * gshare.get(x, 0.0)) / (games + k)
+            out.append({"id": x, "score": val, "games": n, "all_games": gn.get(x, 0),
+                        "pick": round(n / games * 100) if games else None})
         out.sort(key=lambda r: -r["score"])
         return out
-    return {"augments": rank(rep["c_aug"], rep["c_aug_n"], rep["gaug"], rep["gaug_n"], K_AUG_CHAMP),
-            "items": rank(rep["c_it"], rep["c_it_n"], rep["git"], rep["git_n"], K_ITEM_CHAMP)}
+    return {"augments": rank(rep["c_aug_n"], rep["gaug"], rep["gaug_n"], K_AUG_CHAMP),
+            "items": rank(rep["c_it_n"], rep["git"], rep["git_n"], K_ITEM_CHAMP)}
 
 
 def store_mode_match(db, m):

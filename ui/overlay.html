@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>LoL Pick Helper - TFT</title>
 <style>
-:root{--abyss:#050E1A;--deep:#0B1B2E;--deep2:#10243B;--line:#1F3350;--gold:#C8AA6E;--gold-dim:#785A28;--parch:#F0E6D2;--muted:#8D9AAF;--good:#2FD4C0;--bad:#E84057;
+:root{--abyss:#0B0F14;--deep:#131A21;--deep2:#1A232C;--line:#283542;--gold:#4FD8C4;--gold-dim:#1E6F66;--parch:#E7EEF4;--muted:#8FA0AF;--good:#9BE15D;--bad:#F7768E;
   --display:"Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow","Segoe UI",sans-serif;--body:"Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--abyss);color:var(--parch);font:13px/1.4 var(--body);overflow:hidden;user-select:none}
@@ -133,6 +133,8 @@ html[data-theme="ionia"]{--gold:#F49AC1;--gold-dim:#9B4C72;--good:#A6E3A1;--bad:
 html[data-theme="ionia"] .btn{background:linear-gradient(180deg,#FAC8DD,#F49AC1 45%,#B85C88);border-color:#FAC8DD;color:#1E0814}
 html[data-theme="neon"]{--gold:#A78BFA;--gold-dim:#5B3BB5;--good:#22D3EE;--bad:#F43F5E;--abyss:#0F0F23;--deep:#1E1C35;--deep2:#27273B;--line:#4C1D95;--parch:#E2E8F0;--muted:#94A3B8}
 html[data-theme="neon"] .btn{background:linear-gradient(180deg,#CBBBFD,#A78BFA 45%,#6D4CE0);border-color:#CBBBFD;color:#0F0A24}
+html[data-theme="hextech"]{--gold:#C8AA6E;--gold-dim:#785A28;--good:#2FD4C0;--bad:#E84057;--abyss:#050E1A;--deep:#0B1B2E;--deep2:#10243B;--line:#1F3350;--parch:#F0E6D2;--muted:#8D9AAF}
+html:not([data-theme]) .btn,html[data-theme="padrao"] .btn{background:linear-gradient(180deg,#A6F0E5,#4FD8C4 45%,#23907F);border-color:#A6F0E5;color:#04140F}
 html[data-theme="arcane"]{--gold:#E879C9;--gold-dim:#8E3C7E;--good:#7FD8FF;--abyss:#0B0716;--deep:#170F2B;--deep2:#1F1438;--line:#3A2A5C}
 html[data-theme="shadow"]{--gold:#5FE3A1;--gold-dim:#2C7A57;--good:#B6F36A;--abyss:#040D0B;--deep:#0B1D19;--deep2:#102722;--line:#1F4239}
 html[data-theme] .app{background:radial-gradient(120% 60% at 50% 0%,var(--deep2) 0%,var(--abyss) 60%)}

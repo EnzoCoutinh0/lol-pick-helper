@@ -172,7 +172,7 @@ def compute(d, build=None, counter=None, tree=None):
         for iid in group:
             if iid not in have and iid not in [o["id"] for o in options]:
                 options.append({"id": iid, "name": names.get(iid, str(iid)), "why": "da build"})
-        if len(options) >= 3:
+        if len(options) >= 4:
             break
     build_ids = []
     for group in ([(build or {}).get("core") or []] + list((build or {}).get("next") or [])):
@@ -206,7 +206,7 @@ def compute(d, build=None, counter=None, tree=None):
         "time": _fmt(t), "t": t, "champ": me.get("championName"), "position": me.get("position") or "",
         "gold": {"mine": ally_v, "theirs": enemy_v, "diff": ally_v - enemy_v,
                  "lane": (value(me) - value(opp)) if opp else None, "opp": opp.get("championName") if opp else None},
-        "objectives": objectives, "farm": farm, "options": options[:3], "defense": defense, "plan": plan,
+        "objectives": objectives, "farm": farm, "options": [{**o, "cost": int(((tree or {}).get(o["id"]) or {}).get("total") or 0)} for o in options[:4]], "defense": defense, "plan": plan,
         "goldNow": int(act.get("currentGold") or 0),
         "allies": [row(p) for p in allies], "enemies": [row(p) for p in enemies],
     }

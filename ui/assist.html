@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <title>LoL Pick Helper - Partida</title>
 <style>
-:root{--abyss:#050E1A;--deep:#0B1B2E;--deep2:#10243B;--line:#1F3350;--gold:#C8AA6E;--gold-dim:#785A28;--parch:#F0E6D2;--muted:#8D9AAF;--good:#2FD4C0;--bad:#E84057;
+:root{--abyss:#0B0F14;--deep:#131A21;--deep2:#1A232C;--line:#283542;--gold:#4FD8C4;--gold-dim:#1E6F66;--parch:#E7EEF4;--muted:#8FA0AF;--good:#9BE15D;--bad:#F7768E;
   --display:"Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow","Segoe UI",sans-serif;--body:"Segoe UI",system-ui,sans-serif}
+html[data-theme="hextech"]{--gold:#C8AA6E;--gold-dim:#785A28;--good:#2FD4C0;--bad:#E84057;--abyss:#050E1A;--deep:#0B1B2E;--deep2:#10243B;--line:#1F3350;--parch:#F0E6D2;--muted:#8D9AAF}
 html[data-theme="arcane"]{--gold:#E879C9;--gold-dim:#8E3C7E;--good:#7FD8FF;--abyss:#0B0716;--deep:#170F2B;--deep2:#1F1438;--line:#3A2A5C}
 html[data-theme="shadow"]{--gold:#5FE3A1;--gold-dim:#2C7A57;--good:#B6F36A;--abyss:#040D0B;--deep:#0B1D19;--deep2:#102722;--line:#1F4239}
 html[data-theme="noxus"]{--gold:#E8565B;--gold-dim:#7A1E22;--good:#F2B84B;--bad:#FF8A8F;--abyss:#0D0606;--deep:#1A0C0D;--deep2:#241112;--line:#3E1C1E;--parch:#F3E3DF;--muted:#B39A97}
@@ -93,27 +94,27 @@ function render(){
     ${g.lane!=null?`<div class="gd-r"><span>vs ${esc(g.opp)}</span>${bar(g.lane,3000)}<b>${money(g.lane)}</b></div>`:""}</div>
 `;
   const farm=st.farm?`<div class="farm ${st.farm.status}"><b>${String(st.farm.rate).replace(".",",")}</b><span>tropas/min (esperado ${String(st.farm.target).replace(".",",")})${st.farm.status==="baixo"?` · ${st.farm.missing} abaixo: priorize a wave`:st.farm.status==="bom"?" · acima do esperado":""}</span></div>`:"";
-  const skip=new Set([st.plan&&st.plan.target.id, st.plan&&st.plan.after&&st.plan.after.id]);
+  const skip=new Set([st.plan&&st.plan.have.length&&st.plan.target.id]);
   st.options=st.options.filter(o=>!skip.has(o.id));
-  const opts=st.options.length?`<div class="its">${st.options.map(i=>`<span class="it"><img src="${itemImg(i.id)}" alt="" onerror="this.remove()">${esc(i.name)}</span>`).join("")}</div>`:"";
+  const opts=st.options.length?`<div class="its">${st.options.slice(0,3).map(i=>`<span class="it"><img src="${itemImg(i.id)}" alt="" onerror="this.remove()">${esc(i.name)}${i.cost?` <em style="font-style:normal;color:var(--muted)">${gp(i.cost)}</em>`:""}</span>`).join("")}</div>`:"";
   const def=st.defense?`<p class="note" style="text-align:left;margin:8px 0 4px">${esc(st.defense.vs)} está forte (dano ${st.defense.dmg==="AP"?"mágico":"físico"}). Opções de defesa:</p><div class="its">${st.defense.items.map(i=>`<span class="it"><img src="${itemImg(i.id)}" alt="" onerror="this.remove()">${esc(i.name)}</span>`).join("")}</div>`:"";
   const pl=p=>`<div class="pl${p.dead?" dead":""}${p.me?" me":""}"><img src="${champImg(p.alias)}" alt="" onerror="this.style.visibility='hidden'"><span title="${esc(p.champ)}">${esc(p.champ)}${p.dead?` <small>volta em ${p.respawn}s</small>`:""}</span><span>${p.k}/${p.d}/${p.a} <small>${p.cs}</small></span><span class="lv">${p.level}</span>
     <div class="pit">${(p.items||[]).map(i=>`<img src="${itemImg(i.id)}" alt="" title="${esc(i.name)}" onerror="this.remove()">`).join("")}</div></div>`;
   const P=st.plan, ic=i=>`<img src="${itemImg(i.id)}" alt="" onerror="this.remove()">`;
-  const plan=P?`<div class="plan">
-      <div class="plan-t">${ic(P.target)}<div><small>${P.have.length?(P.guess?"Parece que você está montando":"Você está montando"):"Próximo item da build"}</small><b>${esc(P.target.name)}</b>
-        <small>${gp(Math.max(0,P.target.total-P.remaining))} de ${gp(P.target.total)} de ouro já investidos · faltam ${gp(P.remaining)}</small>
+  const building=P&&P.have.length;
+  const plan=building?`<div class="plan">
+      <div class="plan-t">${ic(P.target)}<div><small>${P.guess?"Seus componentes montam":"Você está montando"}</small><b>${esc(P.target.name)}</b>
+        <small>${gp(Math.max(0,P.target.total-P.remaining))} de ${gp(P.target.total)} de ouro investidos · faltam ${gp(P.remaining)}</small>
         <div class="prog"><i style="width:${P.target.total?Math.round((P.target.total-P.remaining)/P.target.total*100):0}%"></i></div></div></div>
-      ${P.have.length?`<div class="chips">Você tem: ${P.have.map(h=>`<span class="chip ok">${ic(h)}${esc(h.name)}</span>`).join("")}</div>`:""}
+      <div class="chips">Você tem: ${P.have.map(h=>`<span class="chip ok">${ic(h)}${esc(h.name)}</span>`).join("")}</div>
       ${P.missing.length?`<div class="chips">Falta: ${P.missing.map(m=>`<span class="chip">${ic(m)}${esc(m.name)} <em>${gp(m.cost)}</em></span>`).join("")}</div>`:""}
-      <div class="buy">${P.buy?(P.buy.finish?`Com ${gp(P.gold)} de ouro você já <b>fecha ${esc(P.buy.name)}</b> (${gp(P.buy.cost)}).`:`Com ${gp(P.gold)} de ouro, dá para comprar <b>${esc(P.buy.name)}</b> (${gp(P.buy.cost)}) na próxima volta à base.`):`Você tem ${gp(P.gold)} de ouro: faltam <b>${gp(P.toGo)}</b> para fechar o item${P.missing.length?`, ou ${gp(Math.max(0,Math.min(...P.missing.map(m=>m.cost))-P.gold))} para o próximo componente`:""}.`}</div>
-      ${P.after?`<div class="after">Depois: ${ic(P.after)}<span>${esc(P.after.name)} (${gp(P.after.total)})</span></div>`:""}
+      <div class="buy">Seu ouro: <b>${gp(P.gold)}</b>${P.toGo?` · faltam ${gp(P.toGo)} para completar`:" · já dá para completar"}</div>
     </div>`:"";
   $("main").innerHTML=`<div class="card"><h4>Objetivos e farm</h4><div class="obj">${obj}</div>${farm?`<div style="margin-top:6px">${farm}</div>`:""}</div>
     <div class="card"><h4>Ouro (pelos itens)</h4>${gold}</div>
 
-    ${plan?`<div class="card"><h4>Seu próximo item</h4>${plan}</div>`:""}
-    ${opts||def?`<div class="card"><h4>Outras opções de item</h4>${opts}${def}</div>`:""}
+    ${plan?`<div class="card"><h4>Item em construção</h4>${plan}</div>`:""}
+    ${opts||def?`<div class="card"><h4>Opções de item da build</h4>${opts}${def}<p class="note" style="margin-top:6px">Opções da build mais comum do campeão. A escolha é sua.</p></div>`:""}
     <div class="card"><h4>Jogadores</h4><div class="two"><div>${st.allies.map(pl).join("")}</div><div>${st.enemies.map(pl).join("")}</div></div></div>`;
   fit();
 }
