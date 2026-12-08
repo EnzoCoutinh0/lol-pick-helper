@@ -1,3 +1,35 @@
+## Novidades da versão 5.1
+
+**Correções**
+- Caminho de itens até o 6º não repete mais o mesmo item.
+- Loja do TFT: uma unidade fora da comp (ex.: Senna) não é mais confundida com uma parecida da comp (Leona). A leitura ficou bem mais rápida (uma leitura por vez e só quando a loja muda), e as unidades da comp continuam marcadas depois de compradas ("+★"), porque mais cópias sobem a estrela.
+- Remakes não contam mais como derrota no histórico, na análise nem em Seus campeões.
+
+**Relatório pós-partida**
+- Depois de cada partida aparece um aviso "Relatório da partida pronto": KDA, farm, participação, ouro, dano e visão comparados com a sua média e com as suas últimas partidas do mesmo campeão, e o desempenho por fase (rotas, meio e fim de jogo). Dá para exportar em PDF.
+
+**O que muda o seu resultado**
+- Novo painel na Análise: em que tipo de composição inimiga você perde mais (tanques, poke, mergulho, controle, dano mágico ou físico), partidas longas ou curtas, confrontos difíceis e os campeões em que você vai melhor ou pior.
+
+**Nova tela: Jogador**
+- Forma recente, vitória por rota, campeão principal, favoritos, com quem você joga (duos), campeões mais banidos nas suas partidas e meta por elo (quando o OP.GG oferecer esse filtro).
+- Diário de aprendizado, objetivos acompanhados pelas suas partidas e três missões diárias com metas um pouco acima da sua média. Exportação em PDF.
+
+**Seleção de campeões**
+- Campeões banidos em destaque no topo, com ícones grandes.
+- Quando um campeão da sua lista é banido ou escolhido, aparecem campeões parecidos que ainda estão livres.
+- Plano de jogo: uma leitura dos dois times (como o seu time ganha e com o que tomar cuidado).
+
+**Nova tela: Itens**
+- Biblioteca com todos os itens do patch, busca por nome ou efeito e filtro por atributo.
+- Comparador de duas builds: atributos, custo, vida efetiva contra dano físico e mágico e dano de exemplo, para aprender o que cada atributo faz.
+
+**Página do campeão**
+- "Sobre o campeão": função, passiva e habilidades, pontos fortes e fracos, dicas oficiais para jogar com ele e contra ele, e combos.
+
+**TFT**
+- "Suas partidas de TFT": colocação média, top 4, evolução, as composições e unidades que você mais usa e as últimas partidas.
+
 ## Novidades da versão 5.0
 
 **Patches novos aparecem sozinhos**

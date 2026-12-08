@@ -42,6 +42,8 @@ def summarize(g, my_puuid):
     if me is None or len(parts) != 10:
         return None
     st = me.get("stats") or {}
+    if st.get("gameEndedInEarlySurrender") or any((p.get("stats") or {}).get("gameEndedInEarlySurrender") for p in parts):
+        return None  # remake: não conta como vitória nem derrota
     pos = lane_of(me.get("timeline"))
     team = [p for p in parts if p.get("teamId") == me.get("teamId")]
     enemy = [p for p in parts if p.get("teamId") != me.get("teamId")]
@@ -61,7 +63,23 @@ def summarize(g, my_puuid):
         "opp": opp.get("championId") if opp else None, "oppPid": opp.get("participantId") if opp else None,
         "teamGold": sum((p.get("stats") or {}).get("goldEarned", 0) for p in team),
         "enemyGold": sum((p.get("stats") or {}).get("goldEarned", 0) for p in enemy),
+        "allies": [p.get("championId") for p in team if p is not me],
+        "enemies": [p.get("championId") for p in enemy],
+        # colegas de time (para as estatísticas de duo): Riot ID como o cliente mostra
+        "mates": [{"puuid": ids.get(p.get("participantId")), "name": _riot_name(g, p.get("participantId"))}
+                  for p in team if p is not me and ids.get(p.get("participantId"))],
+        "bans": [b.get("championId") for t in g.get("teams") or [] for b in (t.get("bans") or []) if (b.get("championId") or 0) > 0],
+        "v": 2,
     }
+
+
+def _riot_name(g, pid):
+    for pi in g.get("participantIdentities") or []:
+        if pi.get("participantId") == pid:
+            pl = pi.get("player") or {}
+            name = pl.get("gameName") or pl.get("summonerName") or ""
+            return f"{name}#{pl['tagLine']}" if pl.get("tagLine") and name else name
+    return ""
 
 
 class MyMatches:
@@ -119,14 +137,18 @@ class MyMatches:
                 for g in fresh:
                     seen.add(g.get("gameId"))
                     gid = str(g.get("gameId"))
-                    if gid in self.data["games"] or g.get("queueId") not in SR_QUEUES:
+                    old = self.data["games"].get(gid)
+                    if g.get("queueId") not in SR_QUEUES or (old and old.get("v", 1) >= 2):
                         continue
                     full = lcu.get(f"/lol-match-history/v1/games/{g['gameId']}")
                     s = summarize(full, puuid)
-                    if s:
-                        with self.lock:
+                    with self.lock:
+                        if s:
+                            if not old:
+                                added += 1
                             self.data["games"][gid] = s
-                        added += 1
+                        elif old:  # era um remake guardado por engano
+                            self.data["games"].pop(gid, None)
             with self.lock:
                 keep = sorted(self.data["games"].items(), key=lambda kv: kv[1]["ts"], reverse=True)[:MAX_GAMES]
                 self.data["games"] = dict(keep)

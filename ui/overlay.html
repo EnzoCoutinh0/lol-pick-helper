@@ -318,14 +318,14 @@ function render(){
   $("main").innerHTML=`${S.wide?'<div class="col-l">':""}${st.level?`<div class="lvl">Nível ${st.level} na sua partida${curPh?`: mostrando ${curPh==="final"?"a comp final":"o nível "+curPh.slice(2)}`:""}</div>`:""}<div class="seg">${phases.map(([k,l])=>`<button aria-pressed="${k===S.phase}" data-p="${k}">${l}${k===curPh?" •":""}</button>`).join("")}</div>
     ${d.teamCode?`<button class="btn exp" id="exportComp" title="Copia o código do Planejador de Time">Passar comp para o jogo</button>`:""}
     <div class="count"><span>Toque numa unidade quando já tiver</span><span>faltam <b>${missing}</b> de ${(d.units||[]).length}</span></div>
-    <div class="units">${sorted.map(k=>{const f=fb(k);return `<button class="u${f.isCore?" core":""}${owned.has(k)?" own":""}${inShop.has(k)&&!owned.has(k)?" inshop":""}" data-k="${esc(k)}" title="${esc(nameOf(k))}">
+    <div class="units">${sorted.map(k=>{const f=fb(k);return `<button class="u${f.isCore?" core":""}${owned.has(k)?" own":""}${inShop.has(k)?" inshop":""}" data-k="${esc(k)}" title="${esc(nameOf(k))}">
       <div class="pt">${unitImg(k)}${f.tier>1?`<span class="st">${"★".repeat(f.tier)}</span>`:""}</div><div class="nm">${esc(nameOf(k))}</div>
       <div class="its">${(f.items||[]).filter(Boolean).map(itemImg).join("")}</div></button>`;}).join("")}</div>
     <div class="shop-h"><h4>Na loja agora</h4><span class="live${st.shop.running&&!st.shop.error?" on":""}${st.shop.error?" err":""}" title="${esc(shopMsg)}"><i></i><span>${st.shop.error?"erro":st.shop.running?(ago!=null?`há ${ago}s`:"lendo"):"parada"}</span></span></div>
     <div class="shop">${[0,1,2,3,4].map(i=>{const s=slots.find(x=>x.slot===i)||{};const nm=s.name||(s.unit?nameOf(s.unit):s.text)||"";
-      return `<div class="slot${s.unit?" hit":""}${s.wanted?" want":""}${!nm?" none":""}" title="${esc(nm)}${s.wanted?": da sua comp, vale comprar":""}">
+      return `<div class="slot${s.unit?" hit":""}${s.wanted?" want":""}${!nm?" none":""}" title="${esc(nm)}${s.wanted?(s.have?": você já tem, mais cópias sobem a estrela":": da sua comp"):""}">
         ${s.unit?`<div class="sl-img">${unitImg(s.unit)}</div>`:`<div class="sl-img sl-q">${nm?esc(initials(nm)):"?"}</div>`}
-        <span class="sl-n">${nm?esc(nm):"vazio"}</span>${s.wanted?'<em class="sl-buy">comprar</em>':""}</div>`;}).join("")}</div>
+        <span class="sl-n">${nm?esc(nm):"vazio"}</span>${s.wanted?`<em class="sl-buy">${s.have?"+★":"da comp"}</em>`:""}</div>`;}).join("")}</div>
     ${(!st.shop.running||st.shop.error||!st.gameFound)?`<p class="msg${st.shop.error?" err":""}">${esc(shopMsg)}</p>`:""}
     ${sug.length?`<h4>Comps para o que você tem</h4><div class="sug">${sug.map(c=>`<button class="sg${c.id===d.id?" cur":""}" data-deck="${esc(c.id)}" title="${esc(c.haveNames.join(", "))}"><span class="tierb ${esc(c.tier||"x")} sm">${esc(c.tier||"?")}</span><span class="sg-n">${esc(c.name)}</span><b>${c.have}/${c.total}</b></button>`).join("")}</div>
       <p class="msg">Suas unidades: ${esc((st.ownedNames||[]).join(", "))}. As compras na loja entram sozinhas; toque numa unidade acima para marcar ou desmarcar.</p>`:""}

@@ -174,3 +174,144 @@ def loss_patterns(analyses):
     rows = [{"k": k, "text": PATTERNS[k], "count": n, "of": len(losses)} for k, n in count.items() if n >= 2 or len(losses) <= 3]
     rows.sort(key=lambda r: -r["count"])
     return {"of": len(losses), "patterns": rows[:6]}
+
+
+# ---------------------------------------------------------------------------
+# Relatório pós-partida: a partida comparada com o seu histórico e por fase do jogo
+
+def _per_min(g):
+    mins = max(1.0, (g.get("dur") or 1) / 60)
+    return {"kda": round((g.get("k", 0) + g.get("a", 0)) / max(1, g.get("d", 0)), 2),
+            "cs": round(g.get("cs", 0) / mins, 1), "kp": round((g.get("kp") or 0) * 100),
+            "gold": round(g.get("gold", 0) / mins), "dmg": round(g.get("dmg", 0) / mins),
+            "vision": round(g.get("vision", 0) / mins, 2), "deaths": g.get("d", 0)}
+
+
+METRICS = [("kda", "KDA", True), ("cs", "Farm por minuto", True), ("kp", "Participação em abates (%)", True),
+           ("gold", "Ouro por minuto", True), ("dmg", "Dano em campeões por minuto", True),
+           ("vision", "Placar de visão por minuto", True), ("deaths", "Mortes", False)]
+
+
+def _avg(rows):
+    if not rows:
+        return None
+    vals = [_per_min(g) for g in rows]
+    return {k: round(sum(v[k] for v in vals) / len(vals), 2) for k, _l, _h in METRICS}
+
+
+def compare(game, history):
+    """Esta partida x a sua média recente (mesma rota) e x as últimas com o mesmo campeão."""
+    others = [g for g in history if g.get("id") != game.get("id")]
+    same_pos = [g for g in others if g.get("pos") == game.get("pos")][:20] or others[:20]
+    same_champ = [g for g in others if g.get("champ") == game.get("champ")][:10]
+    me, avg, ch = _per_min(game), _avg(same_pos), _avg(same_champ)
+    rows = []
+    for k, label, higher in METRICS:
+        r = {"k": k, "label": label, "value": me[k], "avg": avg and avg[k], "champ": ch and ch[k]}
+        ref = avg and avg[k]
+        if ref:
+            diff = (me[k] - ref) / ref if ref else 0
+            r["trend"] = "same" if abs(diff) < 0.12 else "good" if (diff > 0) == higher else "bad"
+        rows.append(r)
+    champ_wr = round(sum(1 for g in same_champ if g.get("win")) / len(same_champ) * 100) if same_champ else None
+    return {"rows": rows, "n": len(same_pos), "nChamp": len(same_champ), "champWr": champ_wr}
+
+
+def phases(game, tl):
+    """Desempenho por fase: rotas (até 14 min), meio de jogo (14–25) e fim (25+)."""
+    frames = (tl or {}).get("frames") or []
+    if len(frames) < 5:
+        return []
+    me, opp = str(game["pid"]), str(game.get("oppPid") or "")
+    my_team = _team_of(me)
+    events = [e for f in frames for e in (f.get("e") or [])]
+    kills = [e for e in events if e.get("type") == "CHAMPION_KILL"]
+
+    def at(m, pid, key):
+        f = frames[min(m, len(frames) - 1)]
+        return ((f.get("p") or {}).get(str(pid)) or {}).get(key) or 0
+
+    def team_gold(m):
+        p = (frames[min(m, len(frames) - 1)].get("p") or {})
+        return sum((v.get("g") or 0) * (1 if _team_of(k) == my_team else -1) for k, v in p.items())
+    out = []
+    last = len(frames) - 1
+    for key, label, a, b in (("early", "Fase de rotas (0–14 min)", 0, 14), ("mid", "Meio de jogo (14–25 min)", 14, 25),
+                             ("late", "Fim de jogo (25+ min)", 25, 99)):
+        if a >= last:
+            break
+        b2 = min(b, last)
+        win = [e for e in kills if a * 60000 <= (e.get("timestamp") or 0) < b2 * 60000 + 59999]
+        d = sum(1 for e in win if str(e.get("victimId")) == me)
+        ka = sum(1 for e in win if str(e.get("killerId")) == me or int(me) in (e.get("assistingParticipantIds") or []))
+        cs = at(b2, me, "cs") - at(a, me, "cs")
+        row = {"k": key, "label": label, "deaths": d, "ka": ka, "cs": cs,
+               "csMin": round(cs / max(1, b2 - a), 1), "teamGold": team_gold(b2) - team_gold(a)}
+        if opp:
+            row["vsOpp"] = {"cs": (at(b2, me, "cs") - at(b2, opp, "cs")), "gold": at(b2, me, "g") - at(b2, opp, "g")}
+        # leitura simples da fase
+        good = row["teamGold"] > 800 or (ka >= 3 and d <= 1)
+        bad = row["teamGold"] < -800 or d >= 3
+        row["grade"] = "boa" if good and not bad else "ruim" if bad and not good else "equilibrada"
+        out.append(row)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Padrões nas suas partidas (vitórias e derrotas juntas): composição inimiga, duração, confrontos e campeões
+
+COMP_TRAITS = {
+    "tanks": ("contra times com 2 ou mais tanques", lambda ps: sum(1 for p in ps if p.get("frontline")) >= 2),
+    "poke": ("contra times com muito poke", lambda ps: sum(1 for p in ps if p.get("poke")) >= 2),
+    "dive": ("contra times que mergulham (assassinos e lutadores)", lambda ps: sum(1 for p in ps if p.get("dive")) >= 2),
+    "cc": ("contra times com muito controle de grupo", lambda ps: sum(len(p.get("hard") or []) for p in ps) >= 6),
+    "ap": ("contra times de dano mágico pesado", lambda ps: sum(1 for p in ps if p.get("dmg") == "AP") >= 3),
+    "ad": ("contra times de dano físico pesado", lambda ps: sum(1 for p in ps if p.get("dmg") == "AD") >= 4),
+}
+
+
+def game_patterns(games, prof, name_of):
+    """[{k, text, detail, wr, n, base}] com o que mais muda a sua taxa de vitória."""
+    games = [g for g in games if g.get("win") is not None]
+    if len(games) < 8:
+        return {"n": len(games), "patterns": []}
+    base = sum(1 for g in games if g["win"]) / len(games)
+    out = []
+
+    def add(k, text, rows, min_n=4, gap=0.12, detail=""):
+        if len(rows) < min_n:
+            return
+        wr = sum(1 for g in rows if g["win"]) / len(rows)
+        if base - wr >= gap:
+            out.append({"k": k, "text": text, "detail": detail, "wr": round(wr * 100), "n": len(rows),
+                        "base": round(base * 100), "kind": "bad"})
+        elif wr - base >= gap:
+            out.append({"k": k, "text": text, "detail": detail, "wr": round(wr * 100), "n": len(rows),
+                        "base": round(base * 100), "kind": "good"})
+    with_enemies = [g for g in games if g.get("enemies")]
+    for k, (text, test) in COMP_TRAITS.items():
+        rows = [g for g in with_enemies if test([prof.get(c) or prof.get(str(c)) or {} for c in g["enemies"]])]
+        add("comp_" + k, f"Você {{v}} {text}", rows)
+    longs = [g for g in games if (g.get("dur") or 0) >= 35 * 60]
+    shorts = [g for g in games if (g.get("dur") or 0) < 25 * 60]
+    add("long", "Em partidas longas (35 min ou mais) você {v}", longs)
+    add("short", "Em partidas curtas (menos de 25 min) você {v}", shorts)
+    by_opp = {}
+    for g in games:
+        if g.get("opp"):
+            by_opp.setdefault(g["opp"], []).append(g)
+    hard = sorted(((sum(1 for g in r if g["win"]) / len(r), len(r), o) for o, r in by_opp.items() if len(r) >= 2),
+                  key=lambda x: (x[0], -x[1]))
+    for wr, n, o in hard[:3]:
+        if wr <= 0.34:
+            out.append({"k": f"opp_{o}", "text": f"Confronto difícil: contra {name_of(o)} na rota", "detail": "",
+                        "wr": round(wr * 100), "n": n, "base": round(base * 100), "kind": "bad"})
+    by_champ = {}
+    for g in games:
+        by_champ.setdefault(g["champ"], []).append(g)
+    for c, rows in by_champ.items():
+        add(f"champ_{c}", f"Jogando de {name_of(c)} você {{v}}", rows, min_n=4, gap=0.15)
+    for r in out:
+        r["text"] = r["text"].replace("{v}", "perde mais" if r["kind"] == "bad" else "ganha mais")
+    out.sort(key=lambda r: (r["kind"] != "bad", -abs(r["wr"] - r["base"]) * min(r["n"], 10)))
+    return {"n": len(games), "base": round(base * 100), "patterns": out[:10]}

@@ -191,3 +191,141 @@ def matchup_guide(me, opp):
     if mine_cc:
         jungle.append(f"Seu {mine_cc[0]['key']} ({mine_cc[0]['name']}) {mine_cc[0]['cc']}: guarde para quando o jungler chegar.")
     return {"me": m, "opp": o, "respect": respect[:4], "early": early, "trade": trade, "avoid": avoid, "jungle": jungle}
+
+
+# ---------------------------------------------------------------------------
+# Explicação do campeão (sem IA externa: regras sobre os dados oficiais do jogo)
+
+import re as _re
+
+TAG_PT = {"Assassin": "assassino", "Fighter": "lutador", "Mage": "mago", "Marksman": "atirador",
+          "Support": "suporte", "Tank": "tanque"}
+
+
+def _clean(html):
+    t = _re.sub(r"<br\s*/?>", "\n", html or "")
+    t = _re.sub(r"<[^>]+>", "", t)
+    return _re.sub(r"\n{2,}", "\n", t).strip()
+
+
+def build_details(full):
+    """Textos de cada campeão (Data Dragon): título, passiva, habilidades, dicas e notas de dificuldade."""
+    out = {}
+    for c in full.values():
+        try:
+            cid = int(c["key"])
+        except (KeyError, ValueError):
+            continue
+        out[cid] = {
+            "title": c.get("title") or "", "blurb": c.get("blurb") or "", "tags": c.get("tags") or [],
+            "partype": c.get("partype") or "", "info": c.get("info") or {},
+            "allytips": c.get("allytips") or [], "enemytips": c.get("enemytips") or [],
+            "passive": {"name": (c.get("passive") or {}).get("name") or "",
+                        "desc": _clean((c.get("passive") or {}).get("description"))[:500]},
+            "spells": [{"key": "QWER"[i], "name": s.get("name") or "", "desc": _clean(s.get("description"))[:500],
+                        "cd": s.get("cooldownBurn") or ""} for i, s in enumerate((c.get("spells") or [])[:4])],
+        }
+    return out
+
+
+# combos conhecidos (os mais usados); os outros saem de uma regra simples pelas habilidades
+COMBOS = {
+    "Lux": [("Q > AA > E > R > AA > AA > E", "Prenda com o Q, detone a passiva com ataques e feche com a ultimate.")],
+    "Ahri": [("E > Q > W > R", "Encanto primeiro: com o alvo parado, o Q e o W acertam inteiros.")],
+    "Syndra": [("Q > E > W > R", "Coloque a esfera e empurre com o E para atordoar; a ultimate fica mais forte com mais esferas.")],
+    "Zed": [("W > E > Q", "Troca rápida: a sombra repete o E e o Q."), ("R > E > Q > AA > W", "Abate completo com a ultimate.")],
+    "Veigar": [("E > Q > W > R", "Jaula primeiro; com o alvo atordoado, o W não erra.")],
+    "Brand": [("E > Q > W > R", "O E deixa o alvo em chamas, e o Q atordoa quem está em chamas.")],
+    "Xerath": [("E > W > Q", "Atordoe com o E; o centro do W e o Q carregado acertam fácil.")],
+    "Morgana": [("Q > W > AA > R", "Prenda com o Q e coloque o W embaixo do alvo preso.")],
+    "Malzahar": [("E > W > Q > R", "Aplique o E e o W antes de prender com a ultimate.")],
+    "Annie": [("(4 acúmulos) Flash > R > W > Q", "Com o atordoamento pronto, a ultimate atordoa em área.")],
+    "Leona": [("E > Q > AA > W > R", "Avance com o E e atordoe com o Q no mesmo instante.")],
+    "Thresh": [("Q > Q > E > W", "Puxe, avance e jogue o alvo para o lado do seu time; lanterna para o aliado.")],
+    "Blitzcrank": [("Q > E > R", "Puxe, levante com o E e silencie com a ultimate.")],
+    "Lee Sin": [("Q > Q > E > R", "Acerte o Q, avance, desacelere com o E e chute com a ultimate.")],
+    "Yasuo": [("Q > Q > Q (tornado) > R", "Junte dois Q para o tornado; com o alvo no ar, a ultimate entra.")],
+    "Garen": [("Q > E > R", "Silencie com o Q, gire com o E e finalize com a ultimate.")],
+    "Darius": [("E > AA > W > Q > R", "Puxe, reinicie o ataque com o W, acumule hemorragia e finalize com a ultimate.")],
+    "Katarina": [("Q > E (na adaga) > W > E > R", "Salte nas adagas para causar dano; a ultimate em lutas com vários alvos.")],
+    "Caitlyn": [("E > Q", "O E prende ao acertar e libera um tiro na cabeça mais longo.")],
+    "Ezreal": [("W > Q", "Marque com o W e detone com o Q; use o E para reposicionar.")],
+    "Jinx": [("E > W", "Armadilhas embaixo do alvo e o W para desacelerar.")],
+    "Malphite": [("R > E > Q > W", "Entre com a ultimate em área e emende o E com os inimigos no ar.")],
+    "Master Yi": [("Q > E > AA > R", "O Q some do mapa e reposiciona; ative E e a ultimate para os ataques.")],
+    "Amumu": [("Q > E > R > W", "Puxe com o Q e prenda vários com a ultimate.")],
+    "Orianna": [("Q > W", "Mova a bola e acelere/desacelere com o W."), ("E (aliado que avança) > R", "Coloque a bola num aliado que inicia e puxe todos com a ultimate.")],
+}
+
+
+def _auto_combo(prof):
+    sp = {s["key"]: s for s in prof.get("spells") or []}
+    order = []
+    hard = [k for k in "QWE" if k in sp and sp[k].get("hard")]
+    slow = [k for k in "QWE" if k in sp and sp[k].get("slow") and k not in hard]
+    dash = [k for k in "QWE" if k in sp and sp[k].get("dash") and k not in hard + slow]
+    rest = sorted([k for k in "QWE" if k in sp and k not in hard + slow + dash], key=lambda k: sp[k].get("cd") or 99)
+    if dash and not prof.get("ranged"):
+        order += dash  # corpo a corpo: chega primeiro
+    order += hard + slow + [k for k in rest if k not in order]
+    order += [k for k in dash if k not in order]
+    if "R" in sp and sp["R"].get("hard") and (prof.get("engage") or not prof.get("ranged")):
+        order.insert(0, "R")  # ultimate que inicia (ex.: arremesso em área)
+    elif "R" in sp:
+        order.insert(min(len(order), (len(hard) + len(slow)) or 1), "R") if hard or slow else order.append("R")
+    seq, aa = [], False
+    for k in order:
+        seq.append(k)
+        if not prof.get("ranged") and k in hard and not aa:
+            seq.append("AA")
+            aa = True
+    if seq and seq[-1] != "AA":
+        seq.append("AA")
+    return " > ".join(seq)
+
+
+def explain(name, alias, prof, det):
+    """Texto de explicação a partir do perfil (regras) e das dicas oficiais do jogo."""
+    tags = [TAG_PT.get(t, t) for t in (det.get("tags") or prof.get("tags") or [])]
+    dmg = {"AP": "dano mágico", "AD": "dano físico", "misto": "dano misto"}.get(prof.get("dmg"), "dano")
+    role = f"{name} é {' e '.join(tags) if tags else 'um campeão'} de {dmg}, {'à distância' if prof.get('ranged') else 'corpo a corpo'}."
+    strong, weak = [], []
+    if prof.get("engage"):
+        strong.append("Começa lutas: tem como entrar e prender vários inimigos.")
+    if prof.get("pick"):
+        strong.append("Pega alvos isolados com controle de longa distância.")
+    if prof.get("poke"):
+        strong.append("Causa dano de longe antes das lutas (poke).")
+    if prof.get("dive"):
+        strong.append("Mergulha na linha de trás para eliminar os carregadores.")
+    if prof.get("peel"):
+        strong.append("Protege os aliados de quem tenta mergulhar neles.")
+    if prof.get("carry"):
+        strong.append("Fica muito forte com itens: carrega o fim de jogo.")
+    if prof.get("split"):
+        strong.append("Bom para pressionar sozinho nas rotas laterais.")
+    if prof.get("frontline"):
+        strong.append("Aguenta dano na linha de frente.")
+    if len(prof.get("hard") or []) >= 2:
+        strong.append("Tem muito controle de grupo.")
+    if not prof.get("dash") and not prof.get("engage"):
+        weak.append("Sem avanços ou saltos: depende de posicionamento e do Flash para fugir.")
+    if (prof.get("defense") or 5) <= 3 and not prof.get("frontline"):
+        weak.append("Frágil: morre rápido se for pego.")
+    if not prof.get("hard"):
+        weak.append("Sem controle forte (atordoar, prender, arremessar): depende do time para segurar os alvos.")
+    if not prof.get("ranged") and not prof.get("frontline"):
+        weak.append("Corpo a corpo: precisa chegar perto, e sofre contra quem afasta ou desacelera.")
+    if prof.get("ranged") and max((s.get("range") or 0) for s in prof.get("spells") or [{}]) < 650:
+        weak.append("Alcance curto para um campeão à distância.")
+    info = det.get("info") or {}
+    diff = info.get("difficulty")
+    combos = [{"seq": a, "why": b, "known": True} for a, b in COMBOS.get(name, [])]
+    if not combos and prof.get("spells"):
+        combos = [{"seq": _auto_combo(prof), "why": "Ordem sugerida pelas habilidades: controle primeiro, depois o dano, e a ultimate com o alvo preso.", "known": False}]
+    return {"name": name, "alias": alias, "title": det.get("title") or "", "role": role, "blurb": det.get("blurb") or "",
+            "difficulty": diff, "resource": det.get("partype") or "",
+            "passive": det.get("passive"), "spells": det.get("spells") or [
+                {"key": s["key"], "name": s["name"], "desc": "", "cd": s.get("cdBurn") or ""} for s in prof.get("spells") or []],
+            "strong": strong, "weak": weak, "allyTips": det.get("allytips") or [], "enemyTips": det.get("enemytips") or [],
+            "combos": combos}

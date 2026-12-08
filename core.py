@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "5.0.0"
+APP_VERSION = "5.1.0"
 SITE_URL = "https://enzocoutinh0.github.io/lol-pick-helper"  # site do programa (GitHub Pages)
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
@@ -523,8 +523,10 @@ def _end_of_game(eog, id2name):
         st = local.get("stats") or {}
         items = [local.get("items")[i] for i in range(len(local.get("items") or []))] if isinstance(local.get("items"), list) \
             else [st.get(f"ITEM{i}") for i in range(7)]
+        length = eog.get("gameLength", 0) or 0
+        remake = bool(st.get("GAME_ENDED_IN_EARLY_SURRENDER") or eog.get("gameEndedInEarlySurrender")) or 0 < length < 300
         return {"game_id": eog.get("gameId"), "champion": id2name.get(cid, ""), "champion_id": cid,
-                "win": bool(my_team.get("isWinningTeam")), "length": eog.get("gameLength", 0),
+                "win": bool(my_team.get("isWinningTeam")), "length": length, "remake": remake,
                 "queue": (eog.get("queueType") or eog.get("gameMode") or ""), "ts": time.time(),
                 "kda": [st.get("CHAMPIONS_KILLED", 0), st.get("NUM_DEATHS", 0), st.get("ASSISTS", 0)],
                 "cs": (st.get("MINIONS_KILLED", 0) or 0) + (st.get("NEUTRAL_MINIONS_KILLED", 0) or 0),

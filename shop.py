@@ -216,37 +216,64 @@ class ShopReader:
         return words
 
     def read_once(self):
-        """Lê a loja uma vez: [{slot, unit, text}] (unit = chave da unidade reconhecida ou None)."""
-        from PIL import ImageGrab, ImageOps
+        """Lê a loja uma vez: [{slot, unit, text, wanted, have}] (unit = chave da unidade reconhecida ou None).
+        Uma leitura de OCR só para a faixa inteira; se a imagem não mudou desde a última, reaproveita."""
+        from PIL import ImageGrab, ImageOps, ImageChops
         reg = self.region()
         x1, y1, x2, y2 = reg["strip"]
         img = ImageGrab.grab(bbox=(x1, y1, x2, y2), all_screens=True)
-        slot_w = (x2 - x1) / 5
-        scale = 3
         targets = self.get_targets()
+        tkey = (len(targets.get("units", {})), tuple(sorted(targets.get("wanted", set()))),
+                tuple(sorted(targets.get("owned", set()))))
+        prev = getattr(self, "_last", None)
+        if prev and prev[0].size == img.size and prev[2] == tkey:
+            diff = ImageChops.difference(prev[0].convert("L"), img.convert("L")).getbbox()
+            if diff is None:
+                return prev[1], reg
+        slot_w = (x2 - x1) / 5
+        scale = 2 if img.height >= 24 else 3
         names = targets.get("units", {})
-        by_norm = {_norm(v): k for k, v in names.items() if _norm(v)}
+        by_norm = {}
+        for k, v in names.items():
+            n = _norm(v)
+            if n and (n not in by_norm or not str(by_norm[n]).startswith("LOL:")):
+                by_norm.setdefault(n, k)
+        gray = ImageOps.autocontrast(ImageOps.grayscale(img))
+        big = ImageOps.invert(gray).resize((img.width * scale, img.height * scale))
+        per = [[] for _ in range(5)]
+        for text, wx, _wy, ww, _wh in self._ocr(big):
+            if not re.search(r"[A-Za-zÀ-ÿ]{2,}", text):
+                continue
+            cx = (wx + ww / 2) / scale
+            i = int(cx // slot_w)
+            # só a parte esquerda de cada carta tem o nome (o custo fica à direita)
+            if 0 <= i < 5 and (cx - i * slot_w) < slot_w * 0.80:
+                per[i].append((wx, text))
         slots = []
         for i in range(5):
-            # cada carta separada: o nome fica à esquerda e o custo à direita
-            card = img.crop((int(i * slot_w), 0, int((i + 1) * slot_w - slot_w * 0.03), img.height))
-            gray = ImageOps.autocontrast(ImageOps.grayscale(card))
-            big = ImageOps.invert(gray).resize((card.width * scale, card.height * scale))
-            words = [w[0] for w in sorted(self._ocr(big), key=lambda w: w[1])]
-            words = [w for w in words if re.search(r"[A-Za-zÀ-ÿ]{2,}", w)]
-            raw = " ".join(words)
-            slots.append({"slot": i, "unit": _match(words, by_norm), "text": raw})
+            words = [t for _x, t in sorted(per[i])]
+            unit = _match(words, by_norm)
+            if unit is not None and str(unit).startswith("LOL:") and unit not in names:
+                unit = None
+            slots.append({"slot": i, "unit": unit, "text": " ".join(words)})
         for s in slots:
             s["wanted"] = s["unit"] in targets.get("wanted", set())
-        try:  # nível do jogador (para mostrar a parte certa da comp)
-            lv = ImageGrab.grab(bbox=reg["level"], all_screens=True)
-            g = ImageOps.invert(ImageOps.autocontrast(ImageOps.grayscale(lv))).resize((lv.width * 3, lv.height * 3))
-            txt = " ".join(w[0] for w in self._ocr(g))
-            m = re.search(r"(?:Nv|Lv|Nivel|Level)\.?\s*(\d{1,2})", txt, re.I) or re.search(r"\b(\d{1,2})\b", txt)
-            if m and 1 <= int(m.group(1)) <= 11:
-                self.state["level"] = int(m.group(1))
-        except Exception:
-            pass
+            s["have"] = s["unit"] in targets.get("owned", set())
+            if s["unit"] is not None:
+                s["name"] = names.get(s["unit"])
+        self._last = (img, slots, tkey)
+        now = time.time()
+        if now - getattr(self, "_lv_t", 0) > 3:  # nível do jogador: muda pouco, lê a cada 3 s
+            self._lv_t = now
+            try:
+                lv = ImageGrab.grab(bbox=reg["level"], all_screens=True)
+                g = ImageOps.invert(ImageOps.autocontrast(ImageOps.grayscale(lv))).resize((lv.width * 3, lv.height * 3))
+                txt = " ".join(w[0] for w in self._ocr(g))
+                m = re.search(r"(?:Nv|Lv|Nivel|Level)\.?\s*(\d{1,2})", txt, re.I) or re.search(r"\b(\d{1,2})\b", txt)
+                if m and 1 <= int(m.group(1)) <= 11:
+                    self.state["level"] = int(m.group(1))
+            except Exception:
+                pass
         return slots, reg
 
     def snapshot(self, path):
@@ -282,11 +309,12 @@ class ShopReader:
                     self.on_update()
             except Exception as e:
                 self.state["error"] = f"Não consegui ler a loja ({e.__class__.__name__}: {e})"
-            self._stop.wait(0.9)
+            self._stop.wait(0.25)
 
 
 def _match(words, by_norm):
-    """Acha a unidade pelo nome lido, tolerando sujeira antes/depois e letras trocadas."""
+    """Acha a unidade pelo nome lido, tolerando sujeira antes/depois e uma letra trocada.
+    Na dúvida (dois nomes igualmente parecidos) não marca nada."""
     cands = []
     for i in range(len(words)):
         cands.append(_norm(words[i]))
@@ -295,35 +323,46 @@ def _match(words, by_norm):
         if i + 2 < len(words):
             cands.append(_norm(words[i] + words[i + 1] + words[i + 2]))
     cands = [c for c in cands if len(c) >= 3]
-    for c in cands:  # exato primeiro
+    for c in sorted(cands, key=len, reverse=True):  # exato primeiro, nomes compostos antes
         if c in by_norm:
             return by_norm[c]
     best = None
     for c in cands:
         for nn, k in by_norm.items():
-            if len(nn) >= 4 and (c.startswith(nn) or (len(c) >= 4 and nn.startswith(c))):
+            if len(nn) >= 5 and len(c) >= 5 and (c.startswith(nn) or nn.startswith(c)):
                 if best is None or len(nn) > best[0]:
                     best = (len(nn), k)
     if best:
         return best[1]
+    scored = []
     for c in cands:
         for nn, k in by_norm.items():
-            if len(nn) >= 4 and _close(nn, c):
-                return k
-    return None
+            limit = 1 if len(nn) <= 6 else 2
+            d = _dist(nn, c, limit)
+            if d is not None:
+                scored.append((d, k))
+    if not scored:
+        return None
+    scored.sort(key=lambda x: x[0])
+    top = [k for d, k in scored if d == scored[0][0]]
+    return top[0] if len(set(top)) == 1 else None
 
 
-def _close(a, b):
-    """Distância de edição pequena (até 2 letras) entre dois nomes."""
-    if abs(len(a) - len(b)) > 2:
-        return False
+def _dist(a, b, limit):
+    """Distância de edição entre dois nomes, ou None se passar do limite."""
+    if abs(len(a) - len(b)) > limit:
+        return None
     prev = list(range(len(b) + 1))
     for i, ca in enumerate(a, 1):
         cur = [i]
         for j, cb in enumerate(b, 1):
             cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
         prev = cur
-    return prev[-1] <= 2
+    return prev[-1] if prev[-1] <= limit else None
+
+
+def _close(a, b):
+    return _dist(a, b, 2) is not None
 
 
 class Highlighter:

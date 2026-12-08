@@ -229,6 +229,25 @@ class Client:
         except urllib.error.HTTPError:
             pass
 
+    def tool_schema(self, tool):
+        """Parâmetros aceitos por uma ferramenta (para usar recursos novos só quando existem)."""
+        with self._lock:
+            for attempt in range(2):
+                try:
+                    if not self.session_id:
+                        self._initialize()
+                    resp = self._rpc("tools/list", {})
+                except urllib.error.HTTPError as e:
+                    if e.code in (400, 404) and attempt == 0:
+                        self.session_id = None
+                        continue
+                    raise OPGGError(f"O OP.GG respondeu com erro {e.code}.")
+                for t in ((resp or {}).get("result") or {}).get("tools") or []:
+                    if t.get("name") == tool:
+                        return t.get("inputSchema") or {}
+                return None
+        return None
+
     def call(self, tool, arguments):
         """Chama uma ferramenta e devolve os dados já convertidos."""
         args = dict(arguments, client_app=CLIENT_APP) if self.send_client_app else dict(arguments)
@@ -539,7 +558,9 @@ class Provider:
             me = parts[0] if parts else {}
             pos = POS_FROM_GAME.get(str(me.get("position") or "").upper())
             gtype = str(g.get("game_type") or "").upper()
-            if not pos or any(x in gtype for x in SKIP_GAME_TYPES) or me.get("champion_id") is None:
+            result = str((me.get("stats") or {}).get("result", "")).upper()
+            if not pos or any(x in gtype for x in SKIP_GAME_TYPES) or me.get("champion_id") is None \
+                    or result not in ("WIN", "LOSE", "LOSS"):  # remake ou resultado desconhecido: fora da conta
                 items[gid] = {"skip": True, "ts": g.get("created_at", "")}
                 continue
             entry = {"ts": g.get("created_at", ""), "type": gtype, "champ": int(me["champion_id"]), "pos": pos,
@@ -684,6 +705,52 @@ class Provider:
             out.append(r)
         out.sort(key=lambda r: (r["comfort"], r["games"]), reverse=True)
         return out
+
+    def meta_by_tier(self, position):
+        """Taxa de vitória e escolha dos campeões de uma rota em faixas de elo diferentes, se o OP.GG oferecer
+        esse filtro. Devolve {"ok", "tiers": [{"tier", "label", "rows": [{id, wr, pick}]}]} ou {"ok": False, "msg"}."""
+        key = ("tiermeta", position)
+        hit = self._compare_cache.get(key)
+        if hit and time.time() - hit[0] < 12 * 3600:
+            return hit[1]
+        if self._compare_client is None:
+            self._compare_client = Client(endpoint=self.client.endpoint)
+        cl = self._compare_client
+        schema = cl.tool_schema("lol_list_lane_meta_champions") or {}
+        props = schema.get("properties") or {}
+        pkey = next((k for k in ("tier", "ranked_tier", "tier_filter", "rank", "league_tier") if k in props), None)
+        if not pkey:
+            res = {"ok": False, "msg": "O OP.GG não oferece estatísticas separadas por elo na API pública hoje."}
+            self._compare_cache[key] = (time.time(), res)
+            return res
+        enum = [str(x) for x in (props[pkey].get("enum") or [])]
+        want = [("silver", "Prata"), ("gold", "Ouro"), ("emerald", "Esmeralda"), ("diamond", "Diamante"), ("master_plus", "Mestre+")]
+        picks = []
+        for code, label in want:
+            m = next((e for e in enum if e.lower() == code), None) or \
+                next((e for e in enum if code.split("_")[0] in e.lower()), None) if enum else code
+            if m and m not in [p[0] for p in picks]:
+                picks.append((m, label))
+        tiers = []
+        for code, label in picks[:4]:
+            try:
+                op = POS_OPGG.get(position, position)
+                d = cl.call("lol_list_lane_meta_champions", {"position": "all", pkey: code,
+                                                             "desired_output_fields": [f"data.positions.{op}[].{{champion,play,role_rate,tier,win_rate}}"]})
+            except OPGGError:
+                continue
+            idx = self._en_index()
+            rows = []
+            for r in (((d.get("data") or {}).get("positions") or {}).get(op) or []):
+                cid = idx.get(core.norm(r.get("champion")))
+                if cid is not None and r.get("win_rate") is not None:
+                    rows.append({"id": cid, "wr": float(r["win_rate"]), "play": int(r.get("play") or 0),
+                                 "role": float(r.get("role_rate") or 0)})
+            if rows:
+                tiers.append({"tier": code, "label": label, "rows": rows})
+        res = {"ok": bool(tiers), "tiers": tiers} if tiers else {"ok": False, "msg": "O OP.GG não devolveu dados por elo."}
+        self._compare_cache[key] = (time.time(), res)
+        return res
 
     def recent_of(self, riot_id, region, limit=20):
         """Últimas partidas de outra conta (todas as filas): [{"id","play","win"}] por campeão."""
