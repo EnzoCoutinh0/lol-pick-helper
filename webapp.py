@@ -55,7 +55,7 @@ class ImageCache:
                 pass
 
             def do_GET(self):
-                m = re.fullmatch(r"/img/(icon|tiles|loading|splash|item|rune|spell)/([A-Za-z0-9]{1,40})", self.path.split("?")[0])
+                m = re.fullmatch(r"/img/(icon|tiles|loading|splash|item|rune|spell|skinsplash|skinload)/([A-Za-z0-9_]{1,48})", self.path.split("?")[0])
                 data = cache.get_fast(m.group(1), m.group(2)) if m else None
                 temporary = False
                 if not data and m and m.group(1) in ("tiles", "loading", "splash", "icon"):
@@ -96,6 +96,18 @@ class ImageCache:
                 with open(path, "rb") as f:
                     return f.read()
         return None
+
+    def _skin_from_lcu(self, kind, alias):
+        """Arte de uma skin direto do cliente do LoL (instantâneo, sem internet)."""
+        name, _, num = alias.rpartition("_")
+        cid = self.backend._id(name)
+        creds = core.find_credentials(self.backend._cfg.get("install_dir", ""), scan_process=False)
+        if cid is None or not creds or not num.isdigit():
+            return None
+        sid = cid * 1000 + int(num)
+        path = (f"/lol-game-data/assets/v1/champion-splashes/{cid}/{sid}.jpg" if kind == "skinsplash"
+                else f"/lol-game-data/assets/v1/champion-tiles/{cid}/{sid}.jpg")
+        return core.LCU(*creds).get_bytes(path)
 
     def get_fast(self, kind, alias, wait=2.5):
         """Responde em no máximo `wait` segundos; se a arte ainda não chegou, continua baixando por trás."""
@@ -158,12 +170,19 @@ class ImageCache:
                 "item": [f"{self.DD}/{version}/img/item/{alias}.png"] if version else [],
                 "rune": self._rune_urls(alias),
                 "spell": self._spell_urls(alias, version),
+                "skinsplash": [f"{self.DD}/img/champion/splash/{alias}.jpg"],
+                "skinload": [f"{self.DD}/img/champion/loading/{alias}.jpg"],
             }[kind]
             if kind == "icon":
                 urls.append(f"{self.DD}/img/champion/tiles/{alias}_0.jpg")
             data = None
             if kind == "icon":  # ícones já salvos do cliente do LoL
                 data = self.local_icon(alias, only_client=True)
+            if not data and kind == "skinsplash":
+                try:
+                    data = self._skin_from_lcu(kind, alias)
+                except (urllib.error.URLError, OSError, ValueError):
+                    data = None
             if not data and kind in self.LCU_PATHS:  # cliente aberto: arte local, sem internet
                 try:
                     data = self._from_lcu(kind, alias)
@@ -188,6 +207,55 @@ class ImageCache:
                     f.write(data)
                 os.replace(tmp, path)
             return data
+
+
+def palette_from_image(data):
+    """Tema escuro com as cores fortes de uma imagem (contraste de leitura garantido)."""
+    import colorsys
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    im.thumbnail((96, 96))
+    q = im.quantize(colors=10, method=Image.Quantize.MEDIANCUT)
+    pal = q.getpalette()[:30]
+    counts = sorted(q.getcolors() or [], reverse=True)
+    total = sum(c for c, _ in counts) or 1
+    cols = []
+    for n, idx in counts:
+        r, g, b = pal[idx * 3:idx * 3 + 3]
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        cols.append({"h": h, "s": s, "v": v, "share": n / total})
+
+    def lum(rgb):
+        f = lambda c: c / 12.92 if c <= .03928 else ((c + .055) / 1.055) ** 2.4
+        r, g, b = (f(x) for x in rgb)
+        return .2126 * r + .7152 * g + .0722 * b
+
+    def hexc(h, s, v):
+        r, g, b = colorsys.hsv_to_rgb(h % 1, max(0, min(1, s)), max(0, min(1, v)))
+        return "#%02X%02X%02X" % (round(r * 255), round(g * 255), round(b * 255)), (r, g, b)
+
+    vivid = sorted(cols, key=lambda c: -(c["s"] * c["v"] * (0.35 + c["share"])))
+    acc = vivid[0] if vivid and vivid[0]["s"] > .25 else {"h": 0.11, "s": .55, "v": .78}
+    second = next((c for c in vivid[1:] if min(abs(c["h"] - acc["h"]), 1 - abs(c["h"] - acc["h"])) > .12 and c["s"] > .25), None)
+    dom = max(cols, key=lambda c: c["share"]) if cols else acc
+    base_h, base_s = (dom["h"], min(.55, dom["s"] + .15)) if dom["s"] > .12 else (acc["h"], .45)
+    abyss, abyss_rgb = hexc(base_h, base_s, .055)
+    # destaque claro o bastante para leitura sobre o fundo (contraste >= 4,5)
+    s, v = max(.45, acc["s"]), max(.7, acc["v"])
+    while True:
+        gold, rgb = hexc(acc["h"], s, v)
+        if (lum(rgb) + .05) / (lum(abyss_rgb) + .05) >= 4.5 or v >= 1 and s <= .3:
+            break
+        v, s = min(1, v + .04), (s - .04 if v >= 1 else s)
+    good_h = second["h"] if second else (acc["h"] + .45) % 1
+    return {
+        "--gold": gold, "--gold-dim": hexc(acc["h"], min(1, s + .1), .42)[0],
+        "--good": hexc(good_h, .55, .92)[0], "--bad": "#FF7A85",
+        "--abyss": abyss, "--deep": hexc(base_h, base_s, .1)[0], "--deep2": hexc(base_h, base_s, .14)[0],
+        "--line": hexc(base_h, base_s * .8, .26)[0], "--parch": hexc(acc["h"], .07, .96)[0],
+        "--muted": hexc(base_h, .16, .72)[0],
+    }
 
 
 class Backend:
@@ -226,7 +294,6 @@ class Backend:
         self._overlay_win = None
         self._arena_last = None       # seu campeão na Arena depois que a seleção acaba
         self._arena_opened = None     # campeão cuja build da Arena já foi aberta nesta partida
-        self._arena_win = None
         self._tft_owned = set()
         self._tft_in_game = False
         self._phase = None
@@ -947,13 +1014,8 @@ class Backend:
             self._summary_rev = self._stats_rev
         return self._summary
 
-    def _arena_build_url(self, champ):
-        alias = str(self._alias(champ) or champ).lower()
-        alias = {"monkeyking": "wukong"}.get(alias, re.sub(r"[^a-z0-9]", "", alias))
-        return f"https://op.gg/pt/lol/modes/arena/{alias}/build"
-
     def _arena_picked(self, champ, allies):
-        return {**self._champ_obj(champ), "buildUrl": self._arena_build_url(champ),
+        return {**self._champ_obj(champ),
                 "duo": self._champ_obj(allies[0]) if allies else None,
                 "auto": bool(self._cfg.get("arena_auto_build", True))}
 
@@ -969,34 +1031,11 @@ class Backend:
             pass
         return True
 
-    def open_opgg_mode(self, mode):
-        """Abre o ranking completo do modo no site do OP.GG, numa janela do programa."""
-        url = {"arena": "https://op.gg/pt/lol/modes/arena", "aram": "https://op.gg/pt/lol/modes/aram",
-               "mayhem": "https://op.gg/pt/lol/modes/aram-mayhem"}.get(mode)
-        return self._open_opgg_page(url, "OP.GG") if url else False
-
-    def _open_opgg_page(self, url, title):
-        try:
-            if self._arena_win is not None:
-                self._arena_win.load_url(url)
-                self._arena_win.show()
-                self._arena_win.restore()
-                return True
-        except Exception:
-            self._arena_win = None
-        try:
-            win = webview.create_window(title, url=url, width=620, height=900, min_size=(420, 500))
-            win.events.closed += lambda: setattr(self, "_arena_win", None)
-            self._arena_win = win
-        except Exception:
-            webbrowser.open(url)
-        return True
-
     def set_look(self, opts):
         """Tema de cores, arte de fundo e volume dos sons."""
         with self._lock:
             if "theme" in opts:
-                self._cfg["theme"] = opts["theme"] if opts["theme"] in ("hextech", "arcane", "shadow", "noxus", "freljord", "piltover", "ionia", "neon") else "hextech"
+                self._cfg["theme"] = opts["theme"] if opts["theme"] in ("hextech", "arcane", "shadow", "noxus", "freljord", "piltover", "ionia", "neon", "skin") else "hextech"
             if "bg" in opts:
                 self._cfg["bg_champ"] = self._canon(opts["bg"]) if opts["bg"] else ""
                 self._cfg["bg_skin"] = 0
@@ -1010,7 +1049,15 @@ class Backend:
             if "volume" in opts:
                 self._cfg["sound_vol"] = max(0, min(100, int(opts["volume"])))
             self._save()
+        if self._cfg.get("theme") == "skin" and ({"theme", "bg", "skin"} & set(opts)):
+            threading.Thread(target=self._refresh_palette, daemon=True).start()
         return True
+
+    def _refresh_palette(self):
+        pal = self.skin_palette()
+        if pal is None and not self._cfg.get("bg_champ"):
+            with self._lock:
+                self._cfg["skin_palette"] = None
 
     def set_fx(self, level):
         with self._lock:
@@ -1230,6 +1277,8 @@ class Backend:
                          "bgAlias": self._alias(self._cfg.get("bg_champ")) if self._cfg.get("bg_champ") else "",
                          "bgSkin": int(self._cfg.get("bg_skin", 0) or 0),
                          "bgSkinName": self._cfg.get("bg_skin_name", ""),
+                         "palette": {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if k.startswith("--")}
+                         if self._cfg.get("theme") == "skin" else None,
                          "volume": int(self._cfg.get("sound_vol", 40))},
                 "dodge": {"at": self._dodge_at, "requeue": self._dodge_requeue},
                 "me": self._me_summary_cached(),
@@ -1480,10 +1529,52 @@ class Backend:
                     c = (json.loads(r.read().decode("utf-8")).get("data") or {}).get(alias) or {}
             except (urllib.error.URLError, OSError, ValueError) as e:
                 return {"ok": False, "msg": f"Não consegui buscar as skins ({e})."}
-            cache[alias] = [{"num": s.get("num", 0), "name": "Padrão" if s.get("num") == 0 else s.get("name")}
-                            for s in c.get("skins") or []]
+            # "parentSkin" marca as variações de cor de uma skin: elas não têm arte própria
+            skins = [{"num": s.get("num", 0), "name": "Padrão" if s.get("num") == 0 else s.get("name")}
+                     for s in c.get("skins") or [] if s.get("parentSkin") is None]
+
+            def has_art(s):
+                # algumas skins não têm arte no Data Dragon (ex.: 3 do Fiddlesticks); só fica quem tem
+                if s["num"] == 0 or os.path.isfile(os.path.join(self._images.dir, "skinsplash", f"{alias}_{s['num']}.jpg")):
+                    return True
+                req = urllib.request.Request(f"{core.DDRAGON}/cdn/img/champion/splash/{alias}_{s['num']}.jpg", method="HEAD",
+                                             headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+                try:
+                    with urllib.request.urlopen(req, timeout=8) as r:
+                        return r.status == 200
+                except urllib.error.HTTPError:
+                    return False
+                except (urllib.error.URLError, OSError):
+                    return True  # sem internet agora: não esconde
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(8) as ex:
+                ok = list(ex.map(has_art, skins))
+            cache[alias] = [s for s, k in zip(skins, ok) if k]
         return {"ok": True, "champ": self._canon(champ), "alias": alias, "skins": cache[alias],
                 "current": int(self._cfg.get("bg_skin", 0) or 0) if self._canon(champ) == self._cfg.get("bg_champ") else None}
+
+    def skin_palette(self, alias=None, num=None):
+        """Cores fortes da arte da skin do fundo, prontas para virar o tema do programa."""
+        alias = alias or self._alias(self._cfg.get("bg_champ")) if self._cfg.get("bg_champ") else alias
+        if not alias:
+            return None
+        num = int(self._cfg.get("bg_skin", 0) or 0) if num is None else int(num)
+        key = f"{alias}_{num}"
+        cached = self._cfg.get("skin_palette") or {}
+        if cached.get("key") == key and cached.get("v") == 2:
+            return cached
+        data = self._images.get("skinsplash", key)
+        if not data:
+            return None
+        try:
+            pal = palette_from_image(data)
+        except Exception:
+            return None
+        pal.update(key=key, v=2)
+        with self._lock:
+            self._cfg["skin_palette"] = pal
+            self._save()
+        return pal
 
     def _abilities(self, alias):
         """Nome e imagem da passiva e de Q, W, E, R (Data Dragon), guardados em disco."""
@@ -1867,12 +1958,10 @@ class Backend:
         for i, a in enumerate(keep):
             a = dict(a)
             keep[i] = {**a, "rank": i + 1}
-        return {"ok": True, "augments": keep, "style": style, "hidden": len(augs) - len(keep),
-                "opggUrl": self._mayhem_url(champ)}
+        return {"ok": True, "augments": keep, "style": style, "hidden": len(augs) - len(keep)}
 
     AD_MARKS = ("dano físico", "velocidade de ataque", "acerto crítico", "letalidade", "dano de ataque",
                 "ao contato", "seus ataques", "ataques básicos", "ataque básico", "penetração de armadura")
-    AP_MARKS = ("poder de habilidade", "dano mágico", "penetração mágica")
 
     def _damage_style(self, cid):
         """"ap", "ad" ou "tank", pelo perfil do campeão no Data Dragon."""
@@ -1887,26 +1976,11 @@ class Backend:
         """Tira os aprimoramentos do tipo de dano errado (ex.: de ataque físico num mago como o Brand)."""
         t = f"{a.get('name', '')} {a.get('desc', '')}".lower()
         ad = any(m in t for m in self.AD_MARKS)
-        ap = any(m in t for m in self.AP_MARKS)
         if style == "ap":
             return not ad
         if style == "ad":
             return not ("poder de habilidade" in t and not ad)
         return True
-
-    def _mayhem_url(self, champ):
-        alias = str(self._alias(champ) or champ).lower()
-        alias = {"monkeyking": "wukong"}.get(alias, re.sub(r"[^a-z0-9]", "", alias))
-        return f"https://op.gg/pt/lol/modes/aram-mayhem/{alias}/augments"
-
-    def open_mayhem_page(self, champ):
-        """Abre a página de aprimoramentos do ARAM: Caos no OP.GG (a lista mais atual)."""
-        url = self._mayhem_url(champ)
-        try:
-            webview.create_window(f"ARAM: Caos: {champ} (OP.GG)", url=url, width=620, height=900, min_size=(420, 500))
-            return True
-        except Exception:
-            return False
 
     def modes_meta(self, mode):
         """Ranking de campeões do ARAM ou da Arena (MetaBot.GG)."""
@@ -2403,6 +2477,8 @@ class Backend:
             "phase": self._phase,
             "level": st.get("level"),
             "theme": self._cfg.get("theme", "hextech"),
+            "palette": {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if k.startswith("--")}
+            if self._cfg.get("theme") == "skin" else None,
             "shop": {"running": st.get("running"), "error": st.get("error"), "updated": st.get("updated"),
                      "slots": [{**s, "name": names.get(s["unit"]) if s.get("unit") else None} for s in st.get("slots", [])]},
             "options": {"auto": bool(self._cfg.get("tft_auto_overlay", True)),

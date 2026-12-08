@@ -1344,9 +1344,6 @@ class Provider:
         self._compare_cache[key] = (time.time(), rows)
         return rows
 
-    def has(self, cid, pos):
-        return f"{cid}:{pos}" in self.cache["matchups"]
-
     def guess_lane_opponent(self, enemy_ids, pos):
         meta = self.cache["meta"]["data"]
         target = POS_OPGG.get(pos)

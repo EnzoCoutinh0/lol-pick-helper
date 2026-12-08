@@ -160,6 +160,7 @@ html[data-theme] .hx.on{background:var(--gold-dim)}
 .btn.exp{width:100%;margin:0 0 10px;padding:7px;font-weight:600;background:var(--deep2);border-color:var(--gold-dim);color:var(--gold)}
 .btn.exp:hover{border-color:var(--gold)}
 html[data-theme] .btn.exp{background:var(--deep2);color:var(--gold);border-color:var(--gold-dim)}
+html[data-theme="skin"] .btn{background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 55%,white),var(--gold) 45%,var(--gold-dim));border-color:color-mix(in srgb,var(--gold) 60%,white);color:var(--abyss)}
 </style>
 </head>
 <body>
@@ -354,6 +355,7 @@ $("test").addEventListener("click",async()=>{ $("calib").hidden=false; const r=a
 function alertMsg(t,err){ const m=document.createElement("p"); m.className="msg"+(err?" err":""); m.textContent=t; const f=document.querySelector("footer"); f.appendChild(m); setTimeout(()=>m.remove(),8000); }
 async function poll(once){
   try{ S.st=await api("tft_overlay_state"); if(S.st.theme) document.documentElement.dataset.theme=S.st.theme;
+    ["--gold","--gold-dim","--good","--bad","--abyss","--deep","--deep2","--line","--parch","--muted"].forEach(k=>{ const v=S.st.palette&&S.st.palette[k]; if(v) document.documentElement.style.setProperty(k,v); else document.documentElement.style.removeProperty(k); });
     if(!S.optsFilled){ S.optsFilled=true; $("optShop").checked=S.st.options.shop; $("optAuto").checked=S.st.options.auto; $("optMark").checked=S.st.options.markGame!==false; $("offset").value=S.st.options.offset; $("offV").textContent=(S.st.options.offset*100).toFixed(1)+"%"; }
     render(); }catch(e){ console.error(e); }
   if(!once) setTimeout(poll,700);

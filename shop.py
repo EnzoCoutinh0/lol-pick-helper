@@ -16,7 +16,6 @@ import re
 import threading
 import time
 
-import core
 
 # Posição da loja em proporção da área do jogo (medida numa captura real em 16:9).
 SHOP_LEFT, SHOP_RIGHT = 0.2285, 0.7545     # da borda esquerda da 1ª carta à direita da 5ª

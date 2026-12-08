@@ -807,9 +807,6 @@ main::before{will-change:transform;animation-duration:40s}
 .cp-items .it{width:34px;height:34px}
 .cp-items .it img{width:100%;height:100%;border-radius:6px;border:1px solid #2A4366}
 .cp-sub{margin:14px 0 4px;color:var(--parch);font-size:13px;font-weight:600}
-.cp-last{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
-.cp-li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border-radius:8px;background:#0B1B2E;border:1px solid #1A2E48}
-.cp-li .cp-wr{min-width:0;text-align:center;font-size:13px}
 .cp-clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .cp-c{display:grid;grid-template-columns:34px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#0B1B2E;cursor:pointer;color:inherit;text-align:left;transition:border-color .2s,transform .2s}
 .cp-c:hover{border-color:var(--gold-dim);transform:translateY(-2px)}
@@ -1025,7 +1022,7 @@ svg.evo .ax{fill:var(--muted);font-size:11px}
 /* elementos com azul fixo passam a seguir o tema escolhido */
 body[data-theme]:not([data-theme="hextech"]) .seg button[aria-pressed="true"],
 body[data-theme]:not([data-theme="hextech"]) .seg button[aria-selected="true"]{background:var(--deep2);color:var(--parch);box-shadow:inset 0 0 0 1px var(--gold-dim)}
-body[data-theme]:not([data-theme="hextech"]) :is(.panel,.hero-build,.note-box,.comp,.cand,.lastgame,.acct,.card,.cp-box,.counters,.ct,.me-card,.mypick,.arena-pick,.picker,.cp-c,.cp-o,.cp-li,.cw-c,.ban,.alt,.btn:not(.primary):not(.expand),.inp,.seg,.cp-rtabs button,.aug,.slot,.hrow){
+body[data-theme]:not([data-theme="hextech"]) :is(.panel,.hero-build,.note-box,.comp,.cand,.lastgame,.acct,.card,.cp-box,.counters,.ct,.me-card,.mypick,.arena-pick,.picker,.cp-c,.cp-o,.cw-c,.ban,.alt,.btn:not(.primary):not(.expand),.inp,.seg,.cp-rtabs button,.aug,.slot,.hrow){
   background-color:var(--deep);background-image:var(--corners),linear-gradient(160deg,var(--deep2),var(--deep) 65%);background-repeat:no-repeat;border-color:var(--line)}
 body[data-theme]:not([data-theme="hextech"]) :is(.btn:not(.primary):not(.expand),.inp,.seg,.cp-c,.cp-o,.cw-c,.ban,.slot,.aug,.cp-rtabs button){background-image:none}
 body[data-theme]:not([data-theme="hextech"]) .rail{background:linear-gradient(180deg,var(--deep2),var(--abyss) 70%)}
@@ -1061,9 +1058,9 @@ body[data-theme]:not([data-theme="hextech"]) ::-webkit-scrollbar-thumb{backgroun
 .mx-row{display:flex;gap:12px;align-items:center;margin:6px 0;font-size:12.5px}.mx-row>span{width:110px;color:var(--muted);flex:none}
 .mx-its{display:flex;gap:5px;flex-wrap:wrap}.mx-ic{width:34px;height:34px;border-radius:6px;overflow:hidden}.mx-ic img{width:100%;height:100%}
 .mside{position:relative}.mside h3{margin:0 0 4px}
-.si{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.si:first-of-type{border-top:0}
+.msi{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.msi:first-of-type{border-top:0}
 .si-ic{width:34px;height:34px;border-radius:6px;overflow:hidden;flex:none}.si-ic img{width:100%;height:100%}
-.si b{display:block;font-size:12.5px}.si small{font-size:11px;color:var(--muted)}
+.msi b{display:block;font-size:12.5px}.msi small{font-size:11px;color:var(--muted)}
 .modes-load{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12.5px;padding:10px 0}
 .modes-load .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--gold);animation:spin .8s linear infinite;display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -1102,17 +1099,26 @@ body[data-theme]:not([data-theme="hextech"]) ::-webkit-scrollbar-thumb{backgroun
 .skin-modal{position:fixed;inset:0;z-index:120;background:#000a;display:grid;place-items:center;padding:24px;animation:fadeIn .2s both}
 .skin-modal[hidden]{display:none}
 @keyframes fadeIn{from{opacity:0}}
-.skin-box{width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--deep);border:1px solid var(--gold-dim);border-radius:14px;box-shadow:0 20px 60px #000c;overflow:hidden}
+.skin-box{width:min(760px,100%);height:min(620px,100%);display:flex;flex-direction:column;background:var(--deep);border:1px solid var(--gold-dim);border-radius:14px;box-shadow:0 20px 60px #000c;overflow:hidden}
 .skin-box header{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line)}
 .skin-box header h2{margin:0;font:700 20px var(--display)}.skin-box header p{flex:1;margin:0}
-.skin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:16px;overflow:auto}
-.skn{position:relative;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--deep2);padding:0;cursor:pointer;aspect-ratio:308/560;color:inherit;
-  transition:transform .15s,border-color .15s;animation:mcIn .3s calc(var(--i) * 20ms) both}
-.skn img{width:100%;height:100%;object-fit:cover;display:block}
-.skn span{position:absolute;left:0;right:0;bottom:0;padding:18px 6px 6px;font-size:11.5px;text-align:center;background:linear-gradient(transparent,#000d);line-height:1.25}
-.skn:hover{transform:translateY(-2px);border-color:var(--gold-dim)}.skn.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-dim),0 0 18px var(--gold-dim)}
-.skn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-body.compact .skin-modal{padding:10px}body.compact .skin-grid{grid-template-columns:repeat(3,1fr);gap:6px;padding:10px}
+.skin-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 260px}
+.skin-list{overflow:auto;padding:10px;display:flex;flex-direction:column;gap:3px;border-right:1px solid var(--line)}
+.skl{text-align:left;border:1px solid transparent;background:none;color:var(--muted);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px;transition:background .12s,color .12s}
+.skl:hover{background:var(--deep2);color:var(--parch)}
+.skl.on{border-color:var(--gold);color:var(--parch);background:var(--deep2);box-shadow:inset 3px 0 0 var(--gold)}
+.skl:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.skin-prev{padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.skin-prev b{font:600 15px var(--display)}
+.skp-img{position:relative;width:100%;aspect-ratio:308/560;border-radius:10px;overflow:hidden;background:var(--deep2);border:1px solid var(--line);display:grid;place-items:center}
+.skp-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.skp-img img.in{opacity:1}.skp-img.fail::after{content:"Sem imagem";color:var(--muted);font-size:12px}
+.skp-img .spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--gold);animation:spin .8s linear infinite}
+#bgArt.lowres{filter:blur(6px);transform:scale(1.04)}
+#bgArt{transition:opacity .8s,filter .5s}
+body[data-theme="skin"] .btn.primary,body[data-theme="skin"] .btn.expand{background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 55%,white),var(--gold) 45%,var(--gold-dim));border-color:color-mix(in srgb,var(--gold) 60%,white);color:var(--abyss)}
+body.compact .skin-box{height:100%}body.compact .skin-body{grid-template-columns:1fr 150px}
+@media (prefers-reduced-motion:reduce){.skin-modal{animation:none}}
 /* modo compacto: faixa no topo para o botão Expandir não cobrir o conteúdo */
 body.compact::before{content:"";position:fixed;top:0;left:0;right:0;height:50px;z-index:60;pointer-events:none;
   background:linear-gradient(180deg,var(--abyss) 60%,transparent)}
@@ -1120,7 +1126,6 @@ body.compact .view{padding-top:52px!important}
 body.compact .hero .hero-build{margin-left:-110px;width:calc(100% + 110px);box-sizing:border-box}
 body.compact .view-head{flex-wrap:wrap}
 body.compact .app,body.compact .view{overflow-x:hidden}
-@media (prefers-reduced-motion:reduce){.skn,.skin-modal{animation:none}}
 </style>
 </head>
 <body>
@@ -1304,7 +1309,8 @@ body.compact .app,body.compact .view{overflow-x:hidden}
         <div class="panel">
           <h2>Aparência e sons</h2>
           <p>Tema de cores</p>
-          <div class="seg fx-choice" id="themeSeg"><button data-theme="hextech">Hextech dourado</button><button data-theme="arcane">Arcane roxo</button><button data-theme="shadow">Shadow Isles verde</button><button data-theme="noxus">Noxus carmesim</button><button data-theme="freljord">Freljord gelo</button><button data-theme="piltover">Piltover cobre</button><button data-theme="ionia">Ionia sakura</button><button data-theme="neon">Neon esports</button></div>
+          <div class="seg fx-choice" id="themeSeg"><button data-theme="hextech">Hextech dourado</button><button data-theme="arcane">Arcane roxo</button><button data-theme="shadow">Shadow Isles verde</button><button data-theme="noxus">Noxus carmesim</button><button data-theme="freljord">Freljord gelo</button><button data-theme="piltover">Piltover cobre</button><button data-theme="ionia">Ionia sakura</button><button data-theme="neon">Neon esports</button><button data-theme="skin" title="Usa as cores fortes da skin escolhida como arte de fundo">Cores da skin</button></div>
+          <p class="rp-sub" id="themeNote" style="margin:6px 0 0"></p>
           <p style="margin-top:12px">Arte de fundo: <b id="bgName">nenhuma</b></p>
           <div class="btns" style="margin-top:6px"><button class="btn" id="bgPick">Escolher campeão</button><button class="btn" id="bgSkin" hidden>Escolher skin</button><button class="btn" id="bgClear">Tirar</button></div>
           <p style="margin-top:12px">Volume dos sons: <b id="volV"></b></p>
@@ -1376,8 +1382,8 @@ body.compact .app,body.compact .view{overflow-x:hidden}
 <div class="updbar" id="updBar" hidden></div>
 
 <div class="skin-modal" id="skinModal" hidden role="dialog" aria-modal="true" aria-labelledby="skinTitle">
-  <div class="skin-box"><header><h2 id="skinTitle">Skins</h2><p class="rp-sub">Clique numa skin para usar a arte dela no fundo.</p><button class="btn" id="skinClose">Pronto</button></header>
-    <div class="skin-grid" id="skinGrid"></div></div></div>
+  <div class="skin-box"><header><h2 id="skinTitle">Versões</h2><p class="rp-sub"><span id="skinCount"></span> · passe o mouse para ver, clique para usar no fundo</p><button class="btn" id="skinClose">Pronto</button></header>
+    <div class="skin-body"><div class="skin-list" id="skinList" role="listbox" aria-label="Skins"></div><div class="skin-prev" id="skinPrev"></div></div></div></div>
 <script>
 const DD = "https://ddragon.leagueoflegends.com/cdn";
 const POS = [["top","Top"],["jungle","Jungle"],["middle","Mid"],["bottom","ADC"],["utility","Suporte"]];
@@ -1606,29 +1612,54 @@ async function loadInsights(champ, opp, pos){
 }
 
 /* ---------- temas, arte de fundo, sons e atalhos ---------- */
+const PAL_KEYS=["--gold","--gold-dim","--good","--bad","--abyss","--deep","--deep2","--line","--parch","--muted"];
 function applyLook(l){
   if(!l) return;
-  document.body.dataset.theme = l.theme || "hextech";
-  document.querySelectorAll("#themeSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.theme===(l.theme||"hextech"))));
-  const bg=$("bgArt");
-  const sk=l.bgSkin||0; $("bgName").textContent = l.bg ? l.bg+(sk&&l.bgSkinName?` · ${l.bgSkinName}`:"") : "nenhuma";
-  if($("bgSkin")) $("bgSkin").hidden=!l.bg;
-  if(l.bg){ const url = `${DD}/img/champion/splash/${l.bgAlias || aliasOf(l.bg)}_${sk}.jpg`; if(bg.dataset.src!==url){ bg.dataset.src=url; bg.style.backgroundImage=`url("${url}")`; } bg.classList.add("on"); }
-  else bg.classList.remove("on");
+  const th=l.theme||"hextech";
+  document.body.dataset.theme = th;
+  const pal = th==="skin" ? l.palette : null;
+  PAL_KEYS.forEach(k=>{ if(pal&&pal[k]) document.body.style.setProperty(k,pal[k]); else document.body.style.removeProperty(k); });
+  document.querySelectorAll("#themeSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.theme===th)));
+  const tn=$("themeNote"); if(tn) tn.textContent = th==="skin" ? (l.bg ? (pal ? `Cores tiradas da arte de ${l.bg}${l.bgSkinName?" · "+l.bgSkinName:""}.` : "Lendo as cores da skin…") : "Escolha uma arte de fundo para o tema usar as cores dela.") : "";
+  const bg=$("bgArt"), sk=l.bgSkin||0;
+  $("bgName").textContent = l.bg ? l.bg+(sk&&l.bgSkinName?` · ${l.bgSkinName}`:"") : "nenhuma";
+  $("bgSkin").hidden=!l.bg;
+  if(l.bg){
+    const alias=l.bgAlias || aliasOf(l.bg), key=`${alias}_${sk}`, base=S.state&&S.state.imgBase;
+    const hi = base ? `${base}/img/skinsplash/${key}` : `${DD}/img/champion/splash/${key}.jpg`;
+    const lo = `${DD}/img/champion/loading/${key}.jpg`;
+    if(bg.dataset.key!==key){
+      bg.dataset.key=key;
+      // primeiro a imagem pequena (já vista na prévia), depois troca pela arte grande quando ela chegar
+      bg.style.backgroundImage=`url("${lo}")`; bg.classList.add("lowres");
+      const im=new Image(); im.onload=()=>{ if(bg.dataset.key===key){ bg.style.backgroundImage=`url("${hi}")`; bg.classList.remove("lowres"); } };
+      im.onerror=()=>{ if(bg.dataset.key===key && base){ const alt=`${DD}/img/champion/splash/${key}.jpg`; const i2=new Image(); i2.onload=()=>{ if(bg.dataset.key===key){ bg.style.backgroundImage=`url("${alt}")`; bg.classList.remove("lowres"); } }; i2.src=alt; } };
+      im.src=hi;
+    }
+    bg.classList.add("on");
+  } else { bg.classList.remove("on"); bg.dataset.key=""; }
   if(document.activeElement!==$("vol")){ $("vol").value=l.volume; $("volV").textContent=l.volume+"%"; }
 }
 $("themeSeg").addEventListener("click", async e=>{ const b=e.target.closest("[data-theme]"); if(!b) return; S.state.look.theme=b.dataset.theme; applyLook(S.state.look); await api("set_look",{theme:b.dataset.theme}); sfx("ping"); });
 $("bgPick").addEventListener("click", ()=>openPicker("Arte de fundo", async c=>{ await api("set_look",{bg:c}); Object.assign(S.state.look,{bg:c,bgAlias:"",bgSkin:0,bgSkinName:""}); applyLook(S.state.look); openSkins(c); }, []));
 $("bgSkin").addEventListener("click", ()=>S.state.look.bg && openSkins(S.state.look.bg));
 async function openSkins(champ){
-  const m=$("skinModal"); m.hidden=false; $("skinGrid").innerHTML=`<div class="modes-load"><span class="spin"></span> Buscando as skins de ${esc(champ)}…</div>`; $("skinTitle").textContent=`Skins de ${champ}`;
+  const m=$("skinModal"); m.hidden=false; $("skinTitle").textContent=`Versões de ${champ}`;
+  $("skinList").innerHTML=`<div class="modes-load"><span class="spin"></span> Buscando as skins…</div>`; $("skinPrev").innerHTML="";
   const r=await api("champion_skins", champ);
-  if(!r.ok){ $("skinGrid").innerHTML=`<p class="rp-sub">${esc(r.msg)}</p>`; return; }
+  if(!r.ok){ $("skinList").innerHTML=`<p class="rp-sub">${esc(r.msg)}</p>`; return; }
   const cur=r.current??0;
-  $("skinGrid").innerHTML=r.skins.map((s,i)=>`<button class="skn${s.num===cur?" on":""}" data-num="${s.num}" data-name="${esc(s.name)}" style="--i:${Math.min(i,24)}">
-    <img src="${DD}/img/champion/loading/${r.alias}_${s.num}.jpg" alt="" loading="lazy" onerror="this.src='${DD}/img/champion/tiles/${r.alias}_${s.num}.jpg'"><span>${esc(s.name)}</span></button>`).join("");
-  $("skinGrid").onclick=async e=>{ const b=e.target.closest(".skn"); if(!b) return;
-    document.querySelectorAll(".skn.on").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+  $("skinList").innerHTML=r.skins.map(s=>`<button class="skl${s.num===cur?" on":""}" data-num="${s.num}" data-name="${esc(s.name)}" role="option" aria-selected="${s.num===cur}">${esc(s.name)}</button>`).join("");
+  $("skinCount").textContent=`${r.skins.length} versões`;
+  const preview=(num,name)=>{ const url=`${DD}/img/champion/loading/${r.alias}_${num}.jpg`;
+    $("skinPrev").innerHTML=`<div class="skp-img"><span class="spin"></span><img src="${url}" alt="" onload="this.classList.add('in')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='${DD}/img/champion/splash/${r.alias}_${num}.jpg';this.style.objectPosition='center 20%'}else this.closest('.skp-img').classList.add('fail')"></div><b>${esc(name)}</b>`; };
+  preview(cur, (r.skins.find(s=>s.num===cur)||r.skins[0]||{}).name||"");
+  let hoverT;
+  $("skinList").onmouseover=e=>{ const b=e.target.closest(".skl"); if(!b) return; clearTimeout(hoverT); hoverT=setTimeout(()=>preview(+b.dataset.num,b.dataset.name),120); };
+  $("skinList").onmouseleave=()=>{ clearTimeout(hoverT); const on=document.querySelector(".skl.on"); if(on) preview(+on.dataset.num,on.dataset.name); };
+  $("skinList").onclick=async e=>{ const b=e.target.closest(".skl"); if(!b) return;
+    document.querySelectorAll(".skl.on").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-selected","false");}); b.classList.add("on"); b.setAttribute("aria-selected","true");
+    preview(+b.dataset.num,b.dataset.name);
     await api("set_look",{skin:+b.dataset.num, skinName:b.dataset.name}); Object.assign(S.state.look,{bgSkin:+b.dataset.num,bgSkinName:+b.dataset.num?b.dataset.name:""}); applyLook(S.state.look); sfx("ping"); };
 }
 $("bgClear").addEventListener("click", async ()=>{ await api("set_look",{bg:""}); S.state.look.bg=""; applyLook(S.state.look); });

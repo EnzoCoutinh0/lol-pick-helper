@@ -1,3 +1,17 @@
+## Novidades da versão 4.5
+
+**Skins e fundo**
+- Nova tela de versões, leve: depois de escolher o campeão, aparece a lista de skins pelo nome e uma prévia só da skin em que o mouse está. Clique para usar no fundo.
+- Só aparecem skins de verdade: as variações de cor (como "(Rubi)", "(Pérola)") e as poucas skins sem arte no Data Dragon ficam de fora. Testamos as 2.145 skins dos 173 campeões.
+- O fundo aparece na hora numa versão leve e troca para a arte grande quando ela chega. Com o cliente do LoL aberto, a arte vem do próprio cliente, sem internet, e fica guardada no seu PC.
+- **Tema "Cores da skin":** o programa (e a janela do TFT) usa as cores fortes da skin escolhida, com contraste conferido para a leitura.
+
+**Correções**
+- As imagens dos feitiços não ficam mais esticadas na página do campeão.
+
+**Limpeza**
+- Removido código que não era mais usado (os atalhos antigos que abriam o OP.GG e outras sobras).
+
 ## Novidades da versão 4.4
 
 **Arte de fundo com skins**
