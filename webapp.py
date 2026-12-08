@@ -16,6 +16,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
 import webbrowser
 
 import webview
@@ -27,6 +28,8 @@ import mymatches
 import analysis
 import diary
 import tftmatches
+import relations
+import tftset
 import livegame
 import shop
 import stats
@@ -777,6 +780,12 @@ class Backend:
         items.sort(key=lambda x: (-x["depth"], x["name"]))
         return {"ok": True, "version": self._dd_version, "items": items}
 
+    def intro_look(self):
+        """Tema salvo, para a abertura já sair com as cores certas."""
+        th = self._cfg.get("theme", "padrao")
+        pal = {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if str(k).startswith("--")} if th == "skin" else None
+        return {"theme": th, "palette": pal}
+
     def fit_assist(self, height, inner=None):
         """A janelinha da partida cresce ou diminui para caber tudo, sem barra de rolagem."""
         win = getattr(self, "_assist_win", None)
@@ -850,7 +859,8 @@ class Backend:
             except (OSError, ValueError):
                 d = {"v": None, "data": {}}
             self._details = d
-        if d.get("v") != self._dd_version and getattr(self, "_prof", None) and not self._prof.get("loading"):
+        stale = d.get("v") != self._dd_version or (d.get("data") and not any("lore" in v for v in list(d["data"].values())[:3]))
+        if stale and getattr(self, "_prof", None) and not self._prof.get("loading"):
             self._prof["v"] = None  # refaz perfis e detalhes no patch novo
             self._profiles()
         return d.get("data") or {}
@@ -864,6 +874,21 @@ class Backend:
             return {"ok": True, "combos": self._opgg.skill_combos(cid, pos)}
         except opgg.OPGGError as e:
             return {"ok": False, "combos": [], "msg": str(e)}
+
+    def champion_profile(self, name):
+        """Perfil do campeão: título, história oficial, relações conhecidas e vídeos."""
+        cid = self._id(self._canon(name))
+        if cid is None:
+            return {"ok": False, "msg": "Campeão não encontrado."}
+        nm = self._champs[cid]["name"]
+        det = self._champ_details().get(str(cid)) or self._champ_details().get(cid) or {}
+        rel = [{**r, **self._champ_obj(r["name"])} for r in relations.of(nm) if self._id(self._canon(r["name"])) is not None]
+        q = urllib.parse.quote
+        videos = [{"label": f"Apresentação de {nm} (canal oficial)", "url": f"https://www.youtube.com/results?search_query={q('League of Legends ' + nm + ' champion spotlight')}"},
+                  {"label": f"História de {nm}", "url": f"https://www.youtube.com/results?search_query={q(nm + ' lore League of Legends')}"}]
+        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [],
+                "lore": det.get("lore") or det.get("blurb") or "", "loading": not det, "relations": rel, "videos": videos,
+                "universe": f"https://universe.leagueoflegends.com/pt_BR/champion/{(self._champs[cid].get('alias') or nm).lower()}/"}
 
     def champion_explain(self, name):
         """Explicação do campeão: função, habilidades, pontos fortes e fracos, como jogar contra e combos."""
@@ -3287,6 +3312,108 @@ class Backend:
         except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
             return {"ok": False, "msg": f"Não consegui buscar as comps de TFT ({e})."}
 
+    # ---- TFT: dados do set e montador de comps -----------------------------
+    def tft_set(self):
+        """Unidades e traits do set atual (para explorar e montar comps)."""
+        try:
+            meta = self._opgg.tft_meta()
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Não consegui buscar as comps de TFT ({e})."}
+        n = meta.get("set")
+        if not n:
+            m = re.search(r"TFTSet(\d+)", str((meta.get("decks") or [{}])[0].get("teamCode") or ""))
+            n = int(m.group(1)) if m else None
+        if not n:
+            return {"ok": False, "msg": "Não consegui descobrir o set atual do TFT."}
+        if not hasattr(self, "_tftset"):
+            self._tftset, self._tftset_busy = tftset.TFTSet(), False
+        have = self._tftset.cached(n)
+        lcu = self._lcu()
+        retry = have is not None and have.get("source") == "estimado" and lcu is not None and time.time() - getattr(self, "_tftset_try", 0) > 600
+        if (have is None or retry) and not self._tftset_busy:
+            self._tftset_busy, self._tftset_try = True, time.time()
+
+            def run():
+                try:
+                    def get(url):
+                        req = urllib.request.Request(url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+                        with urllib.request.urlopen(req, timeout=30) as r:
+                            return json.loads(r.read().decode("utf-8"))
+                    dd = {}
+                    try:
+                        dd = get(f"https://ddragon.leagueoflegends.com/cdn/{self._dd_version}/data/pt_BR/tft-champion.json").get("data") or {}
+                    except Exception:
+                        pass
+                    self._tftset.build(n, meta.get("decks"), lcu=lcu, http_get=get, ddragon=dd)
+                except Exception:
+                    core.log_error("tft_set")
+                finally:
+                    self._tftset_busy = False
+            threading.Thread(target=run, daemon=True).start()
+        if have is None:
+            return {"ok": True, "loading": True, "set": n}
+        return {"ok": True, "loading": False, **have}
+
+    def tft_augment_list(self):
+        """Aprimoramentos do TFT com descrição (sem taxas de vitória, só o que cada um faz)."""
+        try:
+            rows = self._opgg.tft_augments()
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Não consegui buscar os aprimoramentos ({e})."}
+        tiers = {"silver": "Prata", "gold": "Ouro", "prism": "Prismático", "prismatic": "Prismático"}
+        out = [{"key": r.get("apiName"), "name": r.get("name") or "", "desc": r.get("desc") or "", "tier": tiers.get(str(r.get("tier")).lower(), ""),
+                "img": r.get("imageUrl") or ""} for r in rows if r.get("apiName") and r.get("name")]
+        return {"ok": True, "augments": sorted(out, key=lambda a: a["name"])}
+
+    def tft_custom_code(self, keys):
+        """Código do Planejador de Time para uma comp montada no app."""
+        data = getattr(self, "_tftset", None) and self._tftset.data
+        if not data:
+            return {"ok": False, "msg": "Os dados do set ainda estão carregando."}
+        codes = {u["key"]: u.get("code") for u in data["units"]}
+        got = [codes.get(k) for k in list(keys or [])[:10]]
+        if not any(got):
+            return {"ok": False, "msg": "Não tenho o código dessas unidades ainda. Abra o cliente do LoL e tente de novo."}
+        code = tftset.team_code(got, data["set"])
+        missing = sum(1 for c in got if not c)
+        return {"ok": self.copy_text(code), "code": code, "missing": missing}
+
+    def tft_saved(self):
+        return list(self._cfg.get("tft_saved") or [])
+
+    def tft_save_comp(self, comp):
+        """Guarda uma comp montada (nome, unidades com itens e estrelas, aprimoramentos)."""
+        if not isinstance(comp, dict):
+            return False
+        clean = {"id": str(comp.get("id") or int(time.time() * 1000))[:40], "name": str(comp.get("name") or "Minha comp")[:60],
+                 "units": [{"key": str(u.get("key"))[:60], "stars": int(u.get("stars") or 1) if str(u.get("stars") or 1).isdigit() else 1,
+                            "items": [str(i)[:60] for i in (u.get("items") or [])][:3]} for u in (comp.get("units") or [])[:10] if isinstance(u, dict)],
+                 "augments": [str(a)[:60] for a in (comp.get("augments") or [])][:3], "set": comp.get("set")}
+        with self._lock:
+            saved = [c for c in (self._cfg.get("tft_saved") or []) if c.get("id") != clean["id"]]
+            self._cfg["tft_saved"] = ([clean] + saved)[:40]
+            self._save()
+        return clean
+
+    def tft_delete_comp(self, comp_id):
+        with self._lock:
+            self._cfg["tft_saved"] = [c for c in (self._cfg.get("tft_saved") or []) if c.get("id") != comp_id]
+            self._save()
+        return True
+
+    def tft_use_custom(self, comp):
+        """Usa uma comp montada no app na janela de TFT durante a partida."""
+        if not isinstance(comp, dict) or not comp.get("units"):
+            return False
+        deck = {"id": "custom:" + str(comp.get("id") or int(time.time()))[:40], "name": {"pt_BR": str(comp.get("name") or "Minha comp")[:60]},
+                "units": [{"key": str(u.get("key")), "items": [str(i) for i in (u.get("items") or [])][:3], "tier": int(u.get("stars") or 1),
+                           "isCore": bool(u.get("items")), "priority": None, "cell": None} for u in comp["units"][:10]],
+                "traits": comp.get("traits") or [], "teamCode": comp.get("teamCode") or "", "badge": [], "stat": {}}
+        with self._lock:
+            self._cfg["tft_custom_deck"] = deck
+        self.tft_select(deck["id"])
+        return True
+
     def tft_unit_items(self, unit):
         if not re.fullmatch(r"[A-Za-z0-9_]{2,60}", str(unit)):
             return {"ok": False, "msg": "Unidade inválida."}
@@ -3299,6 +3426,8 @@ class Backend:
     def _tft_deck(self):
         deck_id = self._cfg.get("tft_deck")
         hit = self._opgg._compare_cache.get(("tft",))
+        if deck_id and str(deck_id).startswith("custom:"):
+            return self._cfg.get("tft_custom_deck"), hit[1] if hit else None
         if not deck_id or not hit:
             return None, hit[1] if hit else None
         meta = hit[1]

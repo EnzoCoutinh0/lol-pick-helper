@@ -1,3 +1,10 @@
+## Novidades da versão 5.2.0
+
+- Abertura com as cores do seu tema: a animação inicial usa o tema salvo no app (Grafite, Arcane, a paleta da skin e os outros).
+- Perfil do campeão: na tela de seleção e na página do campeão, o botão "Perfil do campeão" mostra a história oficial, as relações mais conhecidas (família, casais, mentores, aliados, rivais e inimigos, incluindo a série Arcane) e vídeos. Clique numa relação para abrir o perfil do outro campeão.
+- TFT, Explorar comps: dezenas de variações, com as comps do OP.GG, as fases de cada uma (início e meio de jogo), versões de nível 10 e comps montadas pelo app para cada trait. Procure por unidade, trait ou nome, e filtre por um ou mais traits ativos.
+- TFT, Montar comp: escolha até 10 unidades (filtro por custo e trait), veja os traits ativos e quanto falta para o próximo nível, coloque itens em cada unidade (com os itens mais usados nela pelo OP.GG), escolha até 3 aprimoramentos pela descrição, complete o time automaticamente, salve suas comps, passe o código para o Planejador de Time ou use a comp na janela do jogo.
+
 ## Novidades da versão 5.1.4
 
 - Suas partidas de TFT: agora também vêm do OP.GG (pelo seu Riot ID), além do cliente do LoL. O programa guarda cada partida nova, então o histórico cresce conforme você joga. Corrigido o "Lendo o histórico" que ficava girando sem parar.

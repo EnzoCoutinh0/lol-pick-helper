@@ -600,8 +600,11 @@ main{background:
 body.fx-lite #fx,body.fx-lite #intro{display:none}
 
 /* abertura */
-#intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(60% 60% at 50% 50%,#10284A,#03080F 75%);cursor:pointer;
+#intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(60% 60% at 50% 50%,var(--deep2),var(--abyss) 75%);cursor:pointer;
   animation:introOut .7s 2.1s cubic-bezier(.7,0,.3,1) forwards}
+/* espera o tema salvo chegar (no máximo 0,7 s) antes de animar */
+#intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
+#intro:not(.go) .emblem,#intro:not(.go) .intro-title{visibility:hidden}
 #intro.skip{animation:introOut .35s cubic-bezier(.7,0,.3,1) forwards}
 @keyframes introOut{to{opacity:0;visibility:hidden;transform:scale(1.08);filter:blur(6px)}}
 .emblem{position:relative;width:220px;height:220px}
@@ -610,10 +613,10 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
 .emblem .ring1{transform-origin:110px 110px;animation:spin 6s linear infinite,fadeIn .6s .3s both}
 .emblem .ring2{transform-origin:110px 110px;animation:spinR 9s linear infinite,fadeIn .6s .5s both}
 .emblem .core{transform-origin:110px 110px;animation:coreIn .7s .8s cubic-bezier(.2,1.4,.4,1) both}
-.emblem .flash{position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,#FFF6DDcc,color-mix(in srgb,var(--gold) 20%,transparent) 30%,transparent 60%);opacity:0;animation:flash 1s 1.05s ease-out both}
+.emblem .flash{position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--gold) 25%,white),color-mix(in srgb,var(--gold) 20%,transparent) 30%,transparent 60%);opacity:0;animation:flash 1s 1.05s ease-out both}
 .intro-title{position:absolute;top:calc(50% + 140px);left:0;right:0;text-align:center;font:700 34px var(--display);letter-spacing:6px;color:transparent;
   background:linear-gradient(90deg,var(--gold-dim),color-mix(in srgb,var(--gold) 25%,white) 45%,var(--gold) 55%,var(--gold-dim));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:titleIn .8s 1.1s both,sheen 2.2s 1.2s linear infinite}
-.intro-title small{display:block;font:500 13px var(--body);letter-spacing:4px;color:#8D9AAF;-webkit-text-fill-color:#8D9AAF;margin-top:8px}
+.intro-title small{display:block;font:500 13px var(--body);letter-spacing:4px;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-top:8px}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes spin{to{transform:rotate(360deg)}} @keyframes spinR{to{transform:rotate(-360deg)}}
 @keyframes fadeIn{from{opacity:0}}
@@ -1327,6 +1330,77 @@ body.compact .cpk-g{grid-template-columns:1fr}
 .tfth-g,.tm-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:8px 0}
 .tfth-l{display:grid;gap:6px}.tg{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start;padding:6px 0;border-top:1px dashed var(--line);font-size:12.5px}
 .tg small{display:block;color:var(--muted);font-size:11.5px}.tg .tg-aug{color:var(--parch)}.tg .pl{font-size:16px}.pl.p1{color:var(--gold)}.pl.p4{color:var(--good)}.pl.p8{color:var(--bad)}
+
+/* perfil do campeão */
+.prof-btn{font:600 12px var(--body);vertical-align:middle;margin-left:10px;padding:5px 10px;border-radius:999px;border:1px solid var(--gold-dim);background:color-mix(in srgb,var(--gold) 10%,transparent);color:var(--gold);cursor:pointer;letter-spacing:0}
+.prof-dlg{position:fixed;inset:0;z-index:80;background:#000a;display:grid;place-items:center;padding:20px}
+.prof-card{width:min(980px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:16px;border:1px solid var(--line);background:var(--abyss);box-shadow:0 30px 80px #000c;padding:0 0 18px}
+.prof-card>p{padding:20px}
+.prof-hero{position:relative;height:220px;overflow:hidden;border-radius:16px 16px 0 0}
+.prof-hero img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.prof-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,var(--abyss))}
+.prof-hh{position:absolute;left:24px;bottom:12px;z-index:1}.prof-hh h2{margin:0;font:700 34px var(--display)}.prof-hh p{margin:2px 0 0;color:var(--gold);font-size:14px}
+.prof-x{position:absolute;right:14px;top:14px;z-index:2}
+.prof-body{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;padding:6px 24px}
+.prof-body h3{margin:12px 0 8px;font-size:15px}
+.prof-lore{max-height:360px;overflow:auto;padding-right:8px}.prof-lore p{margin:0 0 10px;font-size:13px;line-height:1.6;color:var(--parch)}
+.prof-tree{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:start}
+.pt-me{display:grid;justify-items:center;gap:4px;position:sticky;top:0}.pt-me img{width:64px;height:64px;border-radius:50%;border:2px solid var(--gold)}
+.pt-list{display:grid;gap:6px;border-left:2px solid var(--line);padding-left:12px}
+.pt-r{position:relative;display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center;text-align:left;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:6px 8px;color:inherit;cursor:pointer}
+.pt-r i{position:absolute;left:-14px;top:50%;width:12px;height:2px;background:var(--line)}
+.pt-r img{width:34px;height:34px;border-radius:50%}.pt-r b{display:block;font-size:13px}.pt-r small{color:var(--muted);font-size:11.5px}
+.pt-r.fam{border-left:3px solid #7cc4ff}.pt-r.love{border-left:3px solid #ff8fb5}.pt-r.mentor{border-left:3px solid var(--gold)}.pt-r.ally{border-left:3px solid var(--good)}.pt-r.rival{border-left:3px solid #f2c14e}.pt-r.enemy{border-left:3px solid var(--bad)}
+.prof-link{color:var(--gold)}.prof-vids{display:grid;gap:6px}.pv{display:flex;gap:8px;align-items:center;color:var(--parch);text-decoration:none;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--deep)}.pv span{color:var(--gold)}
+@media (max-width:760px){.prof-body{grid-template-columns:1fr}}
+
+/* TFT: explorar e montar */
+.tft-tabs{margin:0 0 14px}
+.exp-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.exp-bar .inp{flex:1;min-width:240px}
+.exp-traits{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.exp-traits .trait{cursor:pointer;font:inherit;font-size:12px}
+.exp-traits .trait.on{background:color-mix(in srgb,var(--gold) 16%,transparent)}
+.tcomp{background:color-mix(in srgb,var(--deep) 80%,transparent);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.tc-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tc-top h3{margin:0;font:600 15px var(--display)}
+.badge.og{border-color:var(--gold-dim);color:var(--gold)}.badge.app{border-color:var(--good);color:var(--good)}
+.tc-stat{color:var(--muted);font-size:12px;margin-left:auto}
+.tc-units{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.tu{display:grid;justify-items:center;width:58px;gap:2px;position:relative}.tu img{width:46px;height:46px;border-radius:8px;border:2px solid var(--line);object-fit:cover}
+.tu small{font-size:10.5px;color:var(--muted);text-align:center;line-height:1.1}.tu-it{display:flex;gap:1px}.tu-it img{width:14px;height:14px;border:0;border-radius:2px}
+.c1 img,.tbp-u.c1 img{border-color:#8a9aa8}.c2 img{border-color:#3fb86b}.c3 img{border-color:#3a8fd9}.c4 img{border-color:#b04fd6}.c5 img{border-color:#e8b33a}
+.tc-act{display:flex;gap:8px;margin-top:10px}
+.tb-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.tb-left h4{margin:14px 0 6px;font-size:14px}
+.tb-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tb-head .inp{flex:1;min-width:180px}
+.tb-team{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.tb-slot{position:relative;display:grid;justify-items:center;gap:3px;padding:8px 4px;border:1px solid var(--line);border-radius:10px;background:var(--deep);min-height:118px}
+.tb-slot.empty{border-style:dashed;background:transparent}.tb-slot.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.tb-u{background:none;border:0;padding:0;cursor:pointer}.tb-u img{width:54px;height:54px;border-radius:8px;border:2px solid var(--line);object-fit:cover}
+.tb-slot.c1 .tb-u img{border-color:#8a9aa8}.tb-slot.c2 .tb-u img{border-color:#3fb86b}.tb-slot.c3 .tb-u img{border-color:#3a8fd9}.tb-slot.c4 .tb-u img{border-color:#b04fd6}.tb-slot.c5 .tb-u img{border-color:#e8b33a}
+.tb-slot small{font-size:11px;text-align:center}
+.tb-star{background:none;border:0;color:#f2c14e;cursor:pointer;font-size:12px;line-height:1;padding:0}
+.tb-rm{position:absolute;top:2px;right:4px;background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px}
+.tb-its{display:flex;gap:3px}.tb-its button{width:20px;height:20px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--abyss);cursor:pointer;overflow:hidden}.tb-its img{width:100%;height:100%}
+.tb-its .ei::after{content:"+";color:var(--muted);font-size:12px}
+.tb-augs{display:grid;gap:6px}.tb-aug{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--deep);color:inherit;cursor:pointer;font:inherit}
+.tb-aug.empty{border-style:dashed;color:var(--muted)}.tb-aug img{width:32px;height:32px;border-radius:6px}.tb-aug small{display:block;color:var(--muted);font-size:11.5px}
+.tb-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.tb-saved{display:grid;gap:6px}.tbs{display:flex;gap:8px;align-items:center;position:relative;padding-right:22px}.tbs-u{display:flex;gap:2px}.tbs-u img{width:22px;height:22px;border-radius:4px}
+.tb-right{position:sticky;top:10px;border:1px solid var(--line);border-radius:12px;padding:10px;background:color-mix(in srgb,var(--deep) 70%,transparent)}
+.tbp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.tbp-bar .inp{flex:1;min-width:150px}.tbp-bar .seg button{padding:5px 8px;font-size:12px}
+.tbp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;max-height:560px;overflow:auto}
+.tbp-u{display:grid;justify-items:center;gap:2px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--deep);color:inherit;cursor:pointer;font:inherit}
+.tbp-u img{width:44px;height:44px;border-radius:7px;border:2px solid var(--line)}.tbp-u b{font-size:12px}.tbp-u small{font-size:10px;color:var(--muted);text-align:center;line-height:1.15}
+.tbp-u.in{outline:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--deep))}
+.tbp-u.c2 img{border-color:#3fb86b}.tbp-u.c3 img{border-color:#3a8fd9}.tbp-u.c4 img{border-color:#b04fd6}.tbp-u.c5 img{border-color:#e8b33a}
+.tbp-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:520px;overflow:auto}
+.tbp-i{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;align-items:center;text-align:left;padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--deep);color:inherit;cursor:pointer;font:inherit;font-size:12px}
+.tbp-i>img{width:28px;height:28px;border-radius:5px;grid-row:span 2}.tbp-i small{display:flex;gap:2px;color:var(--muted)}.tbp-i small img{width:14px;height:14px}
+.tb-sug{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.tb-sug .tbp-i{display:flex;gap:3px}.tb-sug .tbp-i img{width:24px;height:24px}
+.tbp-augs{display:grid;gap:6px;max-height:540px;overflow:auto}
+.tbp-a{display:flex;gap:8px;text-align:left;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--deep);color:inherit;cursor:pointer;font:inherit}
+.tbp-a img{width:34px;height:34px;border-radius:6px;flex:none}.tbp-a em{font-style:normal;color:var(--gold);font-size:11px}.tbp-a small{display:block;color:var(--muted);font-size:11.5px;line-height:1.4}
+.tbp-a.in{outline:2px solid var(--gold)}
+@media (max-width:980px){.tb-wrap{grid-template-columns:1fr}.tb-right{position:static}}
 </style>
 </head>
 <body data-theme="padrao">
@@ -1406,9 +1480,14 @@ body.compact .cpk-g{grid-template-columns:1fr}
       <div class="view-head"><div><h1>Comps de TFT</h1><p id="tftSub">As composições mais fortes do meta, pelo OP.GG.</p></div>
         <div class="btns" style="margin:0"><button class="btn" id="tftOverlay">Abrir janela no jogo</button><button class="btn" id="tftReload">Atualizar</button></div></div>
       <p class="note-box">Escolha uma comp com <b>Usar no jogo</b>. Durante a partida, uma janela pequena fica por cima do TFT com as unidades por nível, os itens e, em beta, o destaque das unidades da comp que aparecerem na loja. Para a janela aparecer por cima, deixe o TFT em <b>tela cheia sem bordas</b>.</p>
+      <div class="seg tft-tabs" id="tftTabs" role="tablist" aria-label="Seções de TFT"><button role="tab" aria-selected="true" data-tab="meta">Comps do meta</button><button role="tab" aria-selected="false" data-tab="explore">Explorar comps</button><button role="tab" aria-selected="false" data-tab="build">Montar comp</button></div>
+      <div id="tftMetaPane">
       <div class="tft-tools"><div class="seg" id="tftTier" role="group" aria-label="Tier"></div>
         <select class="inp" id="tftSort" aria-label="Ordenar"><option value="tier">Ordenar por tier</option><option value="place">Melhor colocação média</option><option value="top4">Mais top 4</option><option value="pick">Mais escolhidas</option></select></div>
       <div id="tftOut"></div>
+      </div>
+      <div id="tftExplore" hidden></div>
+      <div id="tftBuild" hidden></div>
       <div class="panel tfth" id="tftHist"><h2>Suas partidas de TFT</h2><p class="rp-sub">Abra esta seção para ler o seu histórico de TFT no cliente.</p><button class="btn" onclick="loadTftHist(true)">Ler minhas partidas</button></div>
     </section>
 
@@ -1594,13 +1673,13 @@ body.compact .cpk-g{grid-template-columns:1fr}
   <div class="emblem">
     <div class="flash"></div>
     <svg viewBox="0 0 220 220">
-      <defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6DD"/><stop offset=".5" stop-color="#C8AA6E"/><stop offset="1" stop-color="#785A28"/></linearGradient>
-        <radialGradient id="gCore"><stop offset="0" stop-color="#E8FFFB"/><stop offset=".45" stop-color="#2FD4C0"/><stop offset="1" stop-color="#0B6F69"/></radialGradient></defs>
-      <g class="ring2"><circle cx="110" cy="110" r="104" fill="none" stroke="#2FD4C0" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 9"/></g>
-      <g class="ring1"><circle cx="110" cy="110" r="92" fill="none" stroke="#C8AA6E" stroke-opacity=".7" stroke-width="2" stroke-dasharray="60 14 6 14"/></g>
+      <defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--gold) 30%,white)"/><stop offset=".5" style="stop-color:var(--gold)"/><stop offset="1" style="stop-color:var(--gold-dim)"/></linearGradient>
+        <radialGradient id="gCore"><stop offset="0" style="stop-color:color-mix(in srgb,var(--good) 15%,white)"/><stop offset=".45" style="stop-color:var(--good)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--good) 45%,black)"/></radialGradient></defs>
+      <g class="ring2"><circle cx="110" cy="110" r="104" fill="none" style="stroke:var(--good)" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 9"/></g>
+      <g class="ring1"><circle cx="110" cy="110" r="92" fill="none" style="stroke:var(--gold)" stroke-opacity=".7" stroke-width="2" stroke-dasharray="60 14 6 14"/></g>
       <path class="hexd" d="M110 28 181 69v82l-71 41-71-41V69z"/>
-      <g class="core"><circle cx="110" cy="110" r="30" fill="url(#gCore)" style="filter:drop-shadow(0 0 16px #2FD4C0)"/>
-        <path d="M110 92 125 101v18l-15 9-15-9v-18z" fill="none" stroke="#FFF6DD" stroke-width="2"/></g>
+      <g class="core"><circle cx="110" cy="110" r="30" fill="url(#gCore)" style="filter:drop-shadow(0 0 16px var(--good))"/>
+        <path d="M110 92 125 101v18l-15 9-15-9v-18z" fill="none" style="stroke:color-mix(in srgb,var(--gold) 25%,white)" stroke-width="2"/></g>
     </svg>
   </div>
   <div class="intro-title">LOL PICK HELPER<small>escolha melhor, a cada partida</small></div>
@@ -1780,8 +1859,19 @@ function setFxLevel(level){ FX.lite = level==="lite"; document.body.classList.to
   if(reduceMotion){ el.remove(); return; }
   const done = () => { el.classList.add("skip"); setTimeout(()=>el.remove(), 400); };
   el.addEventListener("click", done);
-  setTimeout(()=>el.remove(), 3000);
+  let started=false;
+  const start=()=>{ if(started) return; started=true; el.classList.add("go"); setTimeout(()=>el.remove(), 3000); };
+  // cores do tema salvo antes de a abertura começar
+  const ask=async()=>{ try{ const l=await window.pywebview.api.intro_look(); if(l) applyThemeOnly(l); }catch(e){} start(); };
+  if(window.pywebview && window.pywebview.api) ask(); else window.addEventListener("pywebviewready", ask, {once:true});
+  setTimeout(start, 700);
 })();
+function applyThemeOnly(l){
+  const th=(l.theme&&l.theme!=="hextech")?l.theme:"padrao";
+  document.body.dataset.theme=th;
+  const pal=th==="skin"?l.palette:null;
+  if(pal) Object.entries(pal).forEach(([k,v])=>{ if(String(k).startsWith("--")) document.body.style.setProperty(k,v); });
+}
 
 /* menu: indicador deslizante */
 function moveGlider(){
@@ -2185,6 +2275,31 @@ function printSection(id, title){
   const imgs=[...d.images].filter(i=>!i.complete);
   if(!imgs.length) setTimeout(go,150); else { let n=imgs.length; const done=()=>{ if(--n<=0) go(); }; imgs.forEach(i=>{ i.onload=i.onerror=done; }); setTimeout(go,2500); }
 }
+
+/* ---------- perfil do campeão: história, relações e vídeos ---------- */
+async function openProfile(name, tries=0){
+  let dlg=$("profDlg"); if(!dlg){ dlg=document.createElement("div"); dlg.id="profDlg"; dlg.className="prof-dlg"; dlg.setAttribute("role","dialog"); dlg.setAttribute("aria-modal","true");
+    dlg.addEventListener("click",e=>{ if(e.target===dlg||e.target.closest("[data-close]")) dlg.remove(); });
+    document.addEventListener("keydown",function k(e){ if(e.key==="Escape"&&$("profDlg")){ $("profDlg").remove(); } }); document.body.appendChild(dlg); }
+  if(!tries) dlg.innerHTML=`<div class="prof-card"><p class="rp-sub"><span class="spin"></span> Carregando o perfil…</p></div>`;
+  const r=await api("champion_profile", name); if(!$("profDlg")) return;
+  if(!r.ok){ dlg.innerHTML=`<div class="prof-card"><p>${esc(r.msg)}</p><button class="btn" data-close>Fechar</button></div>`; return; }
+  let combos=[]; try{ combos=(await api("champion_combos", name, null)).combos||[]; }catch(e){}
+  const KC={familia:"fam",casal:"love",mentor:"mentor",aliados:"ally",rivais:"rival",inimigos:"enemy"};
+  const rel=r.relations.length?`<div class="prof-tree"><div class="pt-me">${pic(r.name,"icon",r.alias)}<b>${esc(r.name)}</b></div>
+      <div class="pt-list">${r.relations.map(x=>`<button class="pt-r ${KC[x.kind]||""}" onclick="openProfile(${esc(JSON.stringify(x.name))})" title="Abrir o perfil de ${esc(x.name)}"><i aria-hidden="true"></i>${pic(x.name,"icon",x.alias)}<span><b>${esc(x.name)}</b><small>${esc(x.kindLabel)}: ${esc(x.text)}</small></span></button>`).join("")}</div></div>`
+    :`<p class="rp-sub">Nenhuma relação famosa registrada para ${esc(r.name)} ainda.</p>`;
+  const vids=[...r.videos.map(v=>({label:v.label,url:v.url})), ...combos.filter(c=>c.video).slice(0,4).map(c=>({label:`Combo: ${c.name}`,url:c.video}))];
+  dlg.innerHTML=`<div class="prof-card">
+    <div class="prof-hero">${pic(r.name,"splash",r.alias)}<div class="prof-hh"><h2>${esc(r.name)}</h2><p>${esc(r.title||"")}</p></div><button class="btn prof-x" data-close aria-label="Fechar">×</button></div>
+    <div class="prof-body">
+      <div><h3>História</h3>${r.lore?`<div class="prof-lore">${esc(r.lore).split(/\n+/).map(p=>`<p>${p}</p>`).join("")}</div>`:`<p class="rp-sub">${r.loading?"Baixando a história do patch…":"Sem história disponível."}</p>`}
+        <p class="rp-sub"><a href="#" class="prof-link" onclick="api('open_url','${esc(r.universe)}');return false">Ler no Universo de League of Legends</a></p></div>
+      <div><h3>Relações</h3>${rel}<p class="rp-sub">Ligações mais conhecidas da história de Runeterra, incluindo a série Arcane.</p>
+        <h3>Vídeos</h3><div class="prof-vids">${vids.map(v=>`<a href="#" class="pv" onclick="api('open_url',${esc(JSON.stringify(v.url))});return false"><span aria-hidden="true">▶</span>${esc(v.label)}</a>`).join("")}</div></div>
+    </div></div>`;
+  if(!r.lore && tries<6){ setTimeout(()=>{ const d=$("profDlg"); if(d && d.querySelector(".prof-hh h2") && d.querySelector(".prof-hh h2").textContent===r.name) openProfile(name, tries+1); }, 4000); }
+}
 /* ---------- análise das partidas ---------- */
 S.an={sel:null,cache:{}};
 async function renderAnalysis(){
@@ -2497,7 +2612,7 @@ function renderLive(){
       <div class="art${swap?" swap":""}" role="button" tabindex="0" title="Ver runas e itens de ${esc(shown.champ)}" onclick="openChamp(${esc(JSON.stringify(shown.champ))},'${L.position}')">${pic(shown.champ,"loading",shown.alias)}<div class="art-tag">${isBest?"Melhor escolha":"Alternativa"}</div><span class="pic-cta">Ver build completa</span></div>
       <div>
         <div class="kicker">${isBest?"Melhor escolha para você agora":`Comparando com ${esc(best.champ)} <button onclick="focusOn(null)">voltar para a melhor</button>`}</div>
-        <h2 class="champ-name">${esc(shown.champ)}</h2>
+        <h2 class="champ-name">${esc(shown.champ)} <button class="prof-btn" onclick="openProfile(${esc(JSON.stringify(shown.champ))})" title="História, relações e vídeos">Perfil do campeão</button></h2>
         <div class="verdict"><div class="adv ${tone(shown.score)}">${fmt(shown.score)}</div>
           <div class="adv-label">vantagem estimada, em pontos de chance de vitória</div>${stars(shown.comfort)}</div>
         <div class="breakdown" aria-label="De onde vem a nota">${rows}</div>
@@ -3155,8 +3270,10 @@ function tftItem(id){
   return `<img src="${main}" data-main="${main}" data-ini="${esc(String(name).slice(0,2))}" title="${esc(name)}" alt="" loading="lazy" onerror="imgFail(this)">`;
 }
 function traitChip(t){
-  const core=tftCore(t.key), url=`${TFTIMG()}/tft-trait/${kebab(core)}.svg`;
-  return `<span class="trait s${t.style||0}"><img src="${url}" alt="" onerror="this.remove()">${t.numUnits} ${esc(human(core))}</span>`;
+  const core=tftCore(t.key), url=`${TFTIMG()}/tft-trait/${kebab(core)}.svg`, tt=tsTrait(t.key);
+  const nm=tt&&tt.name&&tt.name!==t.key?tt.name:human(core);
+  const nxt=tt&&tt.breaks?tt.breaks.map(b=>b.min).join(" / "):"";
+  return `<span class="trait s${t.style||0}" title="${esc(nm)}${nxt?`: ativa com ${nxt}`:""}"><img src="${url}" alt="" onerror="this.remove()">${t.numUnits} ${esc(nm)}</span>`;
 }
 const pctT = v => v==null?"–":`${(v*100).toFixed(1).replace(".",",")}%`;
 async function loadTft(force){
@@ -3225,6 +3342,210 @@ $("tftReload").addEventListener("click", ()=>loadTft(true));
 $("tftOverlay").addEventListener("click", ()=>api("open_tft_overlay"));
 
 
+
+/* ---------- TFT: explorar e montar comps ---------- */
+S.tset=null; S.tftTab="meta"; S.tExp={q:"",traits:[],src:"all"}; S.tb={id:null,name:"",units:[],augments:[]}; S.tbSel=null; S.tbPick="units"; S.tbF={q:"",cost:0,trait:""}; S.taug=null; S.tSaved=null;
+const tsUnit = k => S.tset && S.tset._u ? S.tset._u[k] : null;
+function tsTrait(k){ return S.tset && S.tset._t ? S.tset._t[k] : null; }
+const tsName = k => { const u=tsUnit(k); return u&&u.name&&u.name!==k ? u.name : unitName(k); };
+function tsTraitName(k){ const t=tsTrait(k); return t&&t.name&&t.name!==k?t.name:human(tftCore(k)); }
+const STYLE_W={1:1,2:2.2,3:3.6,4:5};
+function emblemTrait(item){
+  const nm=String((S.tft&&S.tft.items&&S.tft.items[item])||""); const m=/Emblema d[aeo]s? (.+)/i.exec(nm); if(!m||!S.tset) return null;
+  const want=norm(m[1]); const t=S.tset.traits.find(t=>norm(t.name)===want); return t?t.key:null;
+}
+function activeTraits(keys, itemsByKey){
+  const cnt={}, seen=new Set();
+  for(const k of keys){ if(seen.has(k)) continue; seen.add(k); const u=tsUnit(k); if(!u) continue;
+    const has=new Set(u.traits); for(const t of u.traits) cnt[t]=(cnt[t]||0)+1;
+    for(const it of (itemsByKey&&itemsByKey[k])||[]){ const et=emblemTrait(it); if(et&&!has.has(et)){ has.add(et); cnt[et]=(cnt[et]||0)+1; } } }
+  return Object.entries(cnt).map(([key,n])=>{ const t=tsTrait(key)||{breaks:[]}; let style=0, next=null;
+      for(const b of t.breaks){ if(n>=b.min) style=b.style; else if(next==null) next=b.min; }
+      if(t.breaks.length===1&&t.breaks[0].min===1) style=Math.max(style,3);
+      return {key,numUnits:n,style,next}; })
+    .sort((a,b)=>b.style-a.style||b.numUnits-a.numUnits);
+}
+function compScore(keys){ return activeTraits(keys).reduce((s,t)=>s+(STYLE_W[t.style]||0)+(t.style===0&&t.next&&t.next-t.numUnits===1?0.3:0),0); }
+function growComp(seed, size){
+  const team=[...new Set(seed)]; const pool=S.tset.units.filter(u=>u.traits.length);
+  while(team.length<size){ let best=null,bs=-1e9; const base=compScore(team);
+    for(const u of pool){ if(team.includes(u.key)) continue; const sc=compScore([...team,u.key])-base+u.cost*0.18; if(sc>bs){bs=sc;best=u.key;} }
+    if(!best) break; team.push(best); }
+  return team;
+}
+function genComps(){
+  if(!S.tset) return [];
+  if(S.tset._gen) return S.tset._gen;
+  const out=[], sig=new Set();
+  const push=(name,keys,origin,extra={})=>{ const k=[...keys].sort().join(","); if(sig.has(k)) return; sig.add(k); out.push({name,keys,origin,...extra}); };
+  for(const d of (S.tft&&S.tft.decks)||[]){
+    const nm=(d.name&&(d.name.pt_BR||d.name.en_US))||"Comp", keys=(d.units||[]).map(u=>u.key);
+    push(nm,keys,"opgg",{deck:d, items:Object.fromEntries((d.units||[]).map(u=>[u.key,(u.items||[]).filter(Boolean)]))});
+    for(const [ph,l] of [["early","início"],["middle","meio"]]) if(d[ph]&&(d[ph].units||[]).length) push(`${nm} (${l} de jogo, nível ${d[ph].level||"?"})`, d[ph].units.map(u=>u.characterId), "fase", {parent:nm});
+    if(keys.length<10) push(`${nm} (nível 10)`, growComp(keys,10), "app", {parent:nm});
+  }
+  for(const t of S.tset.traits){
+    const mem=S.tset.units.filter(u=>u.traits.includes(t.key)).sort((a,b)=>b.cost-a.cost);
+    const brks=t.breaks.map(b=>b.min).filter(m=>m>=2&&m<=mem.length&&m<=8);
+    if(!brks.length) continue;
+    const picks=[...new Set([brks[0], brks[brks.length-1], brks.length>2?brks[1]:null].filter(Boolean))];
+    for(const k of picks){ for(const lv of k>=6?[9]:[8,9]){
+      const seed=mem.slice(0,k).map(u=>u.key), keys=growComp(seed,lv), carry=tsName(seed[0]);
+      push(`${tsTraitName(t.key)} ${k} com ${carry} (nível ${lv})`, keys, "app", {main:t.key}); } }
+  }
+  S.tset._gen=out; return out;
+}
+async function ensureTset(){
+  if(S.tset && !S.tset.loading) return S.tset;
+  if(!S.tft) { let r; try{ r=await api("tft_meta"); }catch(e){ r={ok:false}; } if(r.ok){ S.tft=r; } }
+  const r=await api("tft_set"); if(!r.ok){ S.tset={err:r.msg}; return S.tset; }
+  if(r.loading){ S.tset={loading:true}; setTimeout(()=>{ if(S.view==="tft"&&S.tftTab!=="meta"){ S.tset=null; ensureTset().then(renderTftTab); } },2500); return S.tset; }
+  r._u=Object.fromEntries(r.units.map(u=>[u.key,u])); r._t=Object.fromEntries(r.traits.map(t=>[t.key,t])); S.tset=r; return r;
+}
+async function setTftTab(tab){
+  S.tftTab=tab;
+  for(const b of $("tftTabs").querySelectorAll("button")) b.setAttribute("aria-selected", String(b.dataset.tab===tab));
+  $("tftMetaPane").hidden=tab!=="meta"; $("tftExplore").hidden=tab!=="explore"; $("tftBuild").hidden=tab!=="build";
+  if(tab==="meta") return;
+  const box=tab==="explore"?$("tftExplore"):$("tftBuild");
+  if(!S.tset||S.tset.loading) box.innerHTML=`<p class="note"><span class="spin"></span>Carregando unidades e traits do set…</p>`;
+  await ensureTset(); renderTftTab();
+}
+function renderTftTab(){ if(S.tftTab==="explore") renderExplore(); else if(S.tftTab==="build") renderBuilder(); }
+function tsetNote(){
+  if(!S.tset) return ""; if(S.tset.err) return `<p class="cmp-empty">${esc(S.tset.err)}</p>`;
+  if(S.tset.loading) return `<p class="note"><span class="spin"></span>Carregando unidades e traits do set…</p>`;
+  return S.tset.source==="estimado"?`<p class="note-box">Os traits de cada unidade foram deduzidos das comps do OP.GG e podem ter erros. Abra o cliente do LoL e volte aqui para carregar os dados oficiais do set.</p>`:"";
+}
+function miniComp(c, i){
+  const items=c.items||{}, tr=activeTraits(c.keys, items).filter(t=>t.style>0);
+  const s=c.deck&&c.deck.stat?(c.deck.stat.deck||{}):null, tier=c.deck&&c.deck.stat?c.deck.stat.opTier:null;
+  const badge=c.origin==="opgg"?`<span class="badge og">OP.GG${tier?` · tier ${esc(tier)}`:""}</span>`:c.origin==="fase"?`<span class="badge">fase da comp do OP.GG</span>`:`<span class="badge app">montada pelo app</span>`;
+  const keys=[...c.keys].sort((a,b)=>((tsUnit(a)||{}).cost||0)-((tsUnit(b)||{}).cost||0));
+  return `<div class="tcomp"><div class="tc-top"><h3>${esc(c.name)}</h3>${badge}${s&&s.avgPlacement!=null?`<span class="tc-stat">colocação média ${String(s.avgPlacement).replace(".",",")} · top 4 ${pctT(s.top4Rate)}</span>`:""}</div>
+    <div class="tc-units">${keys.map(k=>{ const u=tsUnit(k); return `<span class="tu c${(u||{}).cost||0}" title="${esc(tsName(k))}">${unitImg(k)}<small>${esc(tsName(k))}</small>${(items[k]||[]).length?`<span class="tu-it">${items[k].map(tftItem).join("")}</span>`:""}</span>`; }).join("")}</div>
+    <div class="traits">${tr.map(traitChip).join("")}</div>
+    <div class="tc-act"><button class="btn primary" data-exp-open="${i}">Abrir no montador</button><button class="btn" data-exp-code="${i}">Passar para o jogo</button></div></div>`;
+}
+function renderExplore(){
+  const box=$("tftExplore"); if(!S.tset||S.tset.loading||S.tset.err){ box.innerHTML=tsetNote(); return; }
+  const all=genComps(), f=S.tExp, q=norm(f.q);
+  const list=all.filter(c=>{ if(f.src==="opgg"&&c.origin==="app") return false; if(f.src==="app"&&c.origin!=="app") return false;
+    if(f.traits.length){ const act=new Set(activeTraits(c.keys,c.items).filter(t=>t.style>0).map(t=>t.key)); if(!f.traits.every(t=>act.has(t))) return false; }
+    if(q){ const hay=norm(c.name+" "+c.keys.map(tsName).join(" ")+" "+activeTraits(c.keys).map(t=>tsTraitName(t.key)).join(" ")); if(!q.split(/\s+/).every(w=>hay.includes(w))) return false; }
+    return true; });
+  const traits=S.tset.traits.filter(t=>t.breaks.some(b=>b.min>=2)).sort((a,b)=>tsTraitName(a.key).localeCompare(tsTraitName(b.key)));
+  S.tExpList=list;
+  box.innerHTML=`${tsetNote()}<div class="exp-bar"><input class="inp" id="expQ" type="search" placeholder="Procure por unidade, trait ou nome da comp" value="${esc(f.q)}" aria-label="Procurar comps">
+      <div class="seg" id="expSrc">${[["all","Todas"],["opgg","Do OP.GG"],["app","Montadas pelo app"]].map(([k,l])=>`<button aria-pressed="${f.src===k}" data-src="${k}">${l}</button>`).join("")}</div></div>
+    <div class="exp-traits" id="expTraits" aria-label="Filtrar por trait">${traits.map(t=>`<button class="trait ${f.traits.includes(t.key)?"s3 on":"s0"}" aria-pressed="${f.traits.includes(t.key)}" data-tr="${esc(t.key)}"><img src="${TFTIMG()}/tft-trait/${kebab(tftCore(t.key))}.svg" alt="" onerror="this.remove()">${esc(tsTraitName(t.key))}</button>`).join("")}</div>
+    <p class="rp-sub">${list.length} de ${all.length} comps${f.traits.length?` com ${f.traits.map(tsTraitName).join(" + ")} ativo`:""}. As montadas pelo app combinam as unidades para ativar o máximo de traits e não têm estatísticas.</p>
+    <div id="expList">${list.slice(0,60).map((c,i)=>miniComp(c,i)).join("")||`<p class="cmp-empty">Nenhuma comp com esse filtro. Tente tirar um trait ou monte a sua na aba Montar comp.</p>`}</div>`;
+  const qi=$("expQ"); qi.addEventListener("input",()=>{ clearTimeout(qi._t); qi._t=setTimeout(()=>{ S.tExp.q=qi.value; renderExplore(); const n=$("expQ"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); },250); });
+}
+$("tftExplore").addEventListener("click", async e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.src){ S.tExp.src=b.dataset.src; renderExplore(); }
+  else if(b.dataset.tr){ const t=b.dataset.tr, a=S.tExp.traits; S.tExp.traits=a.includes(t)?a.filter(x=>x!==t):[...a,t]; renderExplore(); }
+  else if(b.dataset.expOpen){ const c=S.tExpList[+b.dataset.expOpen]; S.tb={id:null,name:c.name.slice(0,60),units:c.keys.slice(0,10).map(k=>({key:k,stars:1,items:((c.items||{})[k]||[]).slice(0,3)})),augments:[]}; S.tbSel=null; setTftTab("build"); }
+  else if(b.dataset.expCode){ const c=S.tExpList[+b.dataset.expCode]; copyKeys(c.keys,b); }
+});
+async function copyKeys(keys, btn){
+  const r=await api("tft_custom_code", keys);
+  if(r.ok){ const t=btn.textContent; btn.textContent="Código copiado!"; setTimeout(()=>btn.textContent=t,2500);
+    toast(`Código copiado${r.missing?` (${r.missing} unidade(s) ficaram de fora)`:""}. No TFT, abra o Planejador de Time, clique em Importar e cole com Ctrl+V.`); }
+  else toast(r.msg||"Não consegui copiar o código.");
+}
+/* montador */
+function tbItems(){ return Object.fromEntries(S.tb.units.map(u=>[u.key,u.items])); }
+function renderBuilder(){
+  const box=$("tftBuild"); if(!S.tset||S.tset.loading||S.tset.err){ box.innerHTML=tsetNote(); return; }
+  if(!S.tSaved){ api("tft_saved").then(r=>{ S.tSaved=r||[]; if(S.tftTab==="build") renderBuilder(); }); S.tSaved=[]; }
+  const tb=S.tb, tr=activeTraits(tb.units.map(u=>u.key), tbItems());
+  const cost=tb.units.reduce((s,u)=>s+((tsUnit(u.key)||{}).cost||0)*(u.stars===2?3:u.stars===3?9:1),0);
+  const slots=[...tb.units, ...Array(Math.max(0,10-tb.units.length)).fill(null)].map((u,i)=>{
+    if(!u) return `<div class="tb-slot empty" aria-hidden="true"></div>`;
+    const x=tsUnit(u.key)||{};
+    return `<div class="tb-slot c${x.cost||0}${S.tbSel===i?" sel":""}">
+      <button class="tb-u" data-sel="${i}" title="Escolher itens de ${esc(tsName(u.key))}">${unitImg(u.key)}</button>
+      <button class="tb-star" data-star="${i}" title="Trocar estrelas">${"★".repeat(u.stars)}</button>
+      <button class="tb-rm" data-rm="${i}" aria-label="Tirar ${esc(tsName(u.key))}">×</button>
+      <small>${esc(tsName(u.key))}</small>
+      <div class="tb-its">${[0,1,2].map(j=>u.items[j]?`<button data-rmit="${i}:${j}" title="Tirar ${esc((S.tft.items||{})[u.items[j]]||"")}">${tftItem(u.items[j])}</button>`:`<button class="ei" data-sel="${i}" aria-label="Adicionar item"></button>`).join("")}</div></div>`; }).join("");
+  const augs=(S.taug||[]), augBy=Object.fromEntries(augs.map(a=>[a.key,a]));
+  box.innerHTML=`${tsetNote()}<div class="tb-wrap"><div class="tb-left">
+      <div class="tb-head"><input class="inp" id="tbName" placeholder="Nome da comp" value="${esc(tb.name)}" maxlength="60" aria-label="Nome da comp"><span class="rp-sub">${tb.units.length}/10 unidades · nível ${Math.max(1,tb.units.length)} · ${cost} de ouro</span></div>
+      <div class="tb-team">${slots}</div>
+      <h4>Traits ativos</h4><div class="traits">${tr.map(traitChip).join("")||`<span class="rp-sub">Adicione unidades para ver os traits.</span>`}</div>
+      ${tr.filter(t=>t.next).length?`<p class="rp-sub">Perto do próximo nível: ${tr.filter(t=>t.next&&t.next-t.numUnits<=2).map(t=>`${esc(tsTraitName(t.key))} (falta${t.next-t.numUnits>1?"m":""} ${t.next-t.numUnits})`).join(", ")||"nenhum"}.</p>`:""}
+      <h4>Aprimoramentos</h4><div class="tb-augs">${[0,1,2].map(j=>{ const a=augBy[tb.augments[j]]; return tb.augments[j]?`<button class="tb-aug" data-rmaug="${j}" title="Tirar">${a&&a.img?`<img src="${esc(a.img)}" alt="">`:""}<span><b>${esc(a?a.name:tb.augments[j])}</b><small>${esc(a?a.desc:"")}</small></span></button>`:`<button class="tb-aug empty" data-pick="augs">Escolher aprimoramento ${j+1}</button>`; }).join("")}</div>
+      <div class="tb-act"><button class="btn primary" id="tbSave">Salvar comp</button><button class="btn" id="tbCode">Passar para o jogo</button><button class="btn" id="tbUse">Usar no jogo</button><button class="btn" id="tbFill" title="Completa as vagas com as unidades que mais ativam traits">Completar automaticamente</button><button class="link" id="tbClear">Limpar</button></div>
+      ${S.tSaved.length?`<h4>Comps salvas</h4><div class="tb-saved">${S.tSaved.map(c=>`<div class="tbs"><button class="link" data-load="${esc(c.id)}">${esc(c.name)}</button><span class="tbs-u">${c.units.slice(0,10).map(u=>unitImg(u.key)).join("")}</span><button class="tb-rm" data-del="${esc(c.id)}" aria-label="Apagar ${esc(c.name)}">×</button></div>`).join("")}</div>`:""}
+    </div><div class="tb-right"><div class="seg" id="tbPickTabs">${[["units","Unidades"],["items","Itens"],["augs","Aprimoramentos"]].map(([k,l])=>`<button aria-pressed="${S.tbPick===k}" data-pick="${k}">${l}</button>`).join("")}</div><div id="tbPicker">${pickerHtml()}</div></div></div>`;
+  const nm=$("tbName"); nm.addEventListener("input",()=>{ S.tb.name=nm.value; });
+  const pq=$("tbPq"); if(pq) pq.addEventListener("input",()=>{ clearTimeout(pq._t); pq._t=setTimeout(()=>{ S.tbF.q=pq.value; $("tbPicker").innerHTML=pickerHtml(); bindPq(); },200); });
+}
+function bindPq(){ const pq=$("tbPq"); if(!pq) return; pq.focus(); pq.setSelectionRange(pq.value.length,pq.value.length); pq.addEventListener("input",()=>{ clearTimeout(pq._t); pq._t=setTimeout(()=>{ S.tbF.q=pq.value; $("tbPicker").innerHTML=pickerHtml(); bindPq(); },200); }); }
+function pickerHtml(){
+  const f=S.tbF, q=norm(f.q);
+  if(S.tbPick==="units"){
+    const traits=[...S.tset.traits].sort((a,b)=>tsTraitName(a.key).localeCompare(tsTraitName(b.key)));
+    const us=S.tset.units.filter(u=>(!f.cost||u.cost===f.cost)&&(!f.trait||u.traits.includes(f.trait))&&(!q||norm(tsName(u.key)+" "+u.traits.map(tsTraitName).join(" ")).includes(q)))
+      .sort((a,b)=>a.cost-b.cost||tsName(a.key).localeCompare(tsName(b.key)));
+    const inTeam=new Set(S.tb.units.map(u=>u.key));
+    return `<div class="tbp-bar"><input class="inp" id="tbPq" type="search" placeholder="Unidade ou trait" value="${esc(f.q)}" aria-label="Procurar unidade">
+      <div class="seg">${[0,1,2,3,4,5].map(c=>`<button aria-pressed="${f.cost===c}" data-cost="${c}">${c?`${c} ouro`:"Todos"}</button>`).join("")}</div>
+      <select class="inp" id="tbTrait" aria-label="Filtrar por trait"><option value="">Todos os traits</option>${traits.map(t=>`<option value="${esc(t.key)}"${f.trait===t.key?" selected":""}>${esc(tsTraitName(t.key))}</option>`).join("")}</select></div>
+      <div class="tbp-grid">${us.map(u=>`<button class="tbp-u c${u.cost}${inTeam.has(u.key)?" in":""}" data-add="${esc(u.key)}" title="${esc(tsName(u.key))}: ${esc(u.traits.map(tsTraitName).join(", "))}">${unitImg(u.key)}<b>${esc(tsName(u.key))}</b><small>${esc(u.traits.map(tsTraitName).join(" · "))}</small></button>`).join("")||`<p class="rp-sub">Nenhuma unidade com esse filtro.</p>`}</div>`;
+  }
+  if(S.tbPick==="items"){
+    const sel=S.tbSel!=null?S.tb.units[S.tbSel]:null;
+    if(!sel) return `<p class="rp-sub">Clique numa unidade do time para escolher os itens dela.</p>`;
+    const names=S.tft.items||{}, rec=S.tft.recipes||{};
+    const ids=Object.keys(rec).filter(id=>!q||norm(names[id]||id).includes(q)).sort((a,b)=>(names[a]||a).localeCompare(names[b]||b));
+    const comp=S.tft.components||{};
+    return `<div class="tbp-bar"><b>Itens para ${esc(tsName(sel.key))}</b> <button class="btn" data-suggest="${esc(sel.key)}">Ver os mais usados nela</button><input class="inp" id="tbPq" type="search" placeholder="Procurar item" value="${esc(f.q)}" aria-label="Procurar item"></div>
+      <div id="tbSug"></div>
+      <div class="tbp-items">${ids.map(id=>`<button class="tbp-i" data-item="${esc(id)}" title="${esc((names[id]||id)+": "+(rec[id]||[]).map(c=>comp[c]||c).join(" + "))}">${tftItem(id)}<span>${esc(names[id]||human(tftCore(id)))}</span><small>${(rec[id]||[]).map(tftItem).join("")}</small></button>`).join("")}</div>`;
+  }
+  if(!S.taug){ api("tft_augment_list").then(r=>{ S.taug=r.ok?r.augments:[]; if(S.tbPick==="augs") $("tbPicker").innerHTML=pickerHtml(), bindPq(); }); return `<p class="rp-sub"><span class="spin"></span>Carregando aprimoramentos…</p>`; }
+  const tiers=["Prata","Ouro","Prismático"];
+  const list=S.taug.filter(a=>(!f.tier||a.tier===f.tier)&&(!q||norm(a.name+" "+a.desc).includes(q)));
+  return `<div class="tbp-bar"><input class="inp" id="tbPq" type="search" placeholder="Procurar aprimoramento (nome ou efeito)" value="${esc(f.q)}" aria-label="Procurar aprimoramento">
+      <div class="seg">${["",...tiers].map(t=>`<button aria-pressed="${(f.tier||"")===t}" data-atier="${t}">${t||"Todos"}</button>`).join("")}</div></div>
+    <p class="rp-sub">Só o que cada aprimoramento faz, sem taxas de vitória.</p>
+    <div class="tbp-augs">${list.slice(0,120).map(a=>`<button class="tbp-a${S.tb.augments.includes(a.key)?" in":""}" data-aug="${esc(a.key)}">${a.img?`<img src="${esc(a.img)}" alt="" loading="lazy">`:""}<span><b>${esc(a.name)}</b> <em>${esc(a.tier)}</em><small>${esc(a.desc)}</small></span></button>`).join("")||`<p class="rp-sub">Nada encontrado.</p>`}</div>`;
+}
+$("tftBuild").addEventListener("change", e=>{ if(e.target.id==="tbTrait"){ S.tbF.trait=e.target.value; $("tbPicker").innerHTML=pickerHtml(); } });
+$("tftBuild").addEventListener("click", async e=>{
+  const b=e.target.closest("button"); if(!b) return; const d=b.dataset, tb=S.tb;
+  if(d.pick){ S.tbPick=d.pick; S.tbF.q=""; renderBuilder(); return; }
+  if(d.cost!=null){ S.tbF.cost=+d.cost; $("tbPicker").innerHTML=pickerHtml(); return; }
+  if(d.atier!=null){ S.tbF.tier=d.atier; $("tbPicker").innerHTML=pickerHtml(); return; }
+  if(d.add){ const i=tb.units.findIndex(u=>u.key===d.add); if(i>=0) tb.units.splice(i,1); else if(tb.units.length<10) tb.units.push({key:d.add,stars:1,items:[]}); else { toast("O time já tem 10 unidades."); return; } renderBuilder(); return; }
+  if(d.rm!=null){ tb.units.splice(+d.rm,1); S.tbSel=null; renderBuilder(); return; }
+  if(d.star!=null){ const u=tb.units[+d.star]; u.stars=u.stars%3+1; renderBuilder(); return; }
+  if(d.sel!=null){ S.tbSel=+d.sel; S.tbPick="items"; S.tbF.q=""; renderBuilder(); return; }
+  if(d.rmit){ const [i,j]=d.rmit.split(":").map(Number); tb.units[i].items.splice(j,1); renderBuilder(); return; }
+  if(d.item){ const u=tb.units[S.tbSel]; if(!u) return; if(u.items.length>=3){ toast("Cada unidade leva até 3 itens."); return; } u.items.push(d.item); renderBuilder(); return; }
+  if(d.apply){ const u=tb.units[S.tbSel]; if(u){ u.items=JSON.parse(d.apply).slice(0,3); renderBuilder(); } return; }
+  if(d.suggest){ const box=$("tbSug"); box.innerHTML=`<p class="rp-sub"><span class="spin"></span>Buscando no OP.GG…</p>`;
+    let r; try{ r=await api("tft_unit_items", d.suggest); }catch(err){ r={ok:false}; }
+    if(!$("tbSug")) return;
+    $("tbSug").innerHTML=r.ok&&r.builds.length?`<div class="tb-sug">${r.builds.map(x=>`<button class="tbp-i" data-apply='${esc(JSON.stringify(x.itemNames||[]))}' title="Usar estes itens">${(x.itemNames||[]).map(tftItem).join("")}<small>colocação ${String(x.avgPlacement).replace(".",",")}</small></button>`).join("")}</div>`:`<p class="rp-sub">${esc(r.msg||"Sem dados para essa unidade.")}</p>`; return; }
+  if(d.aug){ const i=tb.augments.indexOf(d.aug); if(i>=0) tb.augments.splice(i,1); else if(tb.augments.length<3) tb.augments.push(d.aug); else { toast("Escolha até 3 aprimoramentos."); return; } renderBuilder(); return; }
+  if(d.rmaug!=null){ tb.augments.splice(+d.rmaug,1); renderBuilder(); return; }
+  if(d.load){ const c=S.tSaved.find(x=>x.id===d.load); if(c){ S.tb=JSON.parse(JSON.stringify({id:c.id,name:c.name,units:c.units,augments:c.augments||[]})); S.tbSel=null; renderBuilder(); } return; }
+  if(d.del){ await api("tft_delete_comp", d.del); S.tSaved=S.tSaved.filter(x=>x.id!==d.del); renderBuilder(); return; }
+  if(b.id==="tbFill"){ const keys=growComp(tb.units.map(u=>u.key), Math.max(8, tb.units.length)); for(const k of keys) if(!tb.units.some(u=>u.key===k)) tb.units.push({key:k,stars:1,items:[]}); renderBuilder(); return; }
+  if(b.id==="tbClear"){ S.tb={id:null,name:"",units:[],augments:[]}; S.tbSel=null; renderBuilder(); return; }
+  if(!tb.units.length&&["tbSave","tbCode","tbUse"].includes(b.id)){ toast("Adicione unidades primeiro."); return; }
+  if(b.id==="tbSave"){ const r=await api("tft_save_comp", {...tb, name:tb.name||"Minha comp", set:S.tset.set}); if(r){ tb.id=r.id; S.tSaved=[r,...S.tSaved.filter(x=>x.id!==r.id)]; renderBuilder(); toast("Comp salva."); } return; }
+  if(b.id==="tbCode"){ copyKeys(tb.units.map(u=>u.key), b); return; }
+  if(b.id==="tbUse"){ const ok=await api("tft_use_custom", {...tb, name:tb.name||"Minha comp", traits:activeTraits(tb.units.map(u=>u.key),tbItems())}); if(ok){ await api("open_tft_overlay"); toast("Comp em uso. A janela de TFT mostra as unidades e os itens dela."); } return; }
+});
+$("tftTabs").addEventListener("click", e=>{ const b=e.target.closest("button[data-tab]"); if(b) setTftTab(b.dataset.tab); });
+
 /* ---------------- página do campeão ---------------- */
 S.champPages = {}; S.cp = null;
 function openChamp(name, pos, queue){
@@ -3257,7 +3578,7 @@ async function loadExplain(name){
   if(!r.ok){ box.innerHTML=`<h3>Sobre o campeão</h3><p class="rp-sub">${esc(r.msg)}</p>`; return; }
   const list=(t,a,cls="")=>a&&a.length?`<div class="ex-b"><h4>${t}</h4><ul class="${cls}">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:"";
   const diff=r.difficulty?`<span class="ex-diff" title="Dificuldade ${r.difficulty} de 10">${"●".repeat(Math.round(r.difficulty/2))}${"○".repeat(5-Math.round(r.difficulty/2))} dificuldade</span>`:"";
-  box.innerHTML=`<h3>Sobre ${esc(r.name)}${r.title?` <small class="rp-sub">${esc(r.title)}</small>`:""}</h3>
+  box.innerHTML=`<h3>Sobre ${esc(r.name)}${r.title?` <small class="rp-sub">${esc(r.title)}</small>`:""} <button class="prof-btn" onclick="openProfile(${esc(JSON.stringify(r.name))})">Perfil do campeão</button></h3>
     <p class="ex-role">${esc(r.role)} ${diff}</p>
     <div class="ex-combo"><h4>Combos</h4>${(r.opggCombos||[]).length?`<div class="ex-op">${r.opggCombos.map(c=>`<div class="cb"><code><span class="ck">${esc(c.name)}</span></code>${c.video?`<a href="#" onclick="api('open_url',${esc(JSON.stringify(c.video))});return false">ver vídeo do combo</a>`:""}</div>`).join("")}<small class="rp-sub">Combos do OP.GG, com vídeos.</small></div>`:""}${r.combos.map(c=>`<div class="cb"><code>${c.seq.split(" > ").map(k=>`<span class="ck k-${esc(k.replace(/[^QWERA]/g,"")||"x")}">${esc(k)}</span>`).join('<i>›</i>')}</code><small>${esc(c.why)}${c.known?"":" (sugestão gerada pelas habilidades)"}</small></div>`).join("")}</div>
     <div class="ex-sp">${r.passive&&r.passive.name?`<div class="sp"><span class="sk-key">P</span><div><b>${esc(r.passive.name)}</b><p>${esc(r.passive.desc)}</p></div></div>`:""}${r.spells.map(sp=>`<div class="sp"><span class="sk-key k-${sp.key}">${sp.key}</span><div><b>${esc(sp.name)}</b>${sp.cd?` <small class="rp-sub">recarga ${esc(String(sp.cd).replace(/\//g," / "))} s</small>`:""}${sp.desc?`<p>${esc(sp.desc)}</p>`:""}</div></div>`).join("")}</div>

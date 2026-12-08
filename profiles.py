@@ -217,7 +217,8 @@ def build_details(full):
         except (KeyError, ValueError):
             continue
         out[cid] = {
-            "title": c.get("title") or "", "blurb": c.get("blurb") or "", "tags": c.get("tags") or [],
+            "title": c.get("title") or "", "blurb": c.get("blurb") or "", "lore": _clean(c.get("lore"))[:4000],
+            "tags": c.get("tags") or [],
             "partype": c.get("partype") or "", "info": c.get("info") or {},
             "allytips": c.get("allytips") or [], "enemytips": c.get("enemytips") or [],
             "passive": {"name": (c.get("passive") or {}).get("name") or "",
