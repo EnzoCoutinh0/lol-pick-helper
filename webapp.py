@@ -1055,7 +1055,7 @@ class Backend:
             threading.Thread(target=run, daemon=True).start()
         return None
 
-    def _comp_pick(self, position, enemy_ids, ally_ids, taken, owned_ids, cfg, duo=None):
+    def _comp_pick(self, position, enemy_ids, ally_ids, taken, owned_ids, cfg, duo=None, ranked=None):
         """Melhor campeão contra a composição inimiga e para o que falta no seu time:
         o melhor da sua lista e o melhor no geral (ideias fora da lista), com os motivos."""
         prof = self._profiles()
@@ -1189,7 +1189,20 @@ class Backend:
                     "comfort": r["comfort"], "tier": r["tier"], "owned": r["owned"],
                     "fits": len([k for k in r["parts"] if k not in ("meta", "lane", "comfort", "duo")]),
                     "duo": round(r["parts"].get("duo", 0), 1)}
-        mine = [out(r) for r in rows if r["inPool"] and r["owned"]][:3]
+        if ranked:
+            # a coluna da sua lista segue a mesma ordem e a mesma nota da recomendação principal (logo abaixo),
+            # com os motivos de composição de cada um: as duas partes da tela nunca discordam
+            by_cid = {r["cid"]: r for r in rows}
+            mine = []
+            for champ, score in ranked[:3]:
+                cid = self._id(champ)
+                if cid is None or cid not in self._champs:
+                    continue
+                r = by_cid.get(cid) or {"cid": cid, "score": 0, "parts": {}, "why": [], "inPool": True,
+                                        "comfort": pool.get(cid, 0), "tier": None, "owned": True}
+                mine.append({**out(r), "score": round(score, 2)})
+        else:
+            mine = [out(r) for r in rows if r["inPool"] and r["owned"]][:3]
         overall = [out(r) for r in rows if not r["inPool"]][:4]
         if not (mine or overall):
             return None
@@ -1863,7 +1876,7 @@ class Backend:
                 position, [self._id(e) for e in enemies], [self._id(a) for a in allies],
                 {i for i in (self._id(n) for n in enemies + allies + banned) if i is not None},
                 ({self._id(n) for n in s["owned"]} - {None}) if s.get("owned") else set(), cfg,
-                duo=self._duo_partner(s, position))),
+                duo=self._duo_partner(s, position), ranked=[(c, sc) for sc, c, _cm, _r, _p in results])),
             "queueKind": s.get("queue"),
             "duo": next(({"partner": self._champ_obj(self._canon(n)), "pos": core.POS_ALIASES.get(p, p)}
                          for n, p in (s.get("ally_positions") or {}).items()

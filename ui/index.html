@@ -1830,7 +1830,7 @@ function compPickHtml(L){
     <button class="cpk-main" onclick="${kind==="mine"?`focusOn(${esc(JSON.stringify(c.name))})`:`openChamp(${esc(JSON.stringify(c.name))},'${L.position}')`}" title="${kind==="mine"?"Comparar com a melhor escolha":"Ver runas e itens"}">
       <span class="face">${pic(c.name,"icon",c.alias)}</span>
       <span class="cpk-n"><b>${esc(c.name)}</b><small>${c.fits?`resolve ${c.fits} ponto${c.fits>1?"s":""}`:P.lane?`pelo confronto com ${esc(P.lane)}`:"pelo meta"}${c.tier?` · tier ${["OP","S","A","B","C","D"][c.tier]||c.tier}`:""}${kind==="mine"&&c.comfort?` · ${"★".repeat(Math.round(c.comfort))}`:""}${c.duo>=0.5?` · combina com ${esc(P.duo)}`:""}</small></span>
-      <span class="cpk-s ${tone(c.score)}-t">${fmt(c.score)}</span></button>
+      ${kind==="mine"?`<span class="cpk-s ${tone(c.score)}-t" title="Mesma nota da recomendação principal">${fmt(c.score)}</span>`:""}</button>
     ${i===0&&c.why.length?`<ul>${c.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}
     ${kind==="all"?(c.owned?`<button class="ct-add" onclick="addCounter(${esc(JSON.stringify(c.name))},'${L.position}')">+ Adicionar à lista</button>`:`<span class="tagx">você não tem</span>`):""}
   </div>`;
@@ -1840,7 +1840,7 @@ function compPickHtml(L){
     ${P.duo?`<p class="rp-sub" style="margin:4px 0 0">Também pesa quem vai bem junto com ${esc(P.duo)} (${esc(P.duoPos)}), pelas partidas do OP.GG.</p>`:""}
     ${P.needs.length?`<ul class="cpk-needs">${P.needs.map(n=>`<li>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</li>`).join("")}</ul>`:`<p class="rp-sub">Nada falta no seu time até agora; a escolha pesa o meta${P.lane?` e o confronto com ${esc(P.lane)}`:""}.</p>`}
     ${(P.plan||[]).length?`<div class="cpk-plan"><h4>Plano de jogo</h4>${P.plan.map(x=>`<div class="pp ${x.kind}"><b>${x.kind==="vantagem"?"Vantagem":x.kind==="cuidado"?"Cuidado":"Plano"}</b><span>${esc(x.text)}</span></div>`).join("")}</div>`:""}
-    <div class="cpk-g">${col("Melhor que você sabe jogar","Da sua lista para essa posição",P.mine,"mine")}${col("Melhor no geral","Ideias fora da sua lista, fortes nessa posição",P.overall,"all")}</div>
+    <div class="cpk-g">${col("Melhor que você sabe jogar","Da sua lista, na mesma ordem da recomendação principal",P.mine,"mine")}${col("Melhor no geral","Ideias fora da sua lista, pelo que resolvem nesta partida e pela força no patch",P.overall,"all")}</div>
   </section>`;
 }
 function teamCompHtml(c, pos, hideSuggest){

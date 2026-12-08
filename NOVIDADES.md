@@ -1,3 +1,8 @@
+## Novidades da versão 5.1.2
+
+- "Contra essa composição": a coluna "Melhor que você sabe jogar" agora segue a mesma ordem e a mesma nota da recomendação principal logo abaixo, com os motivos de composição de cada campeão. Antes eram duas contas diferentes e podiam indicar campeões diferentes.
+- "Melhor no geral" não mostra mais uma nota numa escala diferente: mostra o que cada ideia resolve, o tier e o confronto.
+
 ## Novidades da versão 5.1.1
 
 - Corrigido um fechamento repentino do programa: a camada que marca a loja do TFT era recriada a cada partida, e os restos dela podiam ser apagados por outra parte do programa, o que derrubava tudo (erro 0x80000003). Agora ela vive numa única thread durante a sessão e só é fechada nela mesma.
