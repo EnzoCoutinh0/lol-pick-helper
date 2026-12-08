@@ -365,22 +365,41 @@ def _close(a, b):
     return _dist(a, b, 2) is not None
 
 
+# A camada de molduras usa o tkinter numa thread própria. Objetos do Tk só podem ser criados e apagados
+# na thread que criou o Tk: apagar em outra (até pelo coletor de lixo) derruba o programa
+# ("Tcl_AsyncDelete", erro 0x80000003). Por isso existe uma única thread do Tk durante toda a sessão:
+# parar só esconde a camada, e o Tk só é destruído no fim, dentro da própria thread.
+_HL = {"thread": None, "reader": None, "quit": False, "lock": threading.Lock()}
+
+
+def shutdown_overlay():
+    """Fecha a camada de molduras (chame ao sair do programa)."""
+    _HL["reader"] = None
+    _HL["quit"] = True
+    t = _HL["thread"]
+    if t is not None and t.is_alive():
+        t.join(timeout=2)
+
+
 class Highlighter:
     """Camada transparente, sempre por cima e que deixa os cliques passarem, com molduras na loja."""
 
     def __init__(self, reader):
         self.reader = reader
-        self._stop = threading.Event()
-        self._thread = None
 
     def start(self):
         if os.name != "nt":
             return
-        self._thread = threading.Thread(target=self._run, daemon=True)
-        self._thread.start()
+        with _HL["lock"]:
+            _HL["reader"] = self.reader
+            _HL["quit"] = False
+            if _HL["thread"] is None or not _HL["thread"].is_alive():
+                _HL["thread"] = threading.Thread(target=self._run, daemon=True, name="tft-overlay")
+                _HL["thread"].start()
 
     def stop(self):
-        self._stop.set()
+        if _HL["reader"] is self.reader:
+            _HL["reader"] = None  # a thread continua viva e só esconde a camada
 
     def _run(self):
         """Janela pequena, só do tamanho da faixa da loja, e só com o jogo aberto: nunca cobre o cliente."""
@@ -417,15 +436,30 @@ class Highlighter:
                 state["shown"] = False
 
         def draw():
-            if self._stop.is_set():
-                root.destroy()
+            if _HL["quit"]:
+                root.quit()
                 return
-            st = self.reader.state
+            try:
+                tick()
+            except Exception:  # um erro de desenho não pode parar a camada
+                try:
+                    hide()
+                except Exception:
+                    pass
+                root.after(1000, draw)
+
+        def tick():
+            reader = _HL["reader"]
+            if reader is None:
+                hide()
+                root.after(300, draw)
+                return
+            st = reader.state
             reg = st.get("region")
             wanted = [s for s in st.get("slots", []) if s.get("wanted")]
             # jogo na tela: janela do jogo encontrada ou unidades de verdade lidas na faixa da loja
             game_visible = bool(reg and (reg.get("window") or sum(1 for x in st.get("slots", []) if x.get("unit")) >= 2))
-            if not (reg and st.get("running") and game_visible and wanted and self.reader.mark_game):
+            if not (reg and st.get("running") and game_visible and wanted and reader.mark_game):
                 hide()
                 root.after(300, draw)
                 return
@@ -463,4 +497,15 @@ class Highlighter:
             root.after(250, draw)
 
         root.after(250, draw)
-        root.mainloop()
+        try:
+            root.mainloop()
+        finally:
+            # tudo do Tk é apagado aqui mesmo, na thread dele
+            try:
+                root.destroy()
+            except Exception:
+                pass
+            canvas = root = None
+            state.clear()
+            import gc
+            gc.collect()

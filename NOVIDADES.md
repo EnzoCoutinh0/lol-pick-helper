@@ -1,3 +1,8 @@
+## Novidades da versão 5.1.1
+
+- Corrigido um fechamento repentino do programa: a camada que marca a loja do TFT era recriada a cada partida, e os restos dela podiam ser apagados por outra parte do programa, o que derrubava tudo (erro 0x80000003). Agora ela vive numa única thread durante a sessão e só é fechada nela mesma.
+- Outras pequenas proteções contra erros na explicação dos campeões e na área de transferência.
+
 ## Novidades da versão 5.1
 
 **Correções**

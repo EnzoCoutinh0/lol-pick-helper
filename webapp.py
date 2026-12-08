@@ -848,7 +848,7 @@ class Backend:
             except (OSError, ValueError):
                 d = {"v": None, "data": {}}
             self._details = d
-        if d.get("v") != self._dd_version and self._prof and not self._prof.get("loading"):
+        if d.get("v") != self._dd_version and getattr(self, "_prof", None) and not self._prof.get("loading"):
             self._prof["v"] = None  # refaz perfis e detalhes no patch novo
             self._profiles()
         return d.get("data") or {}
@@ -3736,9 +3736,7 @@ class Backend:
                 subprocess.run(["clip"], input=text.encode("utf-16le"), check=True,
                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 return True
-            import tkinter
-            r = tkinter.Tk(); r.withdraw(); r.clipboard_clear(); r.clipboard_append(text); r.update(); r.destroy()
-            return True
+            return False  # fora do Windows (não usamos o tkinter aqui: ele derruba o programa se for apagado em outra thread)
         except Exception:
             return False
 
@@ -3770,6 +3768,10 @@ class Backend:
         self._stats_stop.set()
         self._shop.stop()
         self.close_tft_overlay()
+        try:
+            shop.shutdown_overlay()
+        except Exception:
+            pass
 
 
 def run():
