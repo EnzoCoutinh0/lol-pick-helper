@@ -1,3 +1,14 @@
+## Novidades da versão 3.7
+
+- **Builds corrigidas:** runas, feitiços e itens voltaram a aparecer (o erro "KeyError: 0" vinha do formato do OP.GG). Os feitiços aparecem com nome.
+- **Itens com opções:** além dos 3 itens principais, a página do campeão e a tela do ARAM mostram outras opções de itens principais e as melhores opções para o 4º, 5º e 6º item, com taxa de vitória.
+- **ARAM e ARAM: Caos separados:** no ARAM normal aparecem runas, feitiços e itens; no Caos aparecem os aprimoramentos, feitiços e itens, sem runas.
+- **Aprimoramentos certos:** saíram os que o OP.GG manda sem nome e com nota estranha (170). Os mais escolhidos vêm primeiro, com a nota de desempenho (0 a 100) e a porcentagem de escolha.
+- **TFT: comps para o que você tem:** o programa percebe quando você compra uma unidade na loja e sugere as comps que mais aproveitam as suas unidades. Dá para trocar de comp com um toque.
+- **TFT mais discreto:** em cima do jogo, a carta da sua comp ganha só cantoneiras douradas finas. Também dá para desligar as marcas no jogo e ver só na janela do TFT.
+- **Ícones animados:** a engrenagem gira, as barras sobem, os ponteiros do relógio giram, uma abelhinha passa pela colmeia, uma flecha bate no escudo e cai, a mira procura e foca, e as flechas de comparar se alinham.
+- **Abertura mais leve** e dica do menu que não fica mais atrás das janelas.
+
 ## Novidades da versão 3.6
 
 - **Abre sozinho no meio da partida:** ao abrir o programa com uma partida já rolando, ou quando a partida começa, ele detecta o jogo e abre a tela do seu campeão. No Summoner's Rift abre a página do campeão na sua rota (runas, itens, habilidades e confrontos); no ARAM, no ARAM: Caos e na Arena abre a tela da partida com a build e os aprimoramentos.

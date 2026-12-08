@@ -95,6 +95,8 @@ class ShopReader:
         self.get_targets = get_targets
         self.on_update = on_update
         self.state = {"running": False, "slots": [], "error": None, "updated": 0, "available": None}
+        self.mark_game = True
+        self.on_buy = None
         self.offset_y = 0.0
         self._stop = threading.Event()
         self._thread = None
@@ -132,8 +134,21 @@ class ShopReader:
         self.state.update(running=True, error=None)
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
-        self._overlay = Highlighter(self)
-        self._overlay.start()
+        if self.mark_game:
+            self._overlay = Highlighter(self)
+            self._overlay.start()
+
+    def set_mark_game(self, on):
+        """Liga/desliga as marcas em cima do jogo (a janela do TFT continua mostrando a loja)."""
+        self.mark_game = bool(on)
+        if not self.state.get("running"):
+            return
+        if on and self._overlay is None:
+            self._overlay = Highlighter(self)
+            self._overlay.start()
+        elif not on and self._overlay is not None:
+            self._overlay.stop()
+            self._overlay = None
 
     def stop(self):
         self._stop.set()
@@ -231,10 +246,26 @@ class ShopReader:
         ImageGrab.grab(bbox=(x1 - 20, reg["card_top"] - 10, x2 + 20, y2 + 10), all_screens=True).save(path)
         return path
 
+    def _detect_buys(self, prev, slots):
+        """Carta que some de um espaço com o resto da loja igual = você comprou."""
+        if not prev or len(prev) != len(slots):
+            return
+        same = sum(1 for a, b in zip(prev, slots) if a.get("unit") == b.get("unit") and a.get("unit"))
+        for a, b in zip(prev, slots):
+            gone = a.get("unit") and not b.get("unit") and not str(b.get("text") or "").strip()
+            if gone and same >= 1 and self.on_buy:
+                try:
+                    self.on_buy(a["unit"])
+                except Exception:
+                    pass
+
     def _run(self):
+        prev = None
         while not self._stop.is_set():
             try:
                 slots, reg = self.read_once()
+                self._detect_buys(prev, slots)
+                prev = slots
                 self.state.update(slots=slots, error=None, updated=time.time(), region=reg)
                 if self.on_update:
                     self.on_update()
@@ -340,18 +371,17 @@ class Highlighter:
                 reg = {**reg, "card_top": reg["card_top"] - vy, "card_bottom": reg["card_bottom"] - vy}
                 slot_w = (x2 - x1) / 5
                 for s in st.get("slots", []):
-                    if not s.get("unit"):
+                    if not s.get("wanted"):
                         continue
-                    left = int(x1 + s["slot"] * slot_w) + 1
-                    right = int(x1 + (s["slot"] + 1) * slot_w) - 6
-                    color = "#F2C94C" if s.get("wanted") else "#7FA7D9"
-                    width = 5 if s.get("wanted") else 2
-                    canvas.create_rectangle(left, reg["card_top"], right, reg["card_bottom"], outline=color, width=width)
-                    if s.get("wanted"):
-                        canvas.create_rectangle(left, reg["card_top"] - 26, left + 112, reg["card_top"] - 2,
-                                                fill="#C8AA6E", outline="")
-                        canvas.create_text(left + 8, reg["card_top"] - 14, text="COMPRAR", anchor="w",
-                                           fill="#0A1428", font=("Segoe UI Semibold", 11))
+                    # destaque discreto: cantoneiras douradas e um fio fino, sem cobrir a carta
+                    l = int(x1 + s["slot"] * slot_w) + 1
+                    r = int(x1 + (s["slot"] + 1) * slot_w) - 6
+                    t, b = reg["card_top"], reg["card_bottom"]
+                    canvas.create_rectangle(l, t, r, b, outline="#C8AA6E", width=1)
+                    c = max(12, int((r - l) * 0.12))
+                    for (px, py, dx, dy) in ((l, t, 1, 1), (r, t, -1, 1), (l, b, 1, -1), (r, b, -1, -1)):
+                        canvas.create_line(px, py, px + dx * c, py, fill="#F2D27C", width=3)
+                        canvas.create_line(px, py, px, py + dy * c, fill="#F2D27C", width=3)
             root.after(250, draw)
 
         root.after(250, draw)

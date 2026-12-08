@@ -234,6 +234,8 @@ class Backend:
         self._ingame = None           # partida em andamento: modo e o seu campeão
         self._shop = shop.ShopReader(self._shop_targets)
         self._shop.offset_y = float(self._cfg.get("shop_offset", 0.0))
+        self._shop.mark_game = bool(self._cfg.get("tft_mark_game", True))
+        self._shop.on_buy = self._tft_bought
         threading.Thread(target=self._tft_watch, daemon=True).start()
         self._summary_rev = -1
         self._summary = None
@@ -783,11 +785,12 @@ class Backend:
         champ = self._canon(g["champion"])
         cid = g["champion_id"]
         entry = self._opgg.aram_entry(cid)
-        if entry is None or not entry.get("t") or time.time() - entry["t"] > 6 * 3600:
+        if entry is None or not entry.get("t") or time.time() - entry["t"] > 6 * 3600 or \
+                (not entry.get("missing") and "options" not in entry):  # guardado por versão antiga: busca de novo
             self._opgg.want_aram([cid])
         build = None
         if entry and not entry.get("missing"):
-            build = self._decorate({k: entry.get(k) for k in ("rune_page", "spells", "core", "starter", "boots")})
+            build = self._decorate({k: entry.get(k) for k in ("rune_page", "spells", "core", "starter", "boots", "options", "skills")})
             build.update({"win_rate": entry.get("win_rate"), "play": entry.get("play"), "tier": entry.get("tier")})
         mode = g["mode"]
         return {"mode": mode, "modeLabel": self.MODE_LABEL[mode], "position": "", "posLabel": self.MODE_LABEL[mode],
@@ -1160,6 +1163,9 @@ class Backend:
             for k, v in obj.items():
                 if k == "shards" and isinstance(v, list):
                     out[k] = [{"id": i, "name": self._extras["runes"].get(i, {}).get("name", str(i))} for i in v]
+                elif k == "names" and isinstance(v, list) and any(isinstance(n, int) for n in v):
+                    # feitiços que o OP.GG manda só com o número: usa o nome em português
+                    out[k] = [self._extras["spells"].get(n, {}).get("name", str(n)) if isinstance(n, int) else n for n in v]
                 else:
                     out[k] = self._decorate(v)
             return out
@@ -1407,17 +1413,58 @@ class Backend:
                 return self._champs[i]["name"]
         return re.sub(r"([a-z])([A-Z])", r"\1 \2", core_.replace("_", " "))
 
+    def _tft_all_units(self):
+        """Todas as unidades que aparecem nas comps do meta: {chave: nome}."""
+        hit = self._opgg._compare_cache.get(("tft",))
+        if not hit:
+            return {}
+        if getattr(self, "_tft_units_cache", (None,))[0] is not hit:
+            keys = set()
+            for d in hit[1].get("decks", []):
+                keys |= {u.get("key") for u in d.get("units", [])}
+                for phase in ("early", "middle"):
+                    keys |= {u.get("characterId") for u in (d.get(phase) or {}).get("units", [])}
+            self._tft_units_cache = (hit, {k: self.tft_unit_name(k) for k in keys if k})
+        return self._tft_units_cache[1]
+
+    def _same_unit(self, a, b):
+        return core.norm(self.tft_unit_name(a)) == core.norm(self.tft_unit_name(b))
+
     def _shop_targets(self):
         deck, _ = self._tft_deck()
+        units = dict(self._tft_all_units())
         if not deck:
-            return {"units": {}, "wanted": set()}
-        keys = {u["key"] for u in deck.get("units", [])}
-        for phase in ("early", "middle"):
-            for u in (deck.get(phase) or {}).get("units", []):
-                keys.add(u.get("characterId"))
-        units = {k: self.tft_unit_name(k) for k in keys if k}
-        wanted = {u["key"] for u in deck.get("units", [])} - self._tft_owned
+            return {"units": units, "wanted": set()}
+        for u in deck.get("units", []):
+            units.setdefault(u["key"], self.tft_unit_name(u["key"]))
+        owned_names = {core.norm(self.tft_unit_name(k)) for k in self._tft_owned}
+        wanted_names = {core.norm(self.tft_unit_name(u["key"])) for u in deck.get("units", [])} - owned_names
+        wanted = {k for k, n in units.items() if core.norm(n) in wanted_names}
         return {"units": units, "wanted": wanted}
+
+    def _tft_bought(self, key):
+        """Leitor da loja viu uma compra: a unidade passa a contar como sua."""
+        self._tft_owned.add(key)
+
+    def _tft_suggest(self, n=3):
+        """Comps que mais aproveitam as unidades que você já tem."""
+        hit = self._opgg._compare_cache.get(("tft",))
+        if not hit or not self._tft_owned:
+            return []
+        mine = {core.norm(self.tft_unit_name(k)) for k in self._tft_owned}
+        rows = []
+        for d in hit[1].get("decks", []):
+            units = d.get("units", [])
+            got = [u for u in units if core.norm(self.tft_unit_name(u["key"])) in mine]
+            if not got:
+                continue
+            score = sum(1.5 if u.get("isCore") else 1 for u in got)
+            tier = {"OP": 4, "S": 3, "A": 2, "B": 1}.get((d.get("stat") or {}).get("opTier"), 0)
+            rows.append((score + tier * 0.3, d, got))
+        rows.sort(key=lambda r: -r[0])
+        return [{"id": d.get("id"), "name": (d.get("name") or {}).get("pt_BR") or (d.get("name") or {}).get("en_US"),
+                 "tier": (d.get("stat") or {}).get("opTier"), "have": len(got), "total": len(d.get("units", [])),
+                 "haveNames": [self.tft_unit_name(u["key"]) for u in got]} for _s, d, got in rows[:n]]
 
     def _tft_watch(self):
         """A cada 2 s: liga a leitura da loja enquanto a janela do TFT estiver aberta (ou a partida rodando)
@@ -1462,21 +1509,24 @@ class Backend:
         return True
 
     def tft_toggle_owned(self, key):
-        if key in self._tft_owned:
-            self._tft_owned.discard(key)
+        same = {k for k in self._tft_owned if self._same_unit(k, key)}
+        if same:
+            self._tft_owned -= same
         else:
             self._tft_owned.add(key)
         return sorted(self._tft_owned)
 
     def set_tft_options(self, opts):
         with self._lock:
-            for k in ("tft_auto_overlay", "tft_shop_reader"):
+            for k in ("tft_auto_overlay", "tft_shop_reader", "tft_mark_game"):
                 if k in opts:
                     self._cfg[k] = bool(opts[k])
             if "shop_offset" in opts:
                 self._cfg["shop_offset"] = max(-0.1, min(0.1, float(opts["shop_offset"])))
                 self._shop.offset_y = self._cfg["shop_offset"]
             self._save()
+        if "tft_mark_game" in opts:
+            self._shop.set_mark_game(self._cfg["tft_mark_game"])
         if not self._cfg.get("tft_shop_reader", True):
             self._shop.stop()
         elif self._tft_in_game and self._cfg.get("tft_deck"):
@@ -1510,11 +1560,14 @@ class Backend:
             "decks": [{"id": d.get("id"), "name": (d.get("name") or {}).get("pt_BR") or (d.get("name") or {}).get("en_US"),
                        "tier": (d.get("stat") or {}).get("opTier")} for d in (meta or {}).get("decks", [])],
             "owned": sorted(self._tft_owned), "inGame": self._tft_in_game, "gameFound": self._game_found,
+            "ownedNames": sorted({self.tft_unit_name(k) for k in self._tft_owned}),
+            "suggest": self._tft_suggest(),
             "phase": self._phase,
             "shop": {"running": st.get("running"), "error": st.get("error"), "updated": st.get("updated"),
                      "slots": [{**s, "name": names.get(s["unit"]) if s.get("unit") else None} for s in st.get("slots", [])]},
             "options": {"auto": bool(self._cfg.get("tft_auto_overlay", True)),
                         "shop": bool(self._cfg.get("tft_shop_reader", True)),
+                        "markGame": bool(self._cfg.get("tft_mark_game", True)),
                         "offset": float(self._cfg.get("shop_offset", 0.0))},
         }
 

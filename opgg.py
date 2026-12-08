@@ -164,6 +164,13 @@ def parse_response_text(text):
     return _Parser(expr, classes).value()
 
 
+def _L(x):
+    """O OP.GG manda alguns campos ora como lista, ora como objeto único: normaliza para lista."""
+    if isinstance(x, list):
+        return [e for e in x if isinstance(e, dict)]
+    return [x] if isinstance(x, dict) else []
+
+
 def opgg_name(english_name):
     """'Lee Sin' -> LEE_SIN, "Kha'Zix" -> KHAZIX, 'Nunu & Willump' -> NUNU_WILLUMP"""
     cleaned = re.sub(r"[^A-Za-z0-9 ]", "", str(english_name).replace("&", " "))
@@ -706,22 +713,22 @@ class Provider:
                          "ban_rate": st.get("ban_rate"), "kda": st.get("kda"), "role_rate": st.get("role_rate"),
                          "tier": tier.get("tier"), "rank": tier.get("rank")}
         vs = next((c for c in data.get("counters") or [] if c.get("champion_id") == opp_id), None)
-        first = lambda key: (data.get(key) or [None])[0]
+        first = lambda key: (_L(data.get(key)) or [None])[0]
         items = lambda e: [{"id": i, "name": n} for i, n in zip(e.get("ids") or [], e.get("ids_names") or [])] if e else []
         rune = first("runes") or {}
         core_build = first("core_items")
         spells = first("summoner_spells")
         skills = first("skills") or {}
-        pages = [self._page(b) for b in data.get("runes") or []]
+        pages = [self._page(b) for b in _L(data.get("runes"))]
         best_page = self._best_by_winrate(pages)
         total_pages = sum(p["play"] for p in pages) or 1
         if best_page:
             best_page = {**best_page, "share": best_page["play"] / total_pages,
                          "most_used": best_page["play"] == max(p["play"] for p in pages)}
         spells_all = [{"ids": e.get("ids") or [], "names": e.get("ids_names") or [], "play": e.get("play") or 0,
-                       "win": e.get("win") or 0} for e in data.get("summoner_spells") or []]
+                       "win": e.get("win") or 0} for e in _L(data.get("summoner_spells"))]
         best_spells = self._best_by_winrate(spells_all)
-        cores = [{"items": items(e), "play": e.get("play") or 0, "win": e.get("win") or 0} for e in (data.get("core_items") or [])[:6]]
+        cores = [{"items": items(e), "play": e.get("play") or 0, "win": e.get("win") or 0} for e in _L(data.get("core_items"))[:6]]
         return {
             "rune_page": best_page,
             "rune_pages": pages[:5],
@@ -863,8 +870,8 @@ class Provider:
         data = guide.get("data") or {}
         side = self._side(guide, pos, None)
         lst = lambda key, n: [{"items": [{"id": i, "name": nm} for i, nm in zip(e.get("ids") or [], e.get("ids_names") or [])],
-                               "play": e.get("play") or 0, "win": e.get("win") or 0} for e in (data.get(key) or [])[:n]]
-        skills = (data.get("skills") or [{}])[0] or {}
+                               "play": e.get("play") or 0, "win": e.get("win") or 0} for e in _L(data.get(key))[:n]]
+        skills = (_L(data.get("skills")) or [{}])[0]
         positions = []
         for p in ((data.get("summary") or {}).get("positions") or []):
             name = str(p.get("name", "")).lower()
@@ -885,6 +892,7 @@ class Provider:
                 "positions": positions,
                 "starter_list": lst("starter_items", 2), "boots_list": lst("boots", 3),
                 "core_list": lst("core_items", 4), "last_list": lst("last_items", 8),
+                "fourth_list": lst("fourth_items", 3), "fifth_list": lst("fifth_items", 3), "sixth_list": lst("sixth_items", 3),
                 "skill_order": [k for k in (skills.get("order") or []) if k in ("Q", "W", "E", "R")][:18],
                 "skill_stats": {"play": skills.get("play"), "win": skills.get("win")},
                 "strong": [(c, round(w * 100, 1), p) for c, w, p in sorted(rows, key=lambda r: -adj(r))[:6] if w > 0.5],
@@ -1069,7 +1077,12 @@ class Provider:
                     "data.summoner_spells.{ids[],ids_names[],play,win}",
                     "data.core_items.{ids[],ids_names[],play,win}",
                     "data.starter_items.{ids[],ids_names[],play,win}",
-                    "data.boots.{ids[],ids_names[],play,win}"]})
+                    "data.boots.{ids[],ids_names[],play,win}",
+                    "data.last_items[].{ids[],ids_names[],play,win}",
+                    "data.fourth_items[].{ids[],ids_names[],play,win}",
+                    "data.fifth_items[].{ids[],ids_names[],play,win}",
+                    "data.sixth_items[].{ids[],ids_names[],play,win}",
+                    "data.skills.{order[],play,win}"]})
         except OPGGError as e:
             if str(e) == FRIENDLY["invalid position or champion specified"]:
                 raise OPGGError(f"no_data:{cid}")
@@ -1099,6 +1112,9 @@ class Provider:
                 "core": {"items": items(data.get("core_items")), "play": (data.get("core_items") or {}).get("play") or 0,
                          "win": (data.get("core_items") or {}).get("win") or 0} if data.get("core_items") else None,
                 "starter": items(data.get("starter_items")), "boots": items(data.get("boots")),
+                "options": {k: [{"items": items(e), "play": e.get("play") or 0, "win": e.get("win") or 0} for e in _L(data.get(k))[:3]]
+                            for k in ("last_items", "fourth_items", "fifth_items", "sixth_items")},
+                "skills": self._skill_priority(((_L(data.get("skills")) or [{}])[0]).get("order")),
             }
 
     def aram_entry(self, cid):
@@ -1116,10 +1132,20 @@ class Provider:
         d = self._compare_client.call("lol_list_aram_augments", {
             "champion_id": int(cid), "lang": "pt_BR",
             "desired_output_fields": ["data.augments[].{id,name,desc,tier,performance,popular}"]})
-        rows = ((d.get("data") or {}).get("augments") or [])
-        rows = sorted(rows, key=lambda a: -(a.get("performance") or 0))
-        result = [{"id": a.get("id"), "name": a.get("name"), "desc": re.sub(r"<[^>]+>", "", str(a.get("desc") or "")),
-                   "tier": a.get("tier"), "performance": a.get("performance"), "popular": a.get("popular")} for a in rows[:8]]
+        rows = [a for a in ((d.get("data") or {}).get("augments") or [])
+                if str(a.get("name") or "").strip() and 0 < (a.get("performance") or 0) <= 100]
+        # nota alta com pouca gente usando é sorte de amostra: os populares vêm primeiro
+        solid = sorted([a for a in rows if (a.get("popular") or 0) >= 0.06], key=lambda a: -(a.get("performance") or 0))
+        rest = sorted([a for a in rows if (a.get("popular") or 0) < 0.06], key=lambda a: -(a.get("performance") or 0))
+        def clean(t):
+            t = re.sub(r"<font[^>]*>\s*\?\s*</font>", "[valor]", str(t or ""))
+            t = re.sub(r"<br\s*/?>", " ", t)
+            t = re.sub(r"<[^>]+>", "", t)
+            t = re.sub(r"(?<=\s)\?(?=\s)", "[valor]", t)
+            return re.sub(r"\s+", " ", t).strip()
+        result = [{"id": a.get("id"), "name": a.get("name"), "desc": clean(a.get("desc")),
+                   "tier": a.get("tier"), "performance": round(a.get("performance") or 0),
+                   "popular": round((a.get("popular") or 0) * 100)} for a in (solid + rest)[:8]]
         self._compare_cache[key] = (time.time(), result)
         return result
 
