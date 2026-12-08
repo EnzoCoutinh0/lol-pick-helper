@@ -9,7 +9,31 @@ import traceback
 import core
 
 
+def _crash_logging():
+    """Registra em erro.log qualquer erro não tratado, inclusive os que fecham o programa."""
+    import os
+    import sys
+    import threading
+    try:
+        import faulthandler
+        f = open(os.path.join(core.data_dir(), "travamento.log"), "a", encoding="utf-8")
+        faulthandler.enable(file=f, all_threads=True)
+        _crash_logging.f = f  # mantém o arquivo aberto
+    except Exception:
+        pass
+
+    def hook(exc_type, exc, tb):
+        try:
+            raise exc
+        except BaseException:
+            core.log_error("erro não tratado")
+    sys.excepthook = hook
+    threading.excepthook = lambda a: hook(a.exc_type, a.exc_value, a.exc_traceback) \
+        if a.exc_type is not SystemExit else None
+
+
 def main():
+    _crash_logging()
     try:
         import webapp
     except Exception:

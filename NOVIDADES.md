@@ -1,3 +1,15 @@
+## Novidades da versão 4.8
+
+**Contra essa composição (seleção de campeões)**
+- Novo quadro que analisa o time inimigo e o seu: falta de engage, de linha de frente, de dano mágico ou físico e de controle, poke e mergulho do inimigo, inimigo sem linha de frente, carregadores sem fuga, time inimigo que inicia lutas e time quase todo de dano físico.
+- Mostra o **melhor que você sabe jogar** (da sua lista) e o **melhor no geral** (ideias fora da lista, fortes na posição pelo OP.GG), com o que cada um resolve e o confronto com o adversário de rota. Atualiza a cada pick.
+
+**Correções**
+- A janela não volta mais ao tamanho normal quando a seleção começa: se estiver maximizada, continua maximizada. Só reaparece se estiver minimizada.
+- Corrigido o erro que parava a leitura da seleção quando o cliente mandava um campeão inimigo ainda sem confirmação (os últimos picks não apareciam). Os picks inimigos confirmados também passam a ser lidos pelas ações da seleção.
+- O programa não fecha mais por causa de chamadas repetidas à janela durante a seleção.
+- Erros agora ficam registrados em `erro.log` e `travamento.log`, na pasta de dados do programa, para facilitar a correção.
+
 ## Novidades da versão 4.7
 
 **Análise das partidas (Histórico → Análise)**

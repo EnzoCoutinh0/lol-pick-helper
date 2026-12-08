@@ -727,6 +727,138 @@ class Backend:
                      "enemy": profiles.team_analysis([prof.get(i) for i in enemy_ids if i is not None])}
         return {"warnings": warn, "suggest": suggest, "items": items, "teams": teams}
 
+    # quem inicia lutas de forma confiável (complementa o perfil lido dos textos do jogo)
+    ENGAGE_ALIASES = set("""Leona Nautilus Malphite Amumu Sejuani Zac Rell Alistar Rakan JarvanIV Vi Hecarim Ornn Sion
+        Gragas Maokai MonkeyKing Diana Kennen Galio Lissandra Sett Gnar Shen Rammus Skarner Volibear Thresh Blitzcrank
+        Kled Annie Seraphine Orianna Nocturne Wukong Poppy Ksante KSante Braum TahmKench Pyke Nunu Warwick XinZhao Rengar
+        Kayn Briar Belveth Aurora Ambessa Mel Yasuo Yone Lillia Neeko Fiddlesticks Zyra Camille Irelia Renekton""".split())
+
+    NEED_LABEL = {'engage': 'inicia as lutas que o seu time não tem quem comece', 'front': 'vira a linha de frente do time', 'ap': 'traz o dano mágico que falta', 'ad': 'traz o dano físico que falta', 'cc': 'soma controle de grupo', 'antidive': 'aguenta e trava quem mergulha', 'antipoke': 'entra rápido e pune o poke', 'burst': 'explode os carregadores sem proteção', 'tankshred': 'tem dano sustentado contra os tanques', 'pick': 'pega alvos que não conseguem fugir', 'disengage': 'afasta ou pune o engage inimigo', 'armor': 'aguenta bem o dano físico'}
+
+    def _comp_pick(self, position, enemy_ids, ally_ids, taken, owned_ids, cfg):
+        """Melhor campeão contra a composição inimiga e para o que falta no seu time:
+        o melhor da sua lista e o melhor no geral (ideias fora da lista), com os motivos."""
+        prof = self._profiles()
+        enemy_ids = [i for i in enemy_ids if i is not None]
+        ally_ids = [i for i in ally_ids if i is not None]
+        if not prof or not (enemy_ids or ally_ids):
+            return None
+        alias = lambda i: (self._champs.get(i) or {}).get("alias") or ""
+        P = lambda i: prof.get(i) or prof.get(str(i))
+        eng = lambda i: bool((P(i) or {}).get("engage")) or alias(i) in self.ENGAGE_ALIASES
+        allies = [p for p in (P(i) for i in ally_ids) if p]
+        enemy = [p for p in (P(i) for i in enemy_ids) if p]
+        names = lambda ps: ", ".join(p["name"] for p in ps[:3])
+        needs = []   # (chave, peso, texto, teste(perfil, id))
+        if len(ally_ids) >= 2 and not any(eng(i) for i in ally_ids):
+            needs.append(("engage", 3.0, "seu time não tem engage (ninguém para começar as lutas)",
+                          lambda p, i: eng(i)))
+        if len(allies) >= 2 and not any(p["frontline"] for p in allies):
+            needs.append(("front", 2.5, "seu time não tem linha de frente",
+                          lambda p, i: p["frontline"]))
+        if len(allies) >= 3:
+            ad = sum(1 for p in allies if p["dmg"] == "AD")
+            ap = sum(1 for p in allies if p["dmg"] == "AP")
+            if ap == 0 and ad >= 3:
+                needs.append(("ap", 2.0, f"seu time tem {ad} campeões de dano físico e nenhum mágico",
+                              lambda p, i: p["dmg"] in ("AP", "misto")))
+            elif ad == 0 and ap >= 3:
+                needs.append(("ad", 2.0, f"seu time tem {ap} campeões de dano mágico e nenhum físico",
+                              lambda p, i: p["dmg"] in ("AD", "misto")))
+            if sum(1 for p in allies if p["hard"]) <= 1:
+                needs.append(("cc", 1.5, "seu time tem pouco controle de grupo",
+                              lambda p, i: len(p["hard"]) >= 2))
+        if enemy:
+            dive = [p for p in enemy if p["dive"]]
+            poke = [p for p in enemy if p["poke"]]
+            front = [p for p in enemy if p["frontline"]]
+            immobile = [p for p in enemy if p["carry"] and not p["dash"]]
+            e_eng = [p for p in enemy if p["engage"]]
+            if len(dive) >= 2:
+                needs.append(("antidive", 1.5, f"o inimigo mergulha ({names(dive)}): controle e resistência ajudam",
+                              lambda p, i: p["frontline"] or p["peel"] or len(p["hard"]) >= 2))
+            if len(poke) >= 2:
+                needs.append(("antipoke", 2.0, f"o inimigo tem poke ({names(poke)}): quem entra rápido na luta pune",
+                              lambda p, i: eng(i) or p["dive"]))
+            if len(enemy) >= 3 and not front:
+                needs.append(("burst", 1.5, "o inimigo não tem linha de frente: dano explosivo e mergulho pegam os carregadores",
+                              lambda p, i: p["dive"] or "Assassin" in p["tags"] or (p["dmg"] == "AP" and "Mage" in p["tags"])))
+            elif len(front) >= 2:
+                needs.append(("tankshred", 1.0, f"o inimigo tem {len(front)} tanques/lutadores ({names(front)}): dano sustentado vai melhor",
+                              lambda p, i: p["carry"] or p["split"] or ("Fighter" in p["tags"] and not p["frontline"])))
+            if immobile:
+                needs.append(("pick", 1.0, f"{names(immobile)} não tem como fugir: controle de longa distância ou mergulho pega",
+                              lambda p, i: p["pick"] or p["dive"]))
+            if len(e_eng) >= 2:
+                needs.append(("disengage", 1.0, f"o inimigo inicia lutas ({names(e_eng)}): quem afasta ou pune o engage ajuda",
+                              lambda p, i: p["peel"] or p["poke"] or (p["frontline"] and len(p["hard"]) >= 2)))
+            e_ad = sum(1 for p in enemy if p["dmg"] == "AD")
+            if len(enemy) >= 3 and e_ad / len(enemy) >= 0.8:
+                needs.append(("armor", 0.8, "o inimigo é quase todo dano físico: tanques com armadura aguentam bem",
+                              lambda p, i: p["frontline"]))
+        op = opgg.POS_OPGG.get(position)
+        meta = (self._opgg.cache.get("meta") or {}).get("data") or {}
+        mstats = (self._opgg.cache.get("meta_stats") or {}).get("data") or {}
+        lane = self._opgg.guess_lane_opponent(enemy_ids, position) if op else None
+        lane_vs = ((self._opgg.cache.get("matchups") or {}).get(f"{lane}:{position}") or {}).get("vs") or {} if lane else {}
+        pool = {}
+        for c in core.pool_champs(cfg, position):
+            i = self._id(c["champ"])
+            if i is not None:
+                pool[i] = max(pool.get(i, 0), float(c.get("comfort", 3)))
+        cands = set(pool)
+        if op:
+            cands |= {int(k) for k, v in meta.items() if (v or {}).get(op, 0) >= 0.15
+                      and ((mstats.get(k) or {}).get(op) or {}).get("tier") in (0, 1, 2, 3)}
+        lane_name = (self._champs.get(lane) or {}).get("name") if lane else None
+        rows = []
+        for cid in cands:
+            if cid in taken or cid not in self._champs:
+                continue
+            p = P(cid)
+            if not p:
+                continue
+            parts, why = {}, []
+            for key, wgt, text, test in needs:
+                try:
+                    ok = test(p, cid)
+                except (KeyError, TypeError):
+                    ok = False
+                if ok:
+                    parts[key] = wgt
+                    why.append(self.NEED_LABEL.get(key, text))
+            st = (mstats.get(str(cid)) or {}).get(op) if op else None
+            if st and st.get("wr"):
+                g = st.get("play") or 0
+                wr = (st["wr"] * g + 0.5 * 3000) / (g + 3000)
+                parts["meta"] = (wr - 0.5) * 100 * 0.8
+            rec = lane_vs.get(str(cid))
+            if rec and rec[0] >= 150:
+                g2, w_opp = rec
+                mine = 1 - w_opp / g2
+                adj = (mine * g2 + 0.5 * 400) / (g2 + 400)
+                parts["lane"] = (adj - 0.5) * 100 * 0.9
+                if abs(mine - 0.5) >= 0.02:
+                    why.append(f"{'ganha' if mine > 0.5 else 'perde'} de {lane_name} na rota ({mine * 100:.0f}% em {g2:,} jogos)".replace(",", "."))
+            cmf = pool.get(cid, 0)
+            if cmf:
+                parts["comfort"] = (cmf - 3) * 0.8
+            rows.append({"cid": cid, "score": round(sum(parts.values()), 2), "parts": parts, "why": why,
+                         "inPool": bool(cmf), "comfort": cmf, "tier": (st or {}).get("tier"),
+                         "owned": (cid in owned_ids) if owned_ids else True})
+        rows.sort(key=lambda r: -r["score"])
+
+        def out(r):
+            name = self._champs[r["cid"]]["name"]
+            return {**self._champ_obj(name), "score": r["score"], "why": r["why"][:4], "inPool": r["inPool"],
+                    "comfort": r["comfort"], "tier": r["tier"], "owned": r["owned"],
+                    "fits": len([k for k in r["parts"] if k not in ("meta", "lane", "comfort")])}
+        mine = [out(r) for r in rows if r["inPool"] and r["owned"]][:3]
+        overall = [out(r) for r in rows if not r["inPool"]][:4]
+        if not (mine or overall):
+            return None
+        return {"needs": [n[2] for n in needs], "lane": lane_name, "mine": mine, "overall": overall}
+
     def _me_summary_cached(self):
         key = (self._opgg.rev, self._riot_key(), time.strftime("%Y-%m-%d %H"))
         if getattr(self, "_me_key", None) != key:
@@ -997,6 +1129,13 @@ class Backend:
                 kind, data = self._q.get(timeout=0.5)
             except queue.Empty:
                 continue
+            try:
+                self._handle_event(kind, data)
+            except Exception:
+                core.log_error(f"evento {kind}")
+
+    def _handle_event(self, kind, data):
+        if True:
             with self._lock:
                 if kind == "status":
                     level = "good" if data.startswith(("Conectado", "Seleção")) else \
@@ -1024,6 +1163,7 @@ class Backend:
                     if data and not self._session:
                         self._prefetch(urgent_pos=data.get("position") or None)
                         self._last_game = None
+                        threading.Thread(target=self._bring_front, daemon=True).start()
                     if not data and self._session:
                         self._close_draft()
                     self._session = data
@@ -1038,12 +1178,6 @@ class Backend:
                                              daemon=True).start()
                     elif data and data.get("mode") != "arena":
                         self._arena_last = None
-                    if data and self._window is not None:
-                        try:
-                            self._window.restore()
-                            self._window.show()
-                        except Exception:
-                            pass
                 elif kind == "phase":
                     self._phase = data
                 elif kind == "dodge":
@@ -1105,13 +1239,28 @@ class Backend:
         """Mostra os aprimoramentos e itens prismáticos do campeão na tela de Arena do programa."""
         n = (getattr(self, "_arena_focus", None) or {}).get("n", 0) + 1
         self._arena_focus = {"champ": self._canon(champ), "n": n}
-        try:
-            if self._window is not None:
-                self._window.restore()
-                self._window.show()
-        except Exception:
-            pass
+        self._bring_front()
         return True
+
+    def _bring_front(self):
+        """Mostra a janela se ela estiver minimizada. Não mexe no tamanho: janela maximizada continua maximizada."""
+        win = self._window
+        if win is None or getattr(self, "_win_state", "normal") != "minimized":
+            return
+        try:
+            win.restore()
+            self._win_state = getattr(self, "_win_before_min", "normal")
+            if self._win_state == "maximized":
+                win.maximize()
+        except Exception:
+            core.log_error("trazer a janela para frente")
+
+    def _safe(self, fn):
+        try:
+            return fn()
+        except Exception:
+            core.log_error("cálculo da seleção")
+            return None
 
     def set_look(self, opts):
         """Tema de cores, arte de fundo e volume dos sons."""
@@ -1311,6 +1460,10 @@ class Backend:
             "comp": self._comp_report(self._id(s.get("my_champion") or "") if s.get("my_champion") else None,
                                       [self._id(a) for a in allies], [self._id(e) for e in enemies], position, cfg,
                                       {i for i in (self._id(n) for n in enemies + allies + banned) if i is not None}),
+            "compPick": self._safe(lambda: self._comp_pick(
+                position, [self._id(e) for e in enemies], [self._id(a) for a in allies],
+                {i for i in (self._id(n) for n in enemies + allies + banned) if i is not None},
+                ({self._id(n) for n in s["owned"]} - {None}) if s.get("owned") else set(), cfg)),
             "queueKind": s.get("queue"),
             "duo": next(({"partner": self._champ_obj(self._canon(n)), "pos": core.POS_ALIASES.get(p, p)}
                          for n, p in (s.get("ally_positions") or {}).items()
@@ -1341,6 +1494,7 @@ class Backend:
                     if self._session:
                         self._track_draft(self._memo)
                 except Exception as e:  # nunca derruba a interface
+                    core.log_error("cálculo da tela")
                     self._memo = None
                     self._status = {"text": f"Erro ao calcular: {e}", "level": "bad"}
                 self._memo_key = key
@@ -2998,4 +3152,14 @@ def run():
     )
     backend._window = window
     window.events.closed += backend.shutdown
+
+    def _state(st):
+        if st == "minimized":
+            backend._win_before_min = getattr(backend, "_win_state", "normal")
+        backend._win_state = st
+    for ev, st in (("minimized", "minimized"), ("maximized", "maximized"), ("restored", "normal")):
+        try:
+            getattr(window.events, ev).__iadd__(lambda st=st: _state(st))
+        except AttributeError:
+            pass
     webview.start(gui="edgechromium" if os.name == "nt" else None)

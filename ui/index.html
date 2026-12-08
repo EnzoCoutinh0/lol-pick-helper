@@ -1215,6 +1215,29 @@ svg.gold .ax{fill:var(--muted);font-size:10px}svg.gold .mk{stroke:var(--deep);st
 .an-tl{display:grid;gap:4px}.an-mo{display:grid;grid-template-columns:52px 1fr;gap:8px;font-size:12.5px;padding:5px 8px;border-radius:7px;background:var(--deep2);border-left:3px solid var(--muted)}
 .an-mo .t{font:600 12px var(--display);color:var(--gold)}.an-mo.s0{border-color:var(--good)}.an-mo.s2{border-color:#F2B84B}.an-mo.s3{border-color:var(--bad)}
 .hint.legal{font-size:11px;opacity:.75;max-width:760px}
+
+/* contra essa composição */
+.cpick{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#0A1A2Bcc,#06121Fcc)}
+.cpk-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cpk-h h3{margin:0;font-size:17px;color:var(--gold)}
+.cpk-needs{margin:8px 0 12px;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px;color:var(--parch)}
+.cpk-needs li{padding-left:16px;position:relative}.cpk-needs li::before{content:"";position:absolute;left:3px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.cpk-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cpk-col h4{margin:0;font-size:13.5px;color:var(--parch)}.cpk-col>p{margin:2px 0 8px;font-size:11.5px;color:var(--muted)}
+.cpk{border:1px solid var(--line);border-radius:10px;background:var(--deep);margin-bottom:6px;padding:6px 8px}
+.cpk.top{border-color:var(--gold-dim);padding:8px 10px}
+.cpk.locked{opacity:.75}
+.cpk-main{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;width:100%;background:none;border:0;color:inherit;text-align:left;cursor:pointer;padding:0}
+.cpk.top .cpk-main{grid-template-columns:46px 1fr auto}
+.cpk .face{width:34px;height:34px;border-radius:50%;overflow:hidden;border:1px solid var(--line)}.cpk.top .face{width:46px;height:46px;border-color:var(--gold)}
+.cpk .face img{width:100%;height:100%;object-fit:cover}
+.cpk-n b{display:block;font-size:13.5px}.cpk.top .cpk-n b{font-size:16px}.cpk-n small{font-size:11px;color:var(--muted)}
+.cpk-s{font-weight:700;font-size:14px}
+.cpk ul{margin:6px 0 2px;padding-left:18px;font-size:12px;color:var(--parch);display:grid;gap:2px}
+.cpk .ct-add,.cpk .tagx{margin-top:6px;display:inline-block}
+.cpk-main:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+body.compact .cpk-g{grid-template-columns:1fr}
+@media (max-width:760px){.cpk-g{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1687,8 +1710,27 @@ function teamsHtml(t){
     ${x.weak.length?`<b class="ta-k">Pontos fracos</b><ul class="weak">${x.weak.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}</div>`;
   return `<section class="teams"><div class="teams-h">Análise das composições</div><div class="teams-g">${col(t.mine,"Seu time","me")}${col(t.enemy,"Time inimigo","en")}</div></section>`;
 }
-function teamCompHtml(c, pos){
+/* melhor campeão contra a composição inimiga: da sua lista e no geral */
+function compPickHtml(L){
+  const P=L.compPick; if(!P) return "";
+  const card=(c,i,kind)=>`<div class="cpk${i===0?" top":""}${c.owned?"":" locked"}">
+    <button class="cpk-main" onclick="${kind==="mine"?`focusOn(${esc(JSON.stringify(c.name))})`:`openChamp(${esc(JSON.stringify(c.name))},'${L.position}')`}" title="${kind==="mine"?"Comparar com a melhor escolha":"Ver runas e itens"}">
+      <span class="face">${pic(c.name,"icon",c.alias)}</span>
+      <span class="cpk-n"><b>${esc(c.name)}</b><small>${c.fits?`resolve ${c.fits} ponto${c.fits>1?"s":""}`:P.lane?`pelo confronto com ${esc(P.lane)}`:"pelo meta"}${c.tier?` · tier ${["OP","S","A","B","C","D"][c.tier]||c.tier}`:""}${kind==="mine"&&c.comfort?` · ${"★".repeat(Math.round(c.comfort))}`:""}</small></span>
+      <span class="cpk-s ${tone(c.score)}-t">${fmt(c.score)}</span></button>
+    ${i===0&&c.why.length?`<ul>${c.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}
+    ${kind==="all"?(c.owned?`<button class="ct-add" onclick="addCounter(${esc(JSON.stringify(c.name))},'${L.position}')">+ Adicionar à lista</button>`:`<span class="tagx">você não tem</span>`):""}
+  </div>`;
+  const col=(title,sub,list,kind)=>`<div class="cpk-col"><h4>${title}</h4><p>${sub}</p>${list.length?list.map((c,i)=>card(c,i,kind)).join(""):`<p class="rp-sub">Nenhum campeão disponível.</p>`}</div>`;
+  return `<section class="cpick" aria-label="Melhor campeão contra a composição inimiga">
+    <div class="cpk-h"><h3>Contra essa composição</h3>${L.enemies.length<5?`<span class="rp-sub">${L.enemies.length} de 5 inimigos escolhidos; atualiza a cada pick</span>`:""}</div>
+    ${P.needs.length?`<ul class="cpk-needs">${P.needs.map(n=>`<li>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</li>`).join("")}</ul>`:`<p class="rp-sub">Nada falta no seu time até agora; a escolha pesa o meta${P.lane?` e o confronto com ${esc(P.lane)}`:""}.</p>`}
+    <div class="cpk-g">${col("Melhor que você sabe jogar","Da sua lista para essa posição",P.mine,"mine")}${col("Melhor no geral","Ideias fora da sua lista, fortes nessa posição",P.overall,"all")}</div>
+  </section>`;
+}
+function teamCompHtml(c, pos, hideSuggest){
   if(!c) return "";
+  if(hideSuggest) c = {...c, suggest: []};
   if(!c.warnings.length && !c.items) return "";
   const ic={ad:"⚔",ap:"✦",tank:"⛨",cc:"⛓"};
   return `<section class="comp-box">
@@ -2128,7 +2170,8 @@ function renderLive(){
       ${L.bans.map(b=>`<div class="ban" title="Clique para ver o confronto" onclick="openCompare(${esc(JSON.stringify(shownName||""))},${esc(JSON.stringify(b.name))},'${L.position}')">
         <div class="face">${pic(b.name,"icon",b.alias)}</div><div><b>${esc(b.name)}</b><small>${b.personal?`<span class="bad-t">${esc(b.personal)}</span>${b.reason?"; ":""}`:""}${b.reason?`difícil para ${esc(b.reason)}`:b.personal?"":"forte contra a sua lista"}</small></div></div>`).join("")}</div>`;
   }
-  html += teamCompHtml(L.comp, L.position);
+  html += teamCompHtml(L.comp, L.position, !!L.compPick);
+  html += compPickHtml(L);
 
   if(!shown){
     html += `<div class="waiting"><h2>Nenhum campeão seu disponível</h2>

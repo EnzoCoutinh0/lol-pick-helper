@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "4.7.0"
+APP_VERSION = "4.8.0"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -71,6 +71,19 @@ def data_dir():
     d = os.path.join(base, "LoLPickHelper")
     os.makedirs(d, exist_ok=True)
     return d
+
+
+def log_error(where=""):
+    """Guarda o erro em erro.log (na pasta de dados), para descobrir travamentos depois."""
+    try:
+        import traceback
+        path = os.path.join(data_dir(), "erro.log")
+        if os.path.exists(path) and os.path.getsize(path) > 512 * 1024:
+            os.replace(path, path + ".old")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} v{APP_VERSION} {where}\n{traceback.format_exc()}\n")
+    except Exception:
+        pass
 
 
 def resource_path(name):
@@ -439,20 +452,31 @@ def parse_session(s, id2name):
     mine = next((p for p in my_team if p.get("cellId") == me), {})
     name = lambda cid: id2name.get(cid, f"#{cid}")
 
-    enemies = [name(p["championId"]) for p in s.get("theirTeam", []) if p.get("championId", 0) > 0]
-    allies = [name(p["championId"]) for p in my_team
-              if p.get("cellId") != me and p.get("championId", 0) > 0]
+    cid_of = lambda p: (p.get("championId") or 0) if isinstance(p, dict) else 0
+    enemies = [name(cid_of(p)) for p in s.get("theirTeam") or [] if cid_of(p) > 0]
+    # inimigo ainda sem campeão confirmado: o cliente às vezes só mostra na ação de pick concluída
+    seen = {cid_of(p) for p in s.get("theirTeam") or []}
+    my_cells = {p.get("cellId") for p in my_team if isinstance(p, dict)}
+    for group in s.get("actions") or []:
+        for a in group or []:
+            c = (a.get("championId") or 0) if isinstance(a, dict) else 0
+            if a.get("type") == "pick" and a.get("completed") and c > 0 and a.get("actorCellId") not in my_cells \
+                    and a.get("isAllyAction") is not True and c not in seen:
+                seen.add(c)
+                enemies.append(name(c))
+    allies = [name(cid_of(p)) for p in my_team
+              if p.get("cellId") != me and cid_of(p) > 0]
 
     banned_ids = set()
     bans = s.get("bans") or {}
-    banned_ids.update((bans.get("myTeamBans") or []) + (bans.get("theirTeamBans") or []))
-    for group in s.get("actions", []):
-        for a in group:
-            if a.get("type") == "ban" and a.get("completed") and a.get("championId", 0) > 0:
+    banned_ids.update(b for b in (bans.get("myTeamBans") or []) + (bans.get("theirTeamBans") or []) if isinstance(b, int))
+    for group in s.get("actions") or []:
+        for a in group or []:
+            if a.get("type") == "ban" and a.get("completed") and (a.get("championId") or 0) > 0:
                 banned_ids.add(a["championId"])
     my_action, my_locked, action_champ = None, False, 0
-    for group in s.get("actions", []):
-        for a in group:
+    for group in s.get("actions") or []:
+        for a in group or []:
             if a.get("actorCellId") == me and a.get("isInProgress") and not a.get("completed"):
                 my_action = a.get("type")
             if a.get("actorCellId") == me and a.get("type") == "pick":
@@ -461,21 +485,21 @@ def parse_session(s, id2name):
                 if (a.get("championId") or 0) > 0:
                     action_champ = a["championId"]  # o campeão que você está escolhendo agora
     # travado > escolhendo na sua vez > intenção marcada antes da sua vez
-    my_champ = mine.get("championId", 0) or action_champ or mine.get("championPickIntent", 0)
+    my_champ = mine.get("championId") or action_champ or mine.get("championPickIntent") or 0
     bench_ids = [b.get("championId") if isinstance(b, dict) else b
                  for b in (s.get("benchChampions") or s.get("benchChampionIds") or [])]
     return {
         "phase": ((s.get("timer") or {}).get("phase") or ""),
         "my_champion": name(my_champ) if my_champ and my_champ > 0 else "",
-        "bench": [name(b) for b in bench_ids if b and b > 0],
+        "bench": [name(b) for b in bench_ids if isinstance(b, int) and b > 0],
         "my_locked": my_locked,
         "my_action": my_action,
         "position": mine.get("assignedPosition") or "",
         "enemies": enemies,
         "allies": allies,
-        "ally_positions": {name(p["championId"]): p.get("assignedPosition") or "" for p in my_team
-                           if p.get("cellId") != me and p.get("championId", 0) > 0},
-        "banned": sorted(name(c) for c in banned_ids if c > 0),
+        "ally_positions": {name(cid_of(p)): p.get("assignedPosition") or "" for p in my_team
+                           if p.get("cellId") != me and cid_of(p) > 0},
+        "banned": sorted(name(c) for c in banned_ids if isinstance(c, int) and c > 0),
     }
 
 
@@ -643,3 +667,7 @@ def watch_client(q, get_install_dir, stop):
             lcu, last = None, None
             q.put(("status", "Sem conexão com o cliente. Tentando de novo…"))
             stop.wait(3)
+        except Exception:
+            # erro inesperado ao ler a seleção: registra e continua acompanhando (antes a thread parava aqui)
+            log_error("acompanhar o cliente")
+            stop.wait(1)
