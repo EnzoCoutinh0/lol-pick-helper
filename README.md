@@ -16,6 +16,7 @@ O programa **só sugere**: não clica, não escolhe e não trava campeões por v
 
 **Outros modos**
 - **ARAM e ARAM: Caos:** compara o seu campeão com os do banco e diz se vale trocar; no Caos, mostra os melhores aprimoramentos.
+- **Página do campeão:** clique num campeão para ver as melhores runas (com aplicar no cliente), feitiços, ordem de habilidades, itens e contra quem ele é forte ou fraco, pelos dados do OP.GG.
 - **Counters do oponente de rota:** quando o provável inimigo da sua rota é escolhido, o programa lista os campeões que mais vencem ele nessa rota (dados do OP.GG), marcando os que estão na sua lista.
 - **Arena:** os campeões mais fortes agora (MetaBot.GG) combinados com a sua lista e o seu duo.
 - **TFT:** comps do meta com tier, estatísticas, itens, traços e posicionamento no tabuleiro, mais uma janela por cima do jogo com a comp escolhida e o destaque (beta) das unidades que aparecem na loja.

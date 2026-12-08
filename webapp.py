@@ -427,10 +427,12 @@ class Backend:
             keep = [e for e in old if not e.get("auto")]
             keep_ids = {self._id(e["champ"]) for e in keep}
             stats_by_id = {self._id(e["champ"]): e for e in wanted.get(pos, [])}
-            for e in keep:  # campeões ajustados por você: só atualiza os números
+            for e in keep:  # campeões que você pôs na lista: atualiza os números e as estrelas
                 st = stats_by_id.get(self._id(e["champ"]))
                 if st:
                     e.update({k: st[k] for k in ("games", "wins", "recent", "recent_wins")})
+                    if not e.get("adjusted"):  # estrelas que você clicou ficam como estão
+                        e["comfort"] = st["comfort"]
             autos = [e for e in wanted.get(pos, []) if self._id(e["champ"]) not in keep_ids][:8]
             if keep or autos:
                 self._cfg["pool"][pos] = keep + autos
@@ -442,6 +444,8 @@ class Backend:
     def _prefetch(self, only_pos=None, urgent_pos=None):
         """Pede ao OP.GG os dados dos seus campeões (em segundo plano)."""
         if self._source() != "opgg":
+            # sem estatísticas do OP.GG: ainda assim lê o seu perfil para montar e qualificar Seus campeões
+            self._opgg.want({}, self._cfg.get("riot_id", ""), self._cfg.get("region", "br1"), urgent=True)
             return
         if urgent_pos in opgg.POS_OPGG:  # seleção começou: primeiro a rota que você vai jogar
             ids = [self._id(c["champ"]) for c in core.pool_champs(self._cfg, urgent_pos)]
@@ -945,7 +949,7 @@ class Backend:
                       for cid, c in self._champs.items() if core.is_real_champion(cid)]
             return {"version": self._dd_version, "champions": sorted(champs, key=lambda c: core.norm(c["name"]))}
 
-    def set_pool(self, pos, champ, comfort):
+    def set_pool(self, pos, champ, comfort, adjusted=False):
         with self._lock:
             pos = core.POS_ALIASES.get(pos, pos)
             name = self._canon(champ)
@@ -954,9 +958,12 @@ class Backend:
             for c in pool:
                 if core.norm(self._canon(c["champ"])) == core.norm(name):
                     c["champ"], c["comfort"], c["auto"] = name, comfort, False
+                    if adjusted:
+                        c["adjusted"] = True
                     break
             else:
-                pool.append({"champ": name, "comfort": comfort, "auto": False})
+                pool.append({"champ": name, "comfort": comfort, "auto": False, "adjusted": bool(adjusted)})
+            self._apply_auto_pool()  # se você já jogou com ele, as estrelas vêm do seu histórico
             hid = f"{core.norm(name)}|{pos}"
             if hid in self._cfg.get("hidden_auto", []):
                 self._cfg["hidden_auto"].remove(hid)
@@ -1133,6 +1140,36 @@ class Backend:
         except (urllib.error.URLError, OSError, ValueError) as e:
             return {"ok": False, "msg": f"Sem conexão com o OP.GG ({e.__class__.__name__})."}
         return {"ok": True, **self._decorate(side)}
+
+    def champion_page(self, champ, pos=None):
+        """Página do campeão: melhores runas, feitiços, habilidades, itens e counters na rota."""
+        cid = self._id(champ)
+        if cid is None:
+            return {"ok": False, "msg": "Campeão desconhecido."}
+        pos = core.POS_ALIASES.get(pos, pos)
+        tries = ([pos] if pos in opgg.POS_OPGG else []) + [r for r in self._roles(cid) if r != pos]
+        tries += [p for p in opgg.POS_OPGG if p not in tries]
+        last = "O OP.GG não tem dados desse campeão agora."
+        for p in tries[:3]:
+            try:
+                d = self._opgg.champion_page(cid, p)
+            except opgg.OPGGError as e:
+                last = str(e)
+                if last.startswith("no_data:"):
+                    last = f"O OP.GG não tem dados de {self._champs[cid]['name']} nessa rota."
+                    continue
+                return {"ok": False, "msg": last}
+            except (urllib.error.URLError, OSError, ValueError) as e:
+                return {"ok": False, "msg": f"Sem conexão com o OP.GG ({e.__class__.__name__})."}
+            name = lambda e: self._champs.get(e, {}).get("name") or self._opgg.cache["champions"]["data"].get(str(e), {}).get("name") or str(e)
+            conv = lambda rows: [{**self._champ_obj(self._canon(name(c))), "wr": wr, "games": g} for c, wr, g in rows]
+            d = self._decorate(d)
+            d["strong"], d["weak"] = conv(d["strong"]), conv(d["weak"])
+            d["positions"] = [{**x, "label": core.POS_LABEL.get(x["pos"], x["pos"])} for x in d["positions"] if x["role_rate"] >= 0.03]
+            mine = next((e for e in self._cfg["pool"].get(p, []) if self._id(e["champ"]) == cid), None)
+            return {"ok": True, "champ": self._champ_obj(self._champs[cid]["name"]), "pos": p,
+                    "posLabel": core.POS_LABEL.get(p, p), "mine": mine, **d}
+        return {"ok": False, "msg": last}
 
     def playstyles(self, champ, pos):
         """Formas de jogar o campeão na rota (vários estilos de runas, feitiços e itens)."""

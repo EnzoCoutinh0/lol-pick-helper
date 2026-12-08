@@ -733,6 +733,99 @@ body.fx-lite .enter,body.fx-lite .hero.reveal *{animation:none!important}
 .ct .tagx{margin:0 10px 10px;align-self:flex-start}
 .ct-add{margin:0 10px 10px;align-self:flex-start;border:1px dashed var(--gold-dim);background:none;color:var(--gold);border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}
 .ct-add:hover{background:#C8AA6E1a;border-style:solid}
+
+/* ---------- desempenho: nada de repintura contínua ---------- */
+.art::before{animation:none;background:linear-gradient(160deg,#FFF6DD,#C8AA6E 30%,#785A28 60%,#C8AA6E)}
+.logo{animation:none}
+.adv.good-t,.adv.good{animation:none}
+.mode-badge{animation:none}
+.waiting h2{animation:none;background:none;color:var(--parch)}
+.ct-vs{animation:none;filter:none}
+.toast{backdrop-filter:none}
+main::before{will-change:transform;animation-duration:40s}
+.orb .heart{animation:heartT 2.4s ease-in-out infinite;box-shadow:0 0 34px #2FD4C0aa,0 0 90px #2FD4C055,inset 0 0 18px #ffffff66}
+@keyframes heartT{50%{transform:scale(1.1)}}
+.orb .r1,.orb .r2,.orb .r3,.emblem .ring1,.emblem .ring2{will-change:transform}
+.tilt{will-change:transform}
+.enter{will-change:transform,opacity}
+.hero.reveal .art::after{will-change:transform}
+
+/* ---------- página do campeão ---------- */
+.cp-top{display:flex;gap:10px;margin-bottom:12px}
+.cp-hero{position:relative;min-height:290px;border-radius:14px;overflow:hidden;border:1px solid var(--gold-dim);display:flex;align-items:flex-end;margin-bottom:18px;box-shadow:0 24px 60px #000a,0 0 40px #C8AA6E1a}
+.cp-splash{position:absolute;inset:0}
+.cp-splash img{width:100%;height:100%;object-fit:cover;object-position:center 18%;transform:scale(1.04)}
+.cp-hero.reveal .cp-splash img{animation:cpZoom 1.4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cpZoom{from{transform:scale(1.18);filter:brightness(1.8) saturate(.4)}}
+.cp-splash::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#050E1Af2 0%,#050E1Acc 38%,#050E1A33 70%,transparent),linear-gradient(0deg,#050E1A 0%,transparent 45%)}
+.cp-hero-body{position:relative;padding:26px 28px;max-width:640px}
+.cp-kicker{color:var(--gold);font-size:13px}
+.cp-name{margin:4px 0 10px;font:800 58px/0.95 var(--display);letter-spacing:.5px;background:linear-gradient(180deg,#FFFFFF,#F0E6D2 45%,#C8AA6E);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px #C8AA6E44)}
+.cp-name .ch{background:linear-gradient(180deg,#FFFFFF,#F0E6D2 45%,#C8AA6E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cp-pos{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.cp-pos button{border:1px solid var(--line);background:#0E2035cc;color:var(--muted);border-radius:20px;padding:5px 12px;cursor:pointer;font-size:13px}
+.cp-pos button small{margin-left:6px;opacity:.7}
+.cp-pos button[aria-pressed="true"]{background:linear-gradient(135deg,#F2D27C,var(--gold));color:#1A1306;border-color:var(--gold);font-weight:600}
+.cp-stats{display:flex;gap:10px;flex-wrap:wrap}
+.cp-stat{min-width:92px;padding:8px 12px;border-radius:10px;background:#0B1B2Ecc;border:1px solid #2A4366}
+.cp-stat b{display:block;font:700 22px/1.1 var(--display);color:var(--parch)}
+.cp-stat:first-child b{color:var(--good);text-shadow:0 0 14px #2FD4C055}
+.cp-stat span{color:var(--muted);font-size:12px}
+.cp-hero .btns{margin-top:14px}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+.cp-box{padding:18px 18px 20px;border:1px solid #2A4366;border-radius:12px;background:var(--corners),linear-gradient(160deg,#10243Bee,#0A1829ee 60%);background-repeat:no-repeat;box-shadow:inset 0 1px 0 #FFFFFF0d,0 10px 30px #0006}
+.cp-box h3{margin:0 0 10px;font:600 18px var(--display);color:var(--gold);display:flex;align-items:center;gap:10px}
+.cp-box h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#C8AA6E55,transparent)}
+.cp-rtabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.cp-rtabs button{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);background:#0B1B2E;border-radius:10px;cursor:pointer;color:inherit;text-align:left;position:relative}
+.cp-rtabs button[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 1px #C8AA6E55,0 0 16px #C8AA6E22;background:#132B47}
+.cp-rtabs b{display:block;font:600 15px var(--display);color:var(--good)}
+.cp-rtabs small{color:var(--muted);font-size:11px}
+.cp-rtabs em{position:absolute;top:-8px;right:6px;font-style:normal;font-size:10px;background:var(--gold);color:#1A1306;padding:1px 6px;border-radius:8px}
+.ks-mini{width:34px;height:34px;flex:none}.ks-mini img,.ks-mini .ini{width:100%;height:100%;border-radius:50%}
+.cp-spell{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:8px;border:1px solid transparent}
+.cp-spell.best{border-color:#2FD4C055;background:#2FD4C00f}
+.cp-spell .spl{flex:1}
+.cp-wr{font:600 15px var(--display);color:var(--good);min-width:54px;text-align:right}
+.cp-spell small,.cp-irow small{color:var(--muted);font-size:11.5px;min-width:72px;text-align:right}
+.cp-prio{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.cp-prio small{color:var(--muted);margin-left:8px}
+.arrow{color:var(--gold-dim);font-weight:700}
+.sk-key{width:26px;height:26px;display:inline-grid;place-items:center;border-radius:6px;font:700 13px var(--display);background:#16304D;color:var(--parch);border:1px solid #2A4366}
+.sk-key.k-Q{border-color:#5BA8FF}.sk-key.k-W{border-color:#2FD4C0}.sk-key.k-E{border-color:#C38BFF}.sk-key.k-R{border-color:#F2C94C;color:#F2D27C}
+.cp-skills{display:grid;gap:3px;overflow-x:auto;padding-bottom:4px}
+.sk-row{display:flex;gap:3px;align-items:center}
+.sk-cell{width:22px;height:22px;flex:none;border-radius:4px;background:#0B1B2E;border:1px solid #1A2E48;font:600 11px var(--display);display:grid;place-items:center;color:#050E1A}
+.sk-cell.on.k-Q{background:#5BA8FF}.sk-cell.on.k-W{background:#2FD4C0}.sk-cell.on.k-E{background:#C38BFF}.sk-cell.on.k-R{background:#F2C94C}
+.cp-hero.reveal ~ .cp-grid .sk-cell.on{animation:skIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--d) * 40ms + .5s)}
+@keyframes skIn{from{transform:scale(0)}}
+.cp-irow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #1A2E48}
+.cp-irow:last-child{border-bottom:0}
+.cp-ilabel{width:62px;color:var(--muted);font-size:12px;flex:none}
+.cp-irow .items{flex:1;display:flex;align-items:center;gap:4px}
+.cp-items .it{width:34px;height:34px}
+.cp-items .it img{width:100%;height:100%;border-radius:6px;border:1px solid #2A4366}
+.cp-sub{margin:14px 0 4px;color:var(--parch);font-size:13px;font-weight:600}
+.cp-last{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.cp-li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border-radius:8px;background:#0B1B2E;border:1px solid #1A2E48}
+.cp-li .cp-wr{min-width:0;text-align:center;font-size:13px}
+.cp-clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cp-c{display:grid;grid-template-columns:34px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#0B1B2E;cursor:pointer;color:inherit;text-align:left;transition:border-color .2s,transform .2s}
+.cp-c:hover{border-color:var(--gold-dim);transform:translateY(-2px)}
+.cp-c .face{grid-row:span 2;width:34px;height:34px;border-radius:50%;overflow:hidden}.cp-c .face img{width:100%;height:100%;object-fit:cover}
+.cp-c b{font:600 14px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-c small{grid-column:2;color:var(--muted);font-size:11px}
+.cp-c span{grid-row:span 2;font:700 15px var(--display)}
+.pic-btn{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;position:relative}
+.pic-cta{position:absolute;left:50%;bottom:12px;transform:translate(-50%,8px);opacity:0;z-index:4;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:600;
+  background:linear-gradient(180deg,#F2D27C,#C8AA6E);color:#1A1306;box-shadow:0 4px 14px #000a;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}
+.card:hover .pic-cta,.art:hover .pic-cta{opacity:1;transform:translate(-50%,0)}
+.art{cursor:pointer}
+.name-btn{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.name-btn:hover{color:#FFF6DD;text-decoration:underline;text-decoration-color:var(--gold-dim)}
+.ct-build{margin:0 10px 6px;align-self:flex-start;border:1px solid #2FD4C066;background:#2FD4C014;color:#9FFFF2;border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}
+.ct-build:hover{background:#2FD4C028}
+@media (max-width:760px){.cp-name{font-size:40px}.cp-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -809,6 +902,7 @@ body.fx-lite .enter,body.fx-lite .hero.reveal *{animation:none!important}
     </section>
 
     <!-- HISTÓRICO -->
+    <section class="view" id="v-champ" aria-label="Página do campeão"><div id="champPage"></div></section>
     <section class="view" id="v-history" aria-label="Histórico">
       <div class="view-head"><div><h1>Histórico</h1>
         <p>O que o programa recomendou, o que você escolheu e como terminou cada partida.</p></div></div>
@@ -1056,45 +1150,47 @@ new MutationObserver(muts => { for(const mu of muts) for(const n of mu.addedNode
 const FX = { on: !reduceMotion, lite: false };
 function setFxLevel(level){ FX.lite = level==="lite"; document.body.classList.toggle("fx-lite", FX.lite); }
 
-/* partículas: brasas douradas e faíscas arcanas subindo */
+/* partículas: brasas douradas e faíscas arcanas subindo (sprites prontos, 30 quadros/s) */
 (function particles(){
   const cv = document.getElementById("fx"); if(!cv || reduceMotion) return;
-  const ctx = cv.getContext("2d"); let W=0, H=0, dpr=Math.min(2, devicePixelRatio||1);
-  const P = []; const bursts = [];
-  function size(){ W=cv.clientWidth; H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+  const ctx = cv.getContext("2d", {alpha:true}); let W=0, H=0;
+  const sprite = rgb => { const c=document.createElement("canvas"); c.width=c.height=32; const g=c.getContext("2d");
+    const gr=g.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,`rgba(${rgb},1)`); gr.addColorStop(.25,`rgba(${rgb},.55)`); gr.addColorStop(1,`rgba(${rgb},0)`);
+    g.fillStyle=gr; g.fillRect(0,0,32,32); return c; };
+  const GOLD=sprite("242,210,124"), CYAN=sprite("47,212,192"), SPARK=sprite("255,236,180");
+  function size(){ W=cv.clientWidth; H=cv.clientHeight; cv.width=W; cv.height=H; }
   addEventListener("resize", size); size();
-  const N = Math.min(70, Math.round(W*H/16000));
-  const spawn = (y) => ({ x: Math.random()*W, y: y ?? H + Math.random()*40, r: Math.random()*1.8+.4, vy: -(Math.random()*.35+.12),
-    vx: (Math.random()-.5)*.15, a: Math.random()*.6+.2, ph: Math.random()*6.28, cyan: Math.random()<.22 });
-  for(let i=0;i<N;i++) P.push(spawn(Math.random()*H));
-  window.fxBurst = (x, y, n=46) => { if(FX.lite) return; const r=cv.getBoundingClientRect();
-    for(let i=0;i<n;i++){ const ang=Math.random()*6.28, sp=Math.random()*4+1.5;
-      bursts.push({x:x-r.left, y:y-r.top, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp-1, life:1, r:Math.random()*2.4+.8, cyan:Math.random()<.35}); } };
-  let last = performance.now();
+  const N = Math.min(42, Math.round(W*H/22000));
+  const spawn = (y) => ({ x: Math.random()*W, y: y ?? H + Math.random()*40, s: Math.random()*10+5, vy: -(Math.random()*.6+.25),
+    vx: (Math.random()-.5)*.25, a: Math.random()*.5+.25, ph: Math.random()*6.28, img: Math.random()<.22 ? CYAN : GOLD });
+  const P = Array.from({length:N}, () => spawn(Math.random()*H)); const bursts = [];
+  window.fxBurst = (x, y, n=40) => { if(FX.lite || FX.paused) return; const r=cv.getBoundingClientRect();
+    for(let i=0;i<n;i++){ const ang=Math.random()*6.28, sp=Math.random()*5+2;
+      bursts.push({x:x-r.left, y:y-r.top, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp-1.5, life:1, s:Math.random()*10+6, img:Math.random()<.35?CYAN:SPARK}); } };
+  let last = 0, slow = 0, frames = 0, t0 = performance.now();
   function frame(now){
-    const dt = Math.min(3, (now-last)/16.7); last = now;
-    if(!document.hidden && !FX.lite){
-      ctx.clearRect(0,0,W,H);
-      ctx.globalCompositeOperation = "lighter";
-      for(const p of P){
-        p.y += p.vy*dt; p.x += (p.vx + Math.sin(now/1400+p.ph)*.12)*dt; p.ph += .002*dt;
-        if(p.y < -10){ Object.assign(p, spawn()); }
-        const tw = .55 + .45*Math.sin(now/600 + p.ph*3);
-        const g = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*6);
-        const c = p.cyan ? "47,212,192" : "242,210,124";
-        g.addColorStop(0,`rgba(${c},${p.a*tw})`); g.addColorStop(1,`rgba(${c},0)`);
-        ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,p.r*6,0,6.28); ctx.fill();
-      }
-      for(let i=bursts.length-1;i>=0;i--){ const b=bursts[i];
-        b.x+=b.vx*dt; b.y+=b.vy*dt; b.vy+=.06*dt; b.vx*=.985; b.life-=.018*dt;
-        if(b.life<=0){ bursts.splice(i,1); continue; }
-        const c=b.cyan?"47,212,192":"255,226,150";
-        ctx.fillStyle=`rgba(${c},${b.life})`; ctx.beginPath(); ctx.arc(b.x,b.y,b.r*b.life+.3,0,6.28); ctx.fill();
-        ctx.fillStyle=`rgba(${c},${b.life*.25})`; ctx.beginPath(); ctx.arc(b.x,b.y,b.r*4*b.life,0,6.28); ctx.fill();
-      }
-      ctx.globalCompositeOperation = "source-over";
-    } else if(FX.lite){ ctx.clearRect(0,0,W,H); }
     requestAnimationFrame(frame);
+    if(document.hidden || FX.lite || FX.paused){ if(W) ctx.clearRect(0,0,W,H); return; }
+    if(now - last < 33) return;              // 30 quadros por segundo bastam para brasas
+    const dt = Math.min(3, (now - last) / 33); last = now;
+    const t1 = performance.now();
+    ctx.clearRect(0,0,W,H);
+    ctx.globalCompositeOperation = "lighter";
+    for(const p of P){
+      p.y += p.vy*dt; p.x += (p.vx + Math.sin(now/1500 + p.ph)*.2)*dt;
+      if(p.y < -20) Object.assign(p, spawn());
+      ctx.globalAlpha = p.a * (.6 + .4*Math.sin(now/650 + p.ph*3));
+      ctx.drawImage(p.img, p.x - p.s/2, p.y - p.s/2, p.s, p.s);
+    }
+    for(let i=bursts.length-1;i>=0;i--){ const b=bursts[i];
+      b.x+=b.vx*dt; b.y+=b.vy*dt; b.vy+=.12*dt; b.vx*=.97; b.life-=.035*dt;
+      if(b.life<=0){ bursts.splice(i,1); continue; }
+      ctx.globalAlpha=b.life; const s=b.s*(.4+b.life*.6); ctx.drawImage(b.img, b.x-s/2, b.y-s/2, s, s);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    // se o computador estiver sofrendo, as partículas param sozinhas (o resto continua)
+    frames++; if(performance.now() - t1 > 8) slow++;
+    if(now - t0 > 4000){ if(frames > 20 && slow / frames > .3){ FX.paused = true; ctx.clearRect(0,0,W,H); } frames = 0; slow = 0; t0 = now; }
   }
   requestAnimationFrame(frame);
 })();
@@ -1159,21 +1255,26 @@ function markNewEnemies(){
     if(n && !S.seenEnemies.has(n) && h.querySelector("img,.ini")){ S.seenEnemies.add(n); h.classList.add("new"); } });
 }
 
-/* cards 3D que seguem o mouse */
+/* cards 3D que seguem o mouse (no máximo um cálculo por quadro) */
 const TILT_SEL = ".card,.comp,.at,.lastgame,.arena-pick,.ct";
+let tiltEl = null, tiltEv = null, tiltRaf = 0;
+function untilt(el){ if(!el) return; el.classList.remove("hov"); el.style.setProperty("--rx","0deg"); el.style.setProperty("--ry","0deg"); }
 document.addEventListener("pointermove", e => {
   if(FX.lite || reduceMotion) return;
-  const el = e.target.closest && e.target.closest(TILT_SEL); 
-  document.querySelectorAll(".tilt.hov").forEach(x => { if(x!==el){ x.classList.remove("hov"); x.style.setProperty("--rx","0deg"); x.style.setProperty("--ry","0deg"); } });
-  if(!el) return;
-  if(!el.classList.contains("tilt")){ el.classList.add("tilt"); const g=document.createElement("i"); g.className="glare"; el.appendChild(g); }
-  const r = el.getBoundingClientRect(), x = (e.clientX - r.left)/r.width, y = (e.clientY - r.top)/r.height;
-  const max = el.matches(".arena-pick,.comp") ? 3 : 9;
-  el.classList.add("hov");
-  el.style.setProperty("--ry", ((x-.5)*max*2).toFixed(2)+"deg"); el.style.setProperty("--rx", ((.5-y)*max*2).toFixed(2)+"deg");
-  el.style.setProperty("--mx", (x*100).toFixed(1)+"%"); el.style.setProperty("--my", (y*100).toFixed(1)+"%");
+  tiltEv = e; if(tiltRaf) return;
+  tiltRaf = requestAnimationFrame(() => { tiltRaf = 0; const ev = tiltEv;
+    const el = ev.target.closest && ev.target.closest(TILT_SEL);
+    if(el !== tiltEl){ untilt(tiltEl); tiltEl = el; }
+    if(!el) return;
+    if(!el.classList.contains("tilt")){ el.classList.add("tilt"); const g=document.createElement("i"); g.className="glare"; el.appendChild(g); }
+    const r = el.getBoundingClientRect(), x = (ev.clientX - r.left)/r.width, y = (ev.clientY - r.top)/r.height;
+    const max = el.matches(".arena-pick,.comp") ? 3 : 8;
+    el.classList.add("hov");
+    el.style.setProperty("--ry", ((x-.5)*max*2).toFixed(1)+"deg"); el.style.setProperty("--rx", ((.5-y)*max*2).toFixed(1)+"deg");
+    el.style.setProperty("--mx", (x*100).toFixed(0)+"%"); el.style.setProperty("--my", (y*100).toFixed(0)+"%");
+  });
 }, {passive:true});
-document.addEventListener("pointerleave", () => document.querySelectorAll(".tilt.hov").forEach(x=>x.classList.remove("hov")));
+document.addEventListener("pointerleave", () => { untilt(tiltEl); tiltEl = null; });
 
 /* onda nos botões */
 document.addEventListener("pointerdown", e => {
@@ -1232,6 +1333,12 @@ function renderLive(){
   const L = S.state.live;
   const key = JSON.stringify([L, S.focus, S.state.status.text, S.state.pool, S.state.lastGame]);
   if(key===S.lastLiveKey) return;
+  // dados do OP.GG chegando aos poucos: redesenha no máximo a cada 2 s; picks e bans aparecem na hora
+  const sessKey = JSON.stringify(L && [L.enemies, L.allies, L.banned, L.phase, L.myAction, L.mode, L.position, L.lane, L.inGame,
+    L.arenaPicked && L.arenaPicked.name, (L.results||[]).slice(0,1).map(r=>r.champ), S.focus]);
+  const now = performance.now();
+  if(sessKey === S.lastSessKey && now - (S.lastLiveAt||0) < 2000) return;
+  S.lastSessKey = sessKey; S.lastLiveAt = now;
   S.lastLiveKey = key;
   const box = $("live");
   if(!L){ S.focus=null; S.lastBest=null; $("backdrop").style.backgroundImage=""; box.innerHTML = waitingHtml(); return; }
@@ -1284,7 +1391,7 @@ function renderLive(){
       return `<div class="k">${label}</div><div class="bar"><i class="${v>=0?"pos":"neg"}" style="width:${w}%"></i></div><div class="v ${v>=0.05?"good-t":v<=-0.05?"bad-t":""}">${fmt(v)}</div>`;
     }).join("");
     html += `<div class="hero">
-      <div class="art${swap?" swap":""}">${pic(shown.champ,"loading",shown.alias)}<div class="art-tag">${isBest?"Melhor escolha":"Alternativa"}</div></div>
+      <div class="art${swap?" swap":""}" role="button" tabindex="0" title="Ver runas e itens de ${esc(shown.champ)}" onclick="openChamp(${esc(JSON.stringify(shown.champ))},'${L.position}')">${pic(shown.champ,"loading",shown.alias)}<div class="art-tag">${isBest?"Melhor escolha":"Alternativa"}</div><span class="pic-cta">Ver build completa</span></div>
       <div>
         <div class="kicker">${isBest?"Melhor escolha para você agora":`Comparando com ${esc(best.champ)} <button onclick="focusOn(null)">voltar para a melhor</button>`}</div>
         <h2 class="champ-name">${esc(shown.champ)}</h2>
@@ -1329,6 +1436,7 @@ function laneCountersHtml(L){
             <span class="ct-wr">${pct(c.wr)}</span><small>de vitória em ${c.games.toLocaleString("pt-BR")} jogos</small>
             <div class="ct-bar"><i style="width:${Math.max(4,Math.min(100,(c.wr-40)*5))}%"></i></div>
           </button>
+          <button class="ct-build" onclick="openChamp(${esc(JSON.stringify(c.name))},'${L.position}')">Ver build</button>
           ${c.inPool ? `<span class="tagx me">na sua lista</span>` : c.owned ? `<button class="ct-add" onclick="addCounter(${esc(JSON.stringify(c.name))},'${L.position}')">+ Adicionar à lista</button>` : `<span class="tagx">você não tem</span>`}
         </div>`).join("")}</div>`
         : `<p class="no-stats">O OP.GG ainda não tem jogos suficientes de ${esc(LC.vs.name)} nessa rota para listar counters.</p>`}
@@ -1475,7 +1583,10 @@ function metricHtml(c){
 }
 function tagHtml(c){
   if(!(S.state.account.riot_id||"").includes("#")) return c.example?`<span class="tag">exemplo</span>`:"";
-  return c.auto ? `<span class="tag auto" title="Estrelas calculadas pelo seu histórico">automático</span>` : `<span class="tag manual" title="Você ajustou ou adicionou este campeão">seu ajuste</span>`;
+  if(c.adjusted) return `<span class="tag manual" title="Você clicou nas estrelas: elas não mudam nas atualizações">seu ajuste</span>`;
+  if(c.auto) return `<span class="tag auto" title="Veio do seu histórico no OP.GG, com estrelas calculadas por ele">do seu OP.GG</span>`;
+  return c.games ? `<span class="tag auto" title="Você adicionou; as estrelas vêm do seu histórico no OP.GG">estrelas do OP.GG</span>`
+                 : `<span class="tag manual" title="Você adicionou e ainda não tem partidas com ele">adicionado por você</span>`;
 }
 function renderPool(){
   renderAcct();
@@ -1491,19 +1602,19 @@ function renderPool(){
     const nm = esc(JSON.stringify(c.champ));
     return `<div class="card">
       <button class="x" title="Remover ${esc(c.champ)}" aria-label="Remover ${esc(c.champ)}" onclick="removePool(${nm})">×</button>
-      <div class="pic">${pic(c.champ,"tiles")}</div>
-      <div class="body"><h3>${esc(c.champ)}</h3>
+      <button class="pic pic-btn" onclick="openChamp(${nm},S.poolPos)" title="Ver runas e itens de ${esc(c.champ)}">${pic(c.champ,"tiles")}<span class="pic-cta">Ver build</span></button>
+      <div class="body"><h3><button class="name-btn" onclick="openChamp(${nm},S.poolPos)">${esc(c.champ)}</button></h3>
         <div class="rate" role="group" aria-label="Domínio">${[1,2,3,4,5].map(i=>`<button class="${i<=c.comfort?"on":""}" aria-label="${i} de 5" onclick="setComfort(${nm},${i})">★</button>`).join("")}</div>
         <div class="metric">${metricHtml(c)}</div>
         <div class="row" style="margin-top:4px">${tagHtml(c)}</div>
-        <div class="row card-links"><button class="link" onclick="openDrawer(${nm})">Matchups${n?` (${n})`:""}</button><button class="link" onclick="openStyles(${nm},S.poolPos)">Formas de jogar</button></div>
+        <div class="row card-links"><button class="link" onclick="openChamp(${nm},S.poolPos)">Build</button><button class="link" onclick="openDrawer(${nm})">Matchups${n?` (${n})`:""}</button><button class="link" onclick="openStyles(${nm},S.poolPos)">Formas de jogar</button></div>
       </div></div>`;
   }).join("") + `<button class="add" onclick="openPicker('Adicionar campeão de ${POS.find(p=>p[0]===S.poolPos)[1]}', addPool, (S.state.pool[S.poolPos]||[]).map(c=>c.champ), S.poolPos)"><span><b>+</b>Adicionar campeão</span></button>`;
 }
 function findMu(champ){ const m=S.state.matchups; const k=Object.keys(m).find(k=>norm(k)===norm(champ)); return k?m[k]:{}; }
 async function addCounter(champ, pos){ await api("set_pool", pos, champ, 3); toast(`${champ} adicionado à sua lista.`); refreshSoon(); }
 async function addPool(champ){ await api("set_pool", S.poolPos, champ, 3); toast(`${champ} adicionado.`); refreshSoon(); }
-async function setComfort(champ, n){ await api("set_pool", S.poolPos, champ, n); refreshSoon(); }
+async function setComfort(champ, n){ await api("set_pool", S.poolPos, champ, n, true); refreshSoon(); }
 async function removePool(champ){ await api("remove_pool", S.poolPos, champ); toast(`${champ} removido.`); refreshSoon(); }
 function refreshSoon(){ S.lastPoolKey=""; S.lastLiveKey=""; }
 
@@ -1760,6 +1871,105 @@ $("tftSort").addEventListener("change", renderTft);
 $("tftReload").addEventListener("click", ()=>loadTft(true));
 $("tftOverlay").addEventListener("click", ()=>api("open_tft_overlay"));
 
+
+/* ---------------- página do campeão ---------------- */
+S.champPages = {}; S.cp = null;
+function openChamp(name, pos){
+  if(!name) return;
+  if(S.view !== "champ") S.prevView = S.view;
+  S.cp = {name, pos: pos||""}; show("champ"); renderChamp();
+}
+function champBack(){ show(S.prevView && S.prevView!=="champ" ? S.prevView : "pool"); }
+async function renderChamp(){
+  const cp = S.cp; if(!cp) return;
+  const key = cp.name + "|" + cp.pos, box = $("champPage");
+  let d = S.champPages[key];
+  if(!d){
+    box.innerHTML = champSkeleton(cp.name);
+    try{ d = await api("champion_page", cp.name, cp.pos || null); }catch(e){ d = {ok:false, msg:String(e)}; }
+    if(d.ok) S.champPages[key] = d;
+    if(S.cp !== cp) return;
+  }
+  if(!d.ok){ box.innerHTML = `${champTop(cp.name)}<p class="cmp-empty">${esc(d.msg)}</p>`; return; }
+  box.innerHTML = champHtml(d);
+  revealChamp();
+}
+function champTop(name){ return `<div class="cp-top"><button class="btn" onclick="champBack()">‹ Voltar</button></div>`; }
+function champSkeleton(name){
+  return `${champTop(name)}<div class="cp-hero"><div class="cp-splash">${pic(name,"splash")}</div><div class="cp-hero-body"><span class="cp-kicker">Buscando no OP.GG…</span><h1 class="cp-name">${esc(name)}</h1></div></div>
+    <div class="cp-grid">${'<div class="skel" style="min-height:220px"></div>'.repeat(4)}</div>`;
+}
+const pct1 = (w,p) => p ? (w/p*100).toFixed(1).replace(".",",")+"%" : "–";
+function itemRow(set, label){
+  if(!set || !set.items || !set.items.length) return "";
+  return `<div class="cp-irow">${label?`<span class="cp-ilabel">${label}</span>`:""}<div class="items">${set.items.map((it,i)=>(i?'<span class="arrow">›</span>':"")+itemPic(it)).join("")}</div>
+    <span class="cp-wr">${pct1(set.win,set.play)}</span><small>${(set.play||0).toLocaleString("pt-BR")} jogos</small></div>`;
+}
+function skillGrid(order){
+  if(!order || !order.length) return "";
+  const keys = ["Q","W","E","R"];
+  return `<div class="cp-skills" role="table" aria-label="Ordem de habilidades">${keys.map(k=>`<div class="sk-row" role="row"><span class="sk-key k-${k}">${k}</span>${order.map((o,i)=>`<span class="sk-cell${o===k?" on k-"+k:""}" role="cell" style="--d:${i}">${o===k?i+1:""}</span>`).join("")}</div>`).join("")}</div>`;
+}
+function counterList(rows, good){
+  if(!rows || !rows.length) return `<p class="rp-sub">Sem dados suficientes.</p>`;
+  return `<div class="cp-clist">${rows.map(c=>`<button class="cp-c" onclick="openCompare(${esc(JSON.stringify(S.cp.name))},${esc(JSON.stringify(c.name))},'${esc(S.cpPos||"")}')" title="Comparar">
+    <div class="face">${pic(c.name,"icon",c.alias)}</div><b>${esc(c.name)}</b><span class="${good?"good":"bad"}-t">${c.wr.toFixed(1).replace(".",",")}%</span><small>${c.games.toLocaleString("pt-BR")}</small></button>`).join("")}</div>`;
+}
+function champHtml(d){
+  S.cpPos = d.pos;
+  const st = d.stats || {}, c = d.champ;
+  const chip = (v,l) => v==null ? "" : `<div class="cp-stat"><b data-count>${v}</b><span>${l}</span></div>`;
+  const pctv = v => v==null ? null : (v*100).toFixed(1).replace(".",",")+"%";
+  const pages = d.rune_pages || [], best = d.rune_page;
+  S.cpRune = S.cpRune && pages[S.cpRune.i] && S.cpRune.champ===c.name ? S.cpRune : {i: Math.max(0, pages.findIndex(p=>best && p.keystone.id===best.keystone.id && JSON.stringify(p.primary_runes)===JSON.stringify(best.primary_runes))), champ:c.name};
+  const sel = pages[S.cpRune.i] || best;
+  const spells = d.spells_list || [], sp = d.spells_best || spells[0];
+  return `${champTop(c.name)}
+  <div class="cp-hero">
+    <div class="cp-splash">${pic(c.name,"splash",c.alias)}</div>
+    <div class="cp-hero-body">
+      <span class="cp-kicker">${esc(d.posLabel)}${st.tier?` · tier ${st.tier}`:""}${d.mine?` · na sua lista`:""}</span>
+      <h1 class="cp-name">${esc(c.name)}</h1>
+      <div class="cp-pos">${(d.positions||[]).map(x=>`<button aria-pressed="${x.pos===d.pos}" onclick="openChamp(${esc(JSON.stringify(c.name))},'${x.pos}')">${esc(x.label)}<small>${Math.round(x.role_rate*100)}%</small></button>`).join("")}</div>
+      <div class="cp-stats">${chip(pctv(st.win_rate),"vitória")}${chip(pctv(st.pick_rate),"escolha")}${chip(pctv(st.ban_rate),"banimento")}${chip(st.kda!=null?st.kda.toFixed(2).replace(".",","):null,"KDA")}${chip(st.play!=null?Number(st.play).toLocaleString("pt-BR"):null,"partidas")}</div>
+      <div class="btns"><button class="btn" onclick="openCompare(${esc(JSON.stringify(c.name))},null,'${d.pos}')">Comparar com outro campeão</button><button class="btn" onclick="openStyles(${esc(JSON.stringify(c.name))},'${d.pos}')">Formas de jogar</button></div>
+    </div>
+  </div>
+  <div class="cp-grid">
+    <section class="cp-box cp-runes"><h3>Runas</h3>
+      <div class="cp-rtabs">${pages.slice(0,4).map((p,i)=>`<button aria-pressed="${i===S.cpRune.i}" onclick="S.cpRune={i:${i},champ:${esc(JSON.stringify(c.name))}};renderChamp()">${smallIcon("rune",p.keystone.id,p.keystone.name,"ks-mini")}<span><b>${pct1(p.win,p.play)}</b><small>${p.play.toLocaleString("pt-BR")} jogos</small></span>${best&&p===best?'<em>melhor</em>':""}</button>`).join("")}</div>
+      ${runePageHtml(sel,true)}
+      <p class="rp-sub">${sel?runeNames(sel):""}</p>
+      ${applyBtns(sel, null, c.name)}
+    </section>
+    <section class="cp-box"><h3>Feitiços</h3>
+      ${spells.map(s=>`<div class="cp-spell${s===sp?" best":""}">${spellsHtml(s)}<span class="cp-wr">${pct1(s.win,s.play)}</span><small>${s.play.toLocaleString("pt-BR")} jogos</small></div>`).join("")||'<p class="rp-sub">Sem dados.</p>'}
+      ${sp?applyBtns(null, sp, c.name):""}
+      <h3 style="margin-top:18px">Habilidades</h3>
+      ${d.skills&&d.skills.length?`<div class="cp-prio">${d.skills.map((k,i)=>(i?'<span class="arrow">›</span>':"")+`<span class="sk-key k-${k}">${k}</span>`).join("")}<small>ordem para maximizar</small></div>`:""}
+      ${skillGrid(d.skill_order)}
+    </section>
+    <section class="cp-box cp-items"><h3>Itens</h3>
+      ${(d.starter_list||[]).map((s,i)=>itemRow(s, i?"":"Iniciais")).join("")}
+      ${(d.boots_list||[]).slice(0,2).map((s,i)=>itemRow(s, i?"":"Botas")).join("")}
+      <div class="cp-sub">Itens principais</div>
+      ${(d.core_list||[]).map((s,i)=>itemRow(s, i?"":"")).join("")}
+      ${(d.last_list||[]).length?`<div class="cp-sub">Opções para o fim do jogo</div><div class="cp-last">${d.last_list.map(s=>s.items[0]?`<div class="cp-li">${itemPic(s.items[0])}<span class="cp-wr">${pct1(s.win,s.play)}</span></div>`:"").join("")}</div>`:""}
+    </section>
+    <section class="cp-box"><h3>Fortes contra</h3><p class="rp-sub">Campeões contra quem ${esc(c.name)} mais vence nessa rota.</p>${counterList(d.strong,true)}
+      <h3 style="margin-top:18px">Fracos contra</h3><p class="rp-sub">Os confrontos mais difíceis.</p>${counterList(d.weak,false)}</section>
+  </div>
+  <p class="credit">Dados: OP.GG, partidas ranqueadas do patch atual.</p>`;
+}
+function revealChamp(){
+  if(FX.lite || reduceMotion) return;
+  const h = document.querySelector("#champPage .cp-hero"); if(!h) return;
+  h.classList.add("reveal"); splitName(h.querySelector(".cp-name"));
+  document.querySelectorAll("#champPage .cp-box").forEach((b,i)=>{ b.style.setProperty("--i",i); b.classList.add("enter"); });
+  document.querySelectorAll("#champPage [data-count]").forEach(countUp);
+  const r = h.querySelector(".cp-splash").getBoundingClientRect();
+  setTimeout(()=>window.fxBurst && fxBurst(r.left + r.width*.3, r.top + r.height*.5, 50), 250);
+}
 /* ---------------- comparar ---------------- */
 S.cmp = {a:null, b:null, pos:"middle", data:null, loading:false, err:null, seq:0};
 const STYLE = {aggressive:"agressivo", defensive:"defensivo", balanced:"equilibrado", passive:"passivo"};

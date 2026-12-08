@@ -1,3 +1,9 @@
+## Novidades da versão 3.5
+
+- **Página do campeão:** clique na foto ou no nome de um campeão (em Seus campeões, no campeão recomendado ou nos counters) para abrir a página dele. Ela traz taxa de vitória, de escolha e de banimento, KDA, as melhores páginas de runas (com botão para aplicar no cliente), feitiços, ordem de habilidades nível a nível, itens iniciais, botas, itens principais, opções de fim de jogo e os campeões contra quem ele é forte ou fraco. Dá para trocar de rota no topo.
+- **Seus campeões puxados do OP.GG:** o programa lê o seu perfil no OP.GG sempre, mesmo com a fonte de estatísticas em "Riot". Os campeões que você joga entram sozinhos e todos ganham estrelas pelo seu histórico, inclusive os que você adicionou na mão; só as estrelas que você clicou ficam como estão. Quem estava com a fonte "Riot" sem chave da API volta para o OP.GG, com "Atualizar sozinho" ligado, e os campeões do modelo padrão (Garen e Malphite) saem quando os seus chegam.
+- **Mais leve e liso:** partículas desenhadas com imagens prontas a 30 quadros por segundo, que param sozinhas se o computador estiver sofrendo. Também saíram as animações que redesenhavam a tela inteira o tempo todo, o 3D dos cards faz no máximo um cálculo por quadro e a tela de seleção não se redesenha várias vezes por segundo enquanto os dados chegam.
+
 ## Novidades da versão 3.4
 
 - **Counters do oponente de rota:** assim que o provável inimigo da sua rota é escolhido, aparece logo abaixo da recomendação um bloco com os melhores counters contra ele. São até 6 campeões que mais vencem ele nessa rota, pelas partidas do OP.GG (não só os da sua lista), com a taxa de vitória e o número de jogos. O programa marca os que estão na sua lista e os que você não tem, e tem um botão para adicionar os outros à lista. Clique num counter para abrir o confronto em detalhe. Funciona mesmo se você não tiver lista para a rota.

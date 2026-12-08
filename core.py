@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "3.4.0"
+APP_VERSION = "3.5.0"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -117,6 +117,16 @@ def load_config():
     cfg.setdefault("riot_id", "")
     cfg.setdefault("stats_source", "opgg")
     cfg.setdefault("auto_pool", True)
+    if not cfg.get("migrated_35"):
+        # sem chave da Riot a fonte "Riot" não baixa nada: volta para o OP.GG e liga a lista automática
+        if cfg.get("stats_source") == "riot" and not cfg.get("api_key"):
+            cfg["stats_source"] = "opgg"
+        cfg["auto_pool"] = True
+        for entries in (cfg.get("pool") or {}).values():  # campeões do modelo padrão: saem com os seus reais
+            for e in entries:
+                if "auto" not in e:
+                    e["auto"] = True
+        cfg["migrated_35"] = True
     cfg.setdefault("hidden_auto", [])
     cfg.setdefault("sample", "Challenger + Grão-Mestre")
     cfg.setdefault("collect_target", 1000)

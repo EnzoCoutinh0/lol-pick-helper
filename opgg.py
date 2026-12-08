@@ -809,6 +809,38 @@ class Provider:
         self._ensure_champions()
         return self._side(self._guide(a, b, pos), pos, b)
 
+    def champion_page(self, cid, pos):
+        """Página do campeão na rota: estatísticas, runas, feitiços, habilidades, itens e counters (OP.GG)."""
+        self._ensure_champions()
+        guide = self._guide(cid, cid, pos)
+        data = guide.get("data") or {}
+        side = self._side(guide, pos, None)
+        lst = lambda key, n: [{"items": [{"id": i, "name": nm} for i, nm in zip(e.get("ids") or [], e.get("ids_names") or [])],
+                               "play": e.get("play") or 0, "win": e.get("win") or 0} for e in (data.get(key) or [])[:n]]
+        skills = (data.get("skills") or [{}])[0] or {}
+        positions = []
+        for p in ((data.get("summary") or {}).get("positions") or []):
+            name = str(p.get("name", "")).lower()
+            prog = next((k for k, v in POS_OPGG.items() if v == name), None)
+            if prog:
+                positions.append({"pos": prog, "role_rate": (p.get("stats") or {}).get("role_rate") or 0})
+        rows = []
+        for c in data.get("counters") or []:
+            play, win = c.get("play") or 0, c.get("win") or 0
+            if c.get("champion_id") is not None and play:
+                rows.append((int(c["champion_id"]), win / play, play))
+        floor = max(80, int(sum(r[2] for r in rows) * 0.004)) if rows else 0
+        rows = [r for r in rows if r[2] >= floor]
+        adj = lambda r: (r[1] * r[2] + 0.5 * 200) / (r[2] + 200)
+        return {**side,
+                "positions": positions,
+                "starter_list": lst("starter_items", 2), "boots_list": lst("boots", 3),
+                "core_list": lst("core_items", 4), "last_list": lst("last_items", 8),
+                "skill_order": [k for k in (skills.get("order") or []) if k in ("Q", "W", "E", "R")][:18],
+                "skill_stats": {"play": skills.get("play"), "win": skills.get("win")},
+                "strong": [(c, round(w * 100, 1), p) for c, w, p in sorted(rows, key=lambda r: -adj(r))[:6] if w > 0.5],
+                "weak": [(c, round(w * 100, 1), p) for c, w, p in sorted(rows, key=adj)[:6] if w < 0.5]}
+
     def playstyles(self, cid, pos, n=6):
         """
         Formas de jogar o campeão na rota, juntando os confrontos mais comuns:

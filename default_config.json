@@ -49,5 +49,6 @@
   },
   "matchups": {},
   "auto_pool": true,
-  "hidden_auto": []
+  "hidden_auto": [],
+  "migrated_35": true
 }
