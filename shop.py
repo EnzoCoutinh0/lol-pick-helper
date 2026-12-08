@@ -122,8 +122,10 @@ class ShopReader:
 
     # ---- ciclo --------------------------------------------------------------
     def start(self):
-        if self._thread and self._thread.is_alive():
+        if self._thread and self._thread.is_alive() and not self._stop.is_set():
             return
+        if self._thread and self._thread.is_alive():
+            self._thread.join(timeout=2)  # a leitura anterior ainda estava terminando
         if not self.available():
             return
         self._stop.clear()

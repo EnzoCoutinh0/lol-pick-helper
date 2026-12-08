@@ -1381,23 +1381,26 @@ class Backend:
         return {"units": units, "wanted": wanted}
 
     def _tft_watch(self):
-        """Confere a janela do jogo a cada 2 s: liga a leitura da loja quando a partida de TFT está aberta
-        (mesmo que o aviso do cliente não chegue) e desliga quando o jogo fecha."""
+        """A cada 2 s: liga a leitura da loja enquanto a janela do TFT estiver aberta (ou a partida rodando)
+        com uma comp escolhida; desliga quando os dois acabam."""
         while not self._stop.is_set():
             try:
                 win = shop.game_window()
                 self._game_found = bool(win)
                 playing = bool(win) or self._phase in ("InProgress", "GameStart", "Reconnect")
-                wants = self._tft_in_game or self._overlay_win is not None
-                if playing and wants:
+                overlay_open = self._overlay_win is not None
+                if playing and (overlay_open or self._tft_in_game):
                     self._tft_in_game = True
-                    if self._cfg.get("tft_shop_reader", True) and self._cfg.get("tft_deck"):
-                        self._shop.start()
-                elif not playing and self._tft_in_game:
+                elif not playing and self._tft_in_game and not overlay_open:
                     self._tft_in_game = False
+                run = (self._cfg.get("tft_shop_reader", True) and self._cfg.get("tft_deck")
+                       and (overlay_open or self._tft_in_game))
+                if run:
+                    self._shop.start()      # não faz nada se já estiver lendo
+                elif self._shop.state.get("running"):
                     self._shop.stop()
-            except Exception:
-                pass
+            except Exception as e:
+                self._shop.state["error"] = f"Erro ao procurar o jogo: {e}"
             self._stop.wait(2)
 
     def _on_tft_start(self):
@@ -1468,6 +1471,7 @@ class Backend:
             "decks": [{"id": d.get("id"), "name": (d.get("name") or {}).get("pt_BR") or (d.get("name") or {}).get("en_US"),
                        "tier": (d.get("stat") or {}).get("opTier")} for d in (meta or {}).get("decks", [])],
             "owned": sorted(self._tft_owned), "inGame": self._tft_in_game, "gameFound": self._game_found,
+            "phase": self._phase,
             "shop": {"running": st.get("running"), "error": st.get("error"), "updated": st.get("updated"),
                      "slots": [{**s, "name": names.get(s["unit"]) if s.get("unit") else None} for s in st.get("slots", [])]},
             "options": {"auto": bool(self._cfg.get("tft_auto_overlay", True)),

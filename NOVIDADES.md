@@ -1,3 +1,7 @@
+## Novidades da versão 3.5.2
+
+- **Loja do TFT:** a leitura contínua agora liga sempre que a janela do TFT está aberta com uma comp escolhida, sem depender de o programa reconhecer a partida. Fora do jogo ela não encontra cartas e não marca nada. A janela mostra há quantos segundos a loja foi lida pela última vez.
+
 ## Novidades da versão 3.5.1
 
 - **Loja do TFT:** corrigido o erro "elements of type UInt8 can only be passed in a winrt.system.Array or a buffer", que impedia a leitura. O jogo agora também é encontrado pelo nome do processo e pela fase do cliente, e a janela do TFT diz se achou a janela do jogo.

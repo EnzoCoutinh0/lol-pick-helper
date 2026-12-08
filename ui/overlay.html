@@ -118,7 +118,12 @@ function render(){
   const sorted=[...list].sort((a,b)=>((finalByKey[b]||{}).isCore?1:0)-((finalByKey[a]||{}).isCore?1:0));
   const missing=(d.units||[]).filter(u=>!owned.has(u.key)).length;
   const slots=(st.shop.slots||[]);
-  let shopMsg = !st.options.shop ? "Leitura da loja desligada." : st.shop.error ? st.shop.error : !st.inGame ? "A leitura começa sozinha quando o jogo abrir. Use tela cheia sem bordas ou janela." : st.shop.running ? (st.gameFound ? "Lendo a loja do jogo…" : "Lendo a loja (janela do jogo não encontrada: usando a tela inteira)…") : "Escolha uma comp para destacar a loja.";
+  const ago = st.shop.updated ? Math.max(0, Math.round(Date.now()/1000 - st.shop.updated)) : null;
+  let shopMsg = !st.options.shop ? "Leitura da loja desligada."
+    : st.shop.error ? st.shop.error
+    : !st.deck ? "Escolha uma comp para destacar a loja."
+    : st.shop.running ? (st.gameFound ? "Lendo a loja do jogo" : "Lendo a loja na tela inteira (janela do jogo não encontrada)") + (ago!=null ? `, atualizado há ${ago}s.` : "…")
+    : "Ligando a leitura da loja…";
   $("main").innerHTML=`<div class="seg">${phases.map(([k,l])=>`<button aria-pressed="${k===S.phase}" data-p="${k}">${l}</button>`).join("")}</div>
     <div class="count"><span>Toque numa unidade quando já tiver</span><span>faltam <b>${missing}</b> de ${(d.units||[]).length}</span></div>
     <div class="units">${sorted.map(k=>{const f=finalByKey[k]||{};return `<button class="u${f.isCore?" core":""}${owned.has(k)?" own":""}${inShop.has(k)&&!owned.has(k)?" inshop":""}" data-k="${esc(k)}" title="${esc(nameOf(k))}">
