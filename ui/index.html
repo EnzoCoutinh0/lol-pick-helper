@@ -2044,7 +2044,9 @@ function modesSide(){
     side=`<div class="panel mside"><h3>Itens fortes no ARAM</h3><p class="rp-sub">Os que mais aparecem nas builds principais dos ${it&&it.seen?it.seen:10} campeões mais fortes.</p>
       ${!it?`<div class="modes-load"><span class="spin"></span> Juntando as builds…</div>`:!it.ok?`<p class="rp-sub">${esc(it.msg)}</p>`:it.items.map(x=>`<div class="si">${smallIcon("item",x.id,x.name,"si-ic")}<div><b>${esc(x.name)}</b><small>em ${x.n} das builds · ${x.champs.map(c=>esc(c.name)).join(", ")}</small></div></div>`).join("")}</div>`;
   } else {
-    side=`<div class="panel mside"><h3>Aprimoramentos e duplas</h3><p class="rp-sub">Os aprimoramentos, itens prismáticos e duplas da Arena mudam por campeão e não vêm nos dados abertos do OP.GG nem do MetaBot.GG. Clique num campeão para abrir a página dele na Arena do OP.GG, com os aprimoramentos e itens prismáticos que estão no meta.</p></div>`;
+    side=`<div class="panel mside"><h3>Arena completa no OP.GG</h3><p class="rp-sub">O site do OP.GG tem o ranking completo da Arena, as duplas e os aprimoramentos, mas não libera esses dados para outros programas. Por isso a lista aqui tem só os 8 primeiros (MetaBot.GG). O botão abre a página do OP.GG numa janela do programa.</p>
+      <div class="btns" style="flex-direction:column;align-items:stretch"><button class="btn primary" onclick="api('open_opgg_mode','arena')">Ranking completo da Arena</button></div>
+      <p class="rp-sub" style="margin-top:8px">Clique num campeão para ver os aprimoramentos e itens prismáticos dele na Arena.</p></div>`;
   }
   return side;
 }

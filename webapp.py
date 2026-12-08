@@ -959,7 +959,15 @@ class Backend:
 
     def open_arena_build(self, champ):
         """Abre a página de Arena do OP.GG do campeão (aprimoramentos, itens prismáticos e build)."""
-        url = self._arena_build_url(champ)
+        return self._open_opgg_page(self._arena_build_url(champ), f"Arena: {champ} (OP.GG)")
+
+    def open_opgg_mode(self, mode):
+        """Abre o ranking completo do modo no site do OP.GG, numa janela do programa."""
+        url = {"arena": "https://op.gg/pt/lol/modes/arena", "aram": "https://op.gg/pt/lol/modes/aram",
+               "mayhem": "https://op.gg/pt/lol/modes/aram-mayhem"}.get(mode)
+        return self._open_opgg_page(url, "OP.GG") if url else False
+
+    def _open_opgg_page(self, url, title):
         try:
             if self._arena_win is not None:
                 self._arena_win.load_url(url)
@@ -969,7 +977,7 @@ class Backend:
         except Exception:
             self._arena_win = None
         try:
-            win = webview.create_window(f"Arena: {champ} (OP.GG)", url=url, width=620, height=900, min_size=(420, 500))
+            win = webview.create_window(title, url=url, width=620, height=900, min_size=(420, 500))
             win.events.closed += lambda: setattr(self, "_arena_win", None)
             self._arena_win = win
         except Exception:
