@@ -12,7 +12,7 @@
 - "Item em construção" mostra o item que os seus componentes montam, o que falta e o seu ouro. As opções seguintes aparecem como opções da build, sem ordem de compra.
 
 **Visual próprio**
-- Novo tema padrão "Grafite", com identidade própria. Os temas ganharam nomes neutros.
+- Novo tema padrão "Grafite", com identidade própria. Os temas ganharam nomes neutros, e o site do programa usa as mesmas cores.
 
 ## Novidades da versão 4.9
 
