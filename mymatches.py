@@ -86,7 +86,7 @@ class MyMatches:
         with self.lock:
             return sorted(self.data["games"].values(), key=lambda g: g["ts"], reverse=True)
 
-    def sync(self, lcu, pages=5):
+    def sync(self, lcu, pages=10):
         """Busca as partidas novas no cliente do LoL (até 100 mais recentes)."""
         if self.busy:
             return 0
@@ -99,7 +99,16 @@ class MyMatches:
                 return 0
             with self.lock:
                 if self.data.get("puuid") != puuid:  # outra conta: começa do zero
-                    self.data = {"puuid": puuid, "games": {}, "timelines": {}, "t": 0}
+                    self.data = {"puuid": puuid, "games": {}, "timelines": {}, "t": 0, "mastery": {}}
+            try:  # maestria dos campeões (para Seus campeões: quem você joga muito, mesmo fora da ranqueada)
+                ms = lcu.get("/lol-champion-mastery/v1/local-player/champion-mastery") or []
+                if isinstance(ms, list) and ms:
+                    with self.lock:
+                        self.data["mastery"] = {str(m.get("championId")): {"level": m.get("championLevel") or 0,
+                                                                         "points": m.get("championPoints") or 0}
+                                                for m in ms if isinstance(m, dict) and m.get("championId")}
+            except Exception:
+                pass
             seen = set()
             for i in range(pages):
                 d = lcu.get(f"/lol-match-history/v1/products/lol/current-summoner/matches?begIndex={i * 20}&endIndex={i * 20 + 20}") or {}

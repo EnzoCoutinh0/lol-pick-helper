@@ -35,7 +35,84 @@ def _fmt(sec):
     return f"{sec // 60}:{sec % 60:02d}"
 
 
-def compute(d, build=None, counter=None):
+def _tree_of(iid, tree, depth=0):
+    """Todos os componentes da receita de um item (com repetição), do nível de cima para baixo."""
+    out = []
+    if depth > 4:
+        return out
+    for f in (tree.get(iid) or {}).get("from") or []:
+        out.append(f)
+        out += _tree_of(f, tree, depth + 1)
+    return out
+
+
+def _is_component(iid, tree):
+    it = tree.get(iid) or {}
+    return bool(it.get("into")) and not ({"Consumable", "Trinket"} & set(it.get("tags") or []))
+
+
+def item_plan(have, build_ids, tree, gold):
+    """O item que você está montando (pelos componentes na mochila), o que falta e o próximo depois dele."""
+    if not tree:
+        return None
+    name = lambda i: (tree.get(i) or {}).get("name") or str(i)
+    total = lambda i: int((tree.get(i) or {}).get("total") or 0)
+    owned = [i for i in have if i in tree]
+    comps = [i for i in owned if _is_component(i, tree)]
+    todo = [i for i in build_ids if i in tree and i not in owned]
+
+    def matched(target):
+        pool, got = list(comps), []
+        for f in _tree_of(target, tree):
+            if f in pool:
+                pool.remove(f)
+                got.append(f)
+        # um componente grande já cobre os menores dele: não conta duas vezes
+        return [g for g in got if not any(g in _tree_of(o, tree) for o in got if o != g)]
+    target, guess, got = None, False, []
+    if comps:
+        scored = [(sum(total(g) for g in matched(t)), -k, t) for k, t in enumerate(todo)]
+        scored = [x for x in scored if x[0] > 0]
+        if scored:
+            target = max(scored)[2]
+        else:  # componentes fora da build: o item mais provável que eles montam
+            into = [j for c in comps for j in (tree.get(c) or {}).get("into") or []
+                    if j in tree and not (tree.get(j) or {}).get("into") and total(j) >= 2000]
+            if into:
+                target, guess = max(set(into), key=into.count), True
+    if target is None and todo:
+        target = todo[0]
+    if target is None:
+        return None
+    got = matched(target) if comps else []
+    remaining = max(0, total(target) - sum(total(g) for g in got))
+    pool = list(got)
+    missing = []
+    for f in (tree.get(target) or {}).get("from") or []:
+        if f in pool:
+            pool.remove(f)
+            continue
+        sub = [g for g in pool if g in _tree_of(f, tree)]
+        for g in sub:
+            pool.remove(g)
+        missing.append({"id": f, "name": name(f), "cost": max(0, total(f) - sum(total(g) for g in sub))})
+    gold = int(gold or 0)
+    buy = None
+    if gold >= remaining and remaining:
+        buy = {"id": target, "name": name(target), "cost": remaining, "finish": True}
+    else:
+        aff = [m for m in missing if m["cost"] <= gold]
+        if aff:
+            m = max(aff, key=lambda m: m["cost"])
+            buy = {**m, "finish": False}
+    after = next((i for i in todo if i != target), None)
+    return {"target": {"id": target, "name": name(target), "total": total(target)}, "guess": guess,
+            "have": [{"id": g, "name": name(g)} for g in got], "missing": missing, "remaining": remaining,
+            "gold": gold, "buy": buy, "toGo": max(0, remaining - gold),
+            "after": {"id": after, "name": name(after), "total": total(after)} if after else None}
+
+
+def compute(d, build=None, counter=None, tree=None):
     """Estado do assistente a partir de allgamedata.
     build: {"core": [ids], "next": [[ids]...], "names": {id: nome}} do seu campeão (OP.GG).
     counter: {"AP": [ids], "AD": [ids], "names": {...}} itens defensivos para a sua classe."""
@@ -97,6 +174,16 @@ def compute(d, build=None, counter=None):
                 options.append({"id": iid, "name": names.get(iid, str(iid)), "why": "da build"})
         if len(options) >= 3:
             break
+    build_ids = []
+    for group in ([(build or {}).get("core") or []] + list((build or {}).get("next") or [])):
+        for iid in group:
+            if iid not in build_ids:
+                build_ids.append(iid)
+    try:
+        plan = item_plan([i.get("itemID") for i in me.get("items") or []], build_ids, tree or {},
+                         act.get("currentGold"))
+    except Exception:
+        plan = None
     fed = max(enemies, key=lambda p: ((p.get("scores") or {}).get("kills", 0) * 300 + value(p)), default=None)
     defense = None
     if fed and counter:
@@ -119,6 +206,7 @@ def compute(d, build=None, counter=None):
         "time": _fmt(t), "t": t, "champ": me.get("championName"), "position": me.get("position") or "",
         "gold": {"mine": ally_v, "theirs": enemy_v, "diff": ally_v - enemy_v,
                  "lane": (value(me) - value(opp)) if opp else None, "opp": opp.get("championName") if opp else None},
-        "objectives": objectives, "farm": farm, "options": options[:3], "defense": defense,
+        "objectives": objectives, "farm": farm, "options": options[:3], "defense": defense, "plan": plan,
+        "goldNow": int(act.get("currentGold") or 0),
         "allies": [row(p) for p in allies], "enemies": [row(p) for p in enemies],
     }

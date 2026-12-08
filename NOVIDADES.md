@@ -1,3 +1,23 @@
+## Novidades da versão 4.9
+
+**Bans pelos picks marcados**
+- Na fase de bans, se você ou seus aliados já marcaram campeões (por exemplo, você de Blitzcrank e o seu ADC de Caitlyn), as sugestões de ban passam a ser quem mais vence essas escolhas nas rotas delas, pelo OP.GG. O seu pick e o do seu duo pesam mais.
+
+**Escolhas que combinam com o seu duo**
+- "Contra essa composição" agora também pesa quem vai bem junto com o seu parceiro de rota (ADC + suporte, jungle + mid ou top), mesmo que ele só tenha marcado o campeão. Campeões que combinam muito com ele entram como ideia.
+- Os campeões marcados pelos aliados já contam como parte do time na recomendação.
+
+**Assistente da partida**
+- Janela maior e sem barras de rolagem: ela ajusta a altura para caber tudo.
+- Novo quadro "Seu próximo item": entende o item que você está montando pelos componentes na mochila, mostra o que já tem, o que falta e quanto custa, se o seu ouro já fecha o item ou qual componente dá para comprar, e o item seguinte da build.
+- Itens de cada jogador no placar.
+
+**Seus campeões com todas as suas partidas**
+- Agora soma as partidas guardadas pelo cliente do LoL (normais e ranqueadas) e a maestria dos campeões. Campeões com maestria alta entram na lista mesmo sem partidas recentes.
+- O número de partidas de um campeão vale em todas as rotas em que ele está na sua lista (antes ficava só na rota da última partida).
+- Nova opção "Contar partidas normais" (ligada por padrão). Desligada, só partidas ranqueadas contam.
+- Comparar com amigos funciona com contas sem ranqueada: usa as últimas partidas da pessoa.
+
 ## Novidades da versão 4.8
 
 **Contra essa composição (seleção de campeões)**

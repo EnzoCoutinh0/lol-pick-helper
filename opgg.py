@@ -597,46 +597,115 @@ class Provider:
                 return []
             return [v for v in g.get("items", {}).values() if not v.get("skip")]
 
-    def my_champions(self, riot_key):
+    def my_champions(self, riot_key, local_games=(), ranked_only=False, mastery=None, roles_fn=None):
         """
-        Seus campeões a partir da temporada ranqueada + últimas partidas:
-        [{"id", "games", "wins", "recent", "recent_wins", "positions": [pos...], "comfort"}]
+        Seus campeões a partir da temporada ranqueada + últimas partidas (OP.GG) + partidas guardadas pelo
+        cliente do LoL (normais e ranqueadas) + maestria dos campeões:
+        [{"id", "games", "wins", "recent", "recent_wins", "positions": [pos...], "comfort", "mastery"}]
+        ranked_only: conta só filas ranqueadas (a temporada ranqueada sempre entra).
         """
+        import datetime as _dt
         with self._lock:
             prof = self.cache["profile"]
-            season = prof.get("data", {}) if prof.get("key") == riot_key else {}
+            season = prof.get("data", {}) if riot_key and prof.get("key") == riot_key else {}
             meta = self.cache["meta"]["data"]
-        games = self.my_games(riot_key)
+        games = self.my_games(riot_key) if riot_key else []
+        if ranked_only:
+            games = [g for g in games if "RANK" in str(g.get("type") or "").upper()]
+
+        def epoch(ts):
+            try:
+                return _dt.datetime.fromisoformat(str(ts).replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                return 0
+        seen = [(g["champ"], epoch(g.get("ts"))) for g in games]
+        merged = list(games)
+        for g in local_games or ():
+            if ranked_only and g.get("queue") not in (420, 440):
+                continue
+            if g.get("champ") is None:
+                continue
+            t = g.get("ts") or 0
+            if any(c == g["champ"] and abs(t - t2) < 1800 for c, t2 in seen):
+                continue  # a mesma partida já veio do OP.GG
+            merged.append({"champ": int(g["champ"]), "pos": g.get("pos") or "", "win": bool(g.get("win")), "local": True})
         recs = {}
         for cid, (play, win) in season.items():
             recs[int(cid)] = {"id": int(cid), "games": int(play), "wins": int(win), "recent": 0, "recent_wins": 0, "pos": {}}
-        for g in games:
+        for g in merged:
             r = recs.setdefault(g["champ"], {"id": g["champ"], "games": 0, "wins": 0, "recent": 0, "recent_wins": 0, "pos": {}})
             r["recent"] += 1
             r["recent_wins"] += 1 if g["win"] else 0
-            r["pos"][g["pos"]] = r["pos"].get(g["pos"], 0) + 1
+            if g.get("pos"):
+                r["pos"][g["pos"]] = r["pos"].get(g["pos"], 0) + 1
             if str(g["champ"]) not in season:
                 r["games"] += 1
                 r["wins"] += 1 if g["win"] else 0
+        mastery = {int(k): v for k, v in (mastery or {}).items()}
+
+        def m_comfort(cid):
+            m = mastery.get(cid) or {}
+            lv, pts = int(m.get("level") or 0), int(m.get("points") or 0)
+            return 4 if lv >= 10 or pts >= 200000 else 3 if lv >= 6 or pts >= 60000 else 0
+        for cid in mastery:
+            if m_comfort(cid) and cid not in recs:
+                recs[cid] = {"id": cid, "games": 0, "wins": 0, "recent": 0, "recent_wins": 0, "pos": {}}
+        inv = {v: k for k, v in POS_OPGG.items()}
+
+        def main_role(cid):
+            roles = meta.get(str(cid)) or {}
+            if roles:
+                best = max(roles, key=roles.get)
+                return inv.get(best)
+            if roles_fn:  # fora do meta do OP.GG: rota pela classe do campeão
+                try:
+                    return (roles_fn(cid) or [None])[0]
+                except Exception:
+                    return None
+            return None
         out = []
         for r in recs.values():
-            if r["games"] < 3 and r["recent"] < 2:
+            mc = m_comfort(r["id"])
+            if r["games"] < 3 and r["recent"] < 2 and not mc:
                 continue
             total = sum(r["pos"].values())
             positions = [p for p, n in r["pos"].items() if n >= max(1, 0.25 * total)]
-            if not positions:
-                roles = meta.get(str(r["id"])) or {}
-                if roles:
-                    best = max(roles, key=roles.get)
-                    inv = {v: k for k, v in POS_OPGG.items()}
-                    positions = [inv[best]] if best in inv else []
+            # muitas partidas fora das recentes (temporada ou maestria alta): a rota principal do campeão também entra
+            if r["games"] - r["recent"] >= 8 or mc >= 4 or not positions:
+                mr = main_role(r["id"])
+                if mr and mr not in positions:
+                    positions.append(mr)
             if not positions:
                 continue
             r["positions"] = positions
-            r["comfort"] = comfort_from(r["games"], r["wins"])
+            r["comfort"] = max(comfort_from(r["games"], r["wins"]) if r["games"] else 1, mc)
+            m = mastery.get(r["id"])
+            r["mastery"] = {"level": int(m.get("level") or 0), "points": int(m.get("points") or 0)} if m else None
             out.append(r)
         out.sort(key=lambda r: (r["comfort"], r["games"]), reverse=True)
         return out
+
+    def recent_of(self, riot_id, region, limit=20):
+        """Últimas partidas de outra conta (todas as filas): [{"id","play","win"}] por campeão."""
+        name, tag = riot_id.rsplit("#", 1)
+        if self._compare_client is None:
+            self._compare_client = Client(endpoint=self.client.endpoint)
+        d = self._compare_client.call("lol_list_summoner_matches", {
+            "game_name": name.strip(), "tag_line": tag.strip(), "region": REGION_OPGG.get(region, "BR"), "limit": limit,
+            "desired_output_fields": ["data.game_history[].{id,game_type}",
+                                      "data.game_history[].participants[].{champion_id}",
+                                      "data.game_history[].participants[].stats.result"]})
+        by = {}
+        for g in ((d.get("data") or {}).get("game_history") or []):
+            gtype = str(g.get("game_type") or "").upper()
+            parts = g.get("participants") or []
+            me = parts[0] if parts else {}
+            if any(x in gtype for x in SKIP_GAME_TYPES) or me.get("champion_id") is None:
+                continue
+            r = by.setdefault(int(me["champion_id"]), [0, 0])
+            r[0] += 1
+            r[1] += 1 if str((me.get("stats") or {}).get("result", "")).upper() == "WIN" else 0
+        return [{"id": k, "play": v[0], "win": v[1]} for k, v in sorted(by.items(), key=lambda kv: -kv[1][0])]
 
     def my_record_vs(self, cid, pos, enemy_id, riot_key=None):
         g = w = 0

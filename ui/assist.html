@@ -20,20 +20,35 @@ header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-b
 header b{font:600 15px var(--display);flex:1}header .clock{font:700 16px var(--display);color:var(--gold)}
 .ib{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:var(--deep);cursor:pointer;display:grid;place-items:center;color:var(--muted)}
 .ib:hover{color:var(--parch);border-color:var(--gold-dim)}
-main{flex:1;overflow-y:auto;padding:10px;display:grid;gap:10px;align-content:start}
-.card{border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:9px 10px}
+main{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px;display:grid;gap:7px;align-content:start;scrollbar-width:none}
+main::-webkit-scrollbar{display:none}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:7px 10px}
 .card h4{margin:0 0 6px;font:600 12px var(--body);color:var(--gold)}
 .obj{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .ob{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--deep2)}
-.ob b{display:block;font:700 17px var(--display)}.ob small{font-size:10.5px;color:var(--muted)}.ob.up b{color:var(--good)}.ob.soon b{color:#F2B84B}
-.gd{display:grid;gap:6px}.gd-r{display:grid;grid-template-columns:70px 1fr 64px;gap:6px;align-items:center;font-size:12px}
+.ob{padding:4px 8px}.ob b{display:block;font:700 16px var(--display)}.ob small{font-size:10.5px;color:var(--muted)}.ob.up b{color:var(--good)}.ob.soon b{color:#F2B84B}
+.gd{display:grid;gap:6px}.gd-r{display:grid;grid-template-columns:96px 1fr 72px;gap:8px;align-items:center;font-size:12px}
+.gd-r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
 .bar i{position:absolute;top:0;bottom:0;left:50%}.bar i.pos{background:var(--good)}.bar i.neg{background:var(--bad);right:50%;left:auto}
 .gd-r b{text-align:right;font:600 13px var(--display)}
-.farm{display:flex;align-items:baseline;gap:8px}.farm b{font:700 20px var(--display)}.farm.baixo b{color:var(--bad)}.farm.bom b{color:var(--good)}
+.farm{display:flex;align-items:baseline;gap:8px;font-size:12px}.farm b{font:700 18px var(--display)}.farm.baixo b{color:var(--bad)}.farm.bom b{color:var(--good)}
 .its{display:flex;gap:6px;flex-wrap:wrap}.it{display:flex;align-items:center;gap:6px;padding:4px 7px 4px 4px;border:1px solid var(--line);border-radius:8px;background:var(--deep2);font-size:11.5px}
 .it img{width:26px;height:26px;border-radius:5px}
-.pl{display:grid;grid-template-columns:26px 1fr auto auto;gap:6px;align-items:center;padding:3px 0;font-size:11.5px;border-top:1px dashed var(--line)}.pl:first-of-type{border-top:0}
+.pl{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:4px 0 2px;font-size:11.5px;border-top:1px dashed var(--line)}.pl:first-of-type{border-top:0}
+.pl>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .pit{grid-column:2 / -1;display:flex;gap:2px;margin-top:2px}.pl .pit img{width:17px;height:17px;border-radius:3px;border:1px solid var(--line)}
+.plan{display:grid;gap:6px}
+.plan-t{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}
+.plan-t img{width:44px;height:44px;border-radius:8px;border:1px solid var(--gold-dim)}
+.plan-t b{font:600 15px var(--display);display:block}.plan-t small{color:var(--muted);font-size:11px}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}.prog i{display:block;height:100%;background:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:11px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px 2px 2px;border-radius:7px;border:1px solid var(--line);background:var(--deep2);color:var(--parch)}
+.chip img{width:20px;height:20px;border-radius:4px}.chip.ok{border-color:#2FD4C055}.chip em{font-style:normal;color:var(--gold)}
+.buy{padding:7px 9px;border-radius:8px;border:1px solid var(--gold-dim);background:linear-gradient(90deg,#C8AA6E22,transparent);font-size:12px}
+.buy b{color:var(--gold)}
+.after{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}.after img{width:20px;height:20px;border-radius:4px}
 .pl img{width:26px;height:26px;border-radius:6px}.pl.dead{opacity:.55}.pl.me{color:var(--gold)}.pl small{color:var(--muted)}
 .pl .lv{font:700 12px var(--display);width:24px;text-align:center;border-radius:5px;background:var(--deep2)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -59,6 +74,10 @@ const DD="https://ddragon.leagueoflegends.com/cdn";
 let S={st:null,at:0,optsSet:false};
 const fmt=s=>{s=Math.max(0,Math.round(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;};
 const money=v=>(v>=0?"+":"−")+Math.abs(v).toLocaleString("pt-BR");
+const gp=v=>Number(v||0).toLocaleString("pt-BR");
+function fit(){ const need=document.querySelector("header").offsetHeight+$("main").scrollHeight+document.querySelector("footer").offsetHeight+4;
+  const inner=window.innerHeight; if(Math.abs(need-inner)<=6 || S.fitBusy) return;
+  S.fitBusy=true; Promise.resolve(api("fit_assist",need,inner)).catch(()=>{}).finally(()=>{ setTimeout(()=>{ S.fitBusy=false; },700); }); }
 function champImg(alias){ const b=S.st&&S.st.imgBase; return b?`${b}/img/icon/${alias}`:""; }
 function itemImg(id){ const b=S.st&&S.st.imgBase; return b?`${b}/img/item/${id}`:""; }
 function render(){
@@ -72,17 +91,31 @@ function render(){
   const g=st.gold;
   const gold=`<div class="gd"><div class="gd-r"><span>Seu time</span>${bar(g.diff,8000)}<b class="${g.diff>=0?"":"neg"}">${money(g.diff)}</b></div>
     ${g.lane!=null?`<div class="gd-r"><span>vs ${esc(g.opp)}</span>${bar(g.lane,3000)}<b>${money(g.lane)}</b></div>`:""}</div>
-    <p class="note">Valor dos itens de cada lado, como aparece no placar.</p>`;
-  const farm=st.farm?`<div class="farm ${st.farm.status}"><b>${String(st.farm.rate).replace(".",",")}</b><span>tropas por minuto · esperado ${String(st.farm.target).replace(".",",")}</span></div>
-    <p class="note">${st.farm.status==="baixo"?`Cerca de ${st.farm.missing} tropas abaixo do esperado até agora: vale priorizar a wave entre uma luta e outra.`:st.farm.status==="bom"?"Farm acima do esperado.":"Farm dentro do esperado."}</p>`:"";
+`;
+  const farm=st.farm?`<div class="farm ${st.farm.status}"><b>${String(st.farm.rate).replace(".",",")}</b><span>tropas/min (esperado ${String(st.farm.target).replace(".",",")})${st.farm.status==="baixo"?` · ${st.farm.missing} abaixo: priorize a wave`:st.farm.status==="bom"?" · acima do esperado":""}</span></div>`:"";
+  const skip=new Set([st.plan&&st.plan.target.id, st.plan&&st.plan.after&&st.plan.after.id]);
+  st.options=st.options.filter(o=>!skip.has(o.id));
   const opts=st.options.length?`<div class="its">${st.options.map(i=>`<span class="it"><img src="${itemImg(i.id)}" alt="" onerror="this.remove()">${esc(i.name)}</span>`).join("")}</div>`:"";
   const def=st.defense?`<p class="note" style="text-align:left;margin:8px 0 4px">${esc(st.defense.vs)} está forte (dano ${st.defense.dmg==="AP"?"mágico":"físico"}). Opções de defesa:</p><div class="its">${st.defense.items.map(i=>`<span class="it"><img src="${itemImg(i.id)}" alt="" onerror="this.remove()">${esc(i.name)}</span>`).join("")}</div>`:"";
-  const pl=p=>`<div class="pl${p.dead?" dead":""}${p.me?" me":""}"><img src="${champImg(p.alias)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(p.champ)}${p.dead?` <small>volta em ${p.respawn}s</small>`:""}</span><span>${p.k}/${p.d}/${p.a} <small>${p.cs}</small></span><span class="lv">${p.level}</span></div>`;
-  $("main").innerHTML=`<div class="card"><h4>Objetivos</h4><div class="obj">${obj}</div></div>
+  const pl=p=>`<div class="pl${p.dead?" dead":""}${p.me?" me":""}"><img src="${champImg(p.alias)}" alt="" onerror="this.style.visibility='hidden'"><span title="${esc(p.champ)}">${esc(p.champ)}${p.dead?` <small>volta em ${p.respawn}s</small>`:""}</span><span>${p.k}/${p.d}/${p.a} <small>${p.cs}</small></span><span class="lv">${p.level}</span>
+    <div class="pit">${(p.items||[]).map(i=>`<img src="${itemImg(i.id)}" alt="" title="${esc(i.name)}" onerror="this.remove()">`).join("")}</div></div>`;
+  const P=st.plan, ic=i=>`<img src="${itemImg(i.id)}" alt="" onerror="this.remove()">`;
+  const plan=P?`<div class="plan">
+      <div class="plan-t">${ic(P.target)}<div><small>${P.have.length?(P.guess?"Parece que você está montando":"Você está montando"):"Próximo item da build"}</small><b>${esc(P.target.name)}</b>
+        <small>${gp(Math.max(0,P.target.total-P.remaining))} de ${gp(P.target.total)} de ouro já investidos · faltam ${gp(P.remaining)}</small>
+        <div class="prog"><i style="width:${P.target.total?Math.round((P.target.total-P.remaining)/P.target.total*100):0}%"></i></div></div></div>
+      ${P.have.length?`<div class="chips">Você tem: ${P.have.map(h=>`<span class="chip ok">${ic(h)}${esc(h.name)}</span>`).join("")}</div>`:""}
+      ${P.missing.length?`<div class="chips">Falta: ${P.missing.map(m=>`<span class="chip">${ic(m)}${esc(m.name)} <em>${gp(m.cost)}</em></span>`).join("")}</div>`:""}
+      <div class="buy">${P.buy?(P.buy.finish?`Com ${gp(P.gold)} de ouro você já <b>fecha ${esc(P.buy.name)}</b> (${gp(P.buy.cost)}).`:`Com ${gp(P.gold)} de ouro, dá para comprar <b>${esc(P.buy.name)}</b> (${gp(P.buy.cost)}) na próxima volta à base.`):`Você tem ${gp(P.gold)} de ouro: faltam <b>${gp(P.toGo)}</b> para fechar o item${P.missing.length?`, ou ${gp(Math.max(0,Math.min(...P.missing.map(m=>m.cost))-P.gold))} para o próximo componente`:""}.`}</div>
+      ${P.after?`<div class="after">Depois: ${ic(P.after)}<span>${esc(P.after.name)} (${gp(P.after.total)})</span></div>`:""}
+    </div>`:"";
+  $("main").innerHTML=`<div class="card"><h4>Objetivos e farm</h4><div class="obj">${obj}</div>${farm?`<div style="margin-top:6px">${farm}</div>`:""}</div>
     <div class="card"><h4>Ouro (pelos itens)</h4>${gold}</div>
-    ${farm?`<div class="card"><h4>Seu farm</h4>${farm}</div>`:""}
-    ${opts||def?`<div class="card"><h4>Próximos itens (opções)</h4>${opts}${def}</div>`:""}
+
+    ${plan?`<div class="card"><h4>Seu próximo item</h4>${plan}</div>`:""}
+    ${opts||def?`<div class="card"><h4>Outras opções de item</h4>${opts}${def}</div>`:""}
     <div class="card"><h4>Jogadores</h4><div class="two"><div>${st.allies.map(pl).join("")}</div><div>${st.enemies.map(pl).join("")}</div></div></div>`;
+  fit();
 }
 async function poll(){
   try{ const st=await api("assist_state"); S.st=st; S.at=Date.now();

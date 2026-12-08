@@ -412,6 +412,11 @@ class Backend:
             lcu = self._lcu()
             if lcu:
                 self._mm.sync(lcu)
+                with self._lock:
+                    changed = self._apply_auto_pool()
+                    self._stats_rev += 1
+                if changed:
+                    self._prefetch()
         threading.Thread(target=run, daemon=True).start()
 
     def _game_ended(self, g):
@@ -516,12 +521,25 @@ class Backend:
         if changed:
             self._prefetch()
 
+    def _my_champs(self):
+        """Seus campeões: temporada e partidas do OP.GG + partidas e maestria lidas do cliente do LoL."""
+        try:
+            local = self._mm.games()
+            mastery = dict((self._mm.data or {}).get("mastery") or {})
+        except Exception:
+            local, mastery = [], {}
+        return self._opgg.my_champions(self._riot_key(), local_games=local,
+                                       ranked_only=not self._cfg.get("count_normals", True), mastery=mastery,
+                                       roles_fn=self._roles)
+
     def _apply_auto_pool(self):
-        """Monta/atualiza Seus campeões a partir do seu histórico (Riot ID). Devolve True se mudou."""
+        """Monta/atualiza Seus campeões a partir do seu histórico (Riot ID e cliente do LoL). Devolve True se mudou."""
         key = self._riot_key()
-        if not key or not self._cfg.get("auto_pool", True):
+        if not self._cfg.get("auto_pool", True):
             return False
-        mine = self._opgg.my_champions(key)
+        mine = self._my_champs()
+        if not key and not mine:
+            return False
         if not mine:
             return False
         hidden = set(self._cfg.get("hidden_auto", []))
@@ -536,17 +554,19 @@ class Backend:
                     continue
                 wanted.setdefault(pos, []).append({"champ": name, "comfort": r["comfort"], "auto": True,
                                                    "games": r["games"], "wins": r["wins"],
-                                                   "recent": r["recent"], "recent_wins": r["recent_wins"]})
+                                                   "recent": r["recent"], "recent_wins": r["recent_wins"],
+                                                   "mastery": r.get("mastery")})
+        by_champ = {r["id"]: r for r in mine}  # números do campeão valem em qualquer rota
         before = json.dumps(self._cfg["pool"], sort_keys=True)
         for pos, _label in core.POSITIONS:
             old = self._cfg["pool"].get(pos, [])
             keep = [e for e in old if not e.get("auto")]
             keep_ids = {self._id(e["champ"]) for e in keep}
-            stats_by_id = {self._id(e["champ"]): e for e in wanted.get(pos, [])}
             for e in keep:  # campeões que você pôs na lista: atualiza os números e as estrelas
-                st = stats_by_id.get(self._id(e["champ"]))
+                st = by_champ.get(self._id(e["champ"]))
                 if st:
                     e.update({k: st[k] for k in ("games", "wins", "recent", "recent_wins")})
+                    e["mastery"] = st.get("mastery")
                     if not e.get("adjusted"):  # estrelas que você clicou ficam como estão
                         e["comfort"] = st["comfort"]
             autos = [e for e in wanted.get(pos, []) if self._id(e["champ"]) not in keep_ids][:8]
@@ -638,6 +658,68 @@ class Backend:
         except (urllib.error.URLError, OSError, ValueError):
             self._items_cache = {}
         return self._items_cache
+
+    def _item_tree(self):
+        """Receitas dos itens do Summoner's Rift (Data Dragon): nome, preço total, de que é feito e no que vira."""
+        st = getattr(self, "_itree", None)
+        if st is None:
+            st = self._itree = {"v": None, "data": {}, "loading": False}
+            try:
+                with open(os.path.join(core.data_dir(), "items_tree.json"), encoding="utf-8") as f:
+                    disk = json.load(f)
+                st["v"], st["data"] = disk.get("v"), {int(k): v for k, v in (disk.get("data") or {}).items()}
+            except (OSError, ValueError):
+                pass
+        if self._dd_version and st["v"] != self._dd_version and not st["loading"]:
+            st["loading"] = True
+
+            def load(ver=self._dd_version):
+                try:
+                    with urllib.request.urlopen(f"{core.DDRAGON}/cdn/{ver}/data/pt_BR/item.json", timeout=20) as r:
+                        raw = json.loads(r.read().decode("utf-8")).get("data") or {}
+                    data = {}
+                    for k, v in raw.items():
+                        if not k.isdigit() or not (v.get("maps") or {}).get("11", False):
+                            continue
+                        g = v.get("gold") or {}
+                        if not g.get("purchasable", True) and not v.get("from"):
+                            continue
+                        data[int(k)] = {"name": v.get("name"), "total": g.get("total", 0),
+                                        "from": [int(x) for x in v.get("from") or [] if str(x).isdigit()],
+                                        "into": [int(x) for x in v.get("into") or [] if str(x).isdigit()],
+                                        "tags": v.get("tags") or []}
+                    if data:
+                        st["v"], st["data"] = ver, data
+                        with open(os.path.join(core.data_dir(), "items_tree.json"), "w", encoding="utf-8") as f:
+                            json.dump({"v": ver, "data": data}, f, ensure_ascii=False)
+                except (urllib.error.URLError, OSError, ValueError):
+                    pass
+                finally:
+                    st["loading"] = False
+            threading.Thread(target=load, daemon=True).start()
+        return st["data"]
+
+    def fit_assist(self, height, inner=None):
+        """A janelinha da partida cresce ou diminui para caber tudo, sem barra de rolagem."""
+        win = getattr(self, "_assist_win", None)
+        if win is None:
+            return False
+        try:
+            import ctypes
+            sh = ctypes.windll.user32.GetSystemMetrics(1) if os.name == "nt" else 1080
+        except Exception:
+            sh = 1080
+        cur = getattr(self, "_assist_h", 760)
+        want = cur + (int(height) - int(inner)) if inner else int(height)  # corrige a diferença medida dentro da janela
+        h = int(max(300, min(want, sh - 60)))
+        if abs(h - cur) < 6:
+            return True
+        self._assist_h = h
+        try:
+            win.resize(getattr(self, "_assist_w", 460), h)
+        except Exception:
+            return False
+        return True
 
     def _has_cc(self, cid):
         return ((self._champs.get(cid) or {}).get("alias") or "") in self.CC_ALIASES
@@ -735,13 +817,51 @@ class Backend:
 
     NEED_LABEL = {'engage': 'inicia as lutas que o seu time não tem quem comece', 'front': 'vira a linha de frente do time', 'ap': 'traz o dano mágico que falta', 'ad': 'traz o dano físico que falta', 'cc': 'soma controle de grupo', 'antidive': 'aguenta e trava quem mergulha', 'antipoke': 'entra rápido e pune o poke', 'burst': 'explode os carregadores sem proteção', 'tankshred': 'tem dano sustentado contra os tanques', 'pick': 'pega alvos que não conseguem fugir', 'disengage': 'afasta ou pune o engage inimigo', 'armor': 'aguenta bem o dano físico'}
 
-    def _comp_pick(self, position, enemy_ids, ally_ids, taken, owned_ids, cfg):
+    def _duo_partner(self, s, position):
+        """(id, posição) do aliado que joga junto com você na rota (ADC + suporte, jungle + mid/top)."""
+        want = self.DUO_OF.get(position)
+        if not want:
+            return None
+        cands = [(tp.get("champ"), tp.get("position")) for tp in s.get("team_picks") or [] if not tp.get("me")]
+        cands += list((s.get("ally_positions") or {}).items())
+        for name, pos in cands:
+            if core.POS_ALIASES.get(pos, pos) == want:
+                cid = self._id(self._canon(name or ""))
+                if cid is not None:
+                    return cid, want
+        return None
+
+    def _duo_syn(self, pid, ppos, pos):
+        """Quem combina com o parceiro de rota (OP.GG), buscado em segundo plano: {id: (vitória, jogos)} ou None."""
+        cache = getattr(self, "_synx", None)
+        if cache is None:
+            cache = self._synx = {}
+        key = (pid, ppos, pos)
+        hit = cache.get(key)
+        if hit is not None:
+            return hit or None
+        cache[key] = {}
+
+        def run():
+            try:
+                rows = self._opgg.synergy_list(pid, ppos, pos)
+                cache[key] = {r["id"]: (float(r["win_rate"] or 0), int(r["play"] or 0)) for r in rows if r.get("win_rate")}
+            except Exception:
+                cache[key] = {}
+                core.log_error("sinergia do duo")
+            with self._lock:
+                self._stats_rev += 1
+        if pos in opgg.POS_OPGG and ppos in opgg.POS_OPGG:
+            threading.Thread(target=run, daemon=True).start()
+        return None
+
+    def _comp_pick(self, position, enemy_ids, ally_ids, taken, owned_ids, cfg, duo=None):
         """Melhor campeão contra a composição inimiga e para o que falta no seu time:
         o melhor da sua lista e o melhor no geral (ideias fora da lista), com os motivos."""
         prof = self._profiles()
         enemy_ids = [i for i in enemy_ids if i is not None]
         ally_ids = [i for i in ally_ids if i is not None]
-        if not prof or not (enemy_ids or ally_ids):
+        if not prof or not (enemy_ids or ally_ids or duo):
             return None
         alias = lambda i: (self._champs.get(i) or {}).get("alias") or ""
         P = lambda i: prof.get(i) or prof.get(str(i))
@@ -811,6 +931,13 @@ class Backend:
             cands |= {int(k) for k, v in meta.items() if (v or {}).get(op, 0) >= 0.15
                       and ((mstats.get(k) or {}).get(op) or {}).get("tier") in (0, 1, 2, 3)}
         lane_name = (self._champs.get(lane) or {}).get("name") if lane else None
+        syn, duo_name = None, None
+        if duo and op:
+            syn = self._duo_syn(duo[0], duo[1], position)
+            duo_name = (self._champs.get(duo[0]) or {}).get("name")
+            if syn:  # os que mais combinam com o parceiro também entram como ideia
+                best = sorted(((w, g, i) for i, (w, g) in syn.items() if g >= 300), reverse=True)[:8]
+                cands |= {i for _w, _g, i in best if (meta.get(str(i)) or {}).get(op, 0) >= 0.08}
         rows = []
         for cid in cands:
             if cid in taken or cid not in self._champs:
@@ -840,6 +967,14 @@ class Backend:
                 parts["lane"] = (adj - 0.5) * 100 * 0.9
                 if abs(mine - 0.5) >= 0.02:
                     why.append(f"{'ganha' if mine > 0.5 else 'perde'} de {lane_name} na rota ({mine * 100:.0f}% em {g2:,} jogos)".replace(",", "."))
+            if syn and cid in syn and syn[cid][1] >= 100:
+                w2, g2 = syn[cid]
+                adj = (w2 * g2 + 0.5 * 300) / (g2 + 300)
+                parts["duo"] = max(-4.0, min(4.0, (adj - 0.5) * 100 * 0.8))
+                if w2 >= 0.51:
+                    why.append(f"combina com {duo_name} ({w2 * 100:.0f}% de vitória juntos)")
+                elif w2 <= 0.48:
+                    why.append(f"combina pouco com {duo_name} ({w2 * 100:.0f}% juntos)")
             cmf = pool.get(cid, 0)
             if cmf:
                 parts["comfort"] = (cmf - 3) * 0.8
@@ -852,12 +987,14 @@ class Backend:
             name = self._champs[r["cid"]]["name"]
             return {**self._champ_obj(name), "score": r["score"], "why": r["why"][:4], "inPool": r["inPool"],
                     "comfort": r["comfort"], "tier": r["tier"], "owned": r["owned"],
-                    "fits": len([k for k in r["parts"] if k not in ("meta", "lane", "comfort")])}
+                    "fits": len([k for k in r["parts"] if k not in ("meta", "lane", "comfort", "duo")]),
+                    "duo": round(r["parts"].get("duo", 0), 1)}
         mine = [out(r) for r in rows if r["inPool"] and r["owned"]][:3]
         overall = [out(r) for r in rows if not r["inPool"]][:4]
         if not (mine or overall):
             return None
-        return {"needs": [n[2] for n in needs], "lane": lane_name, "mine": mine, "overall": overall}
+        return {"needs": [n[2] for n in needs], "lane": lane_name, "mine": mine, "overall": overall,
+                "duo": duo_name, "duoPos": core.POS_LABEL.get(duo[1], "") if duo else ""}
 
     def _me_summary_cached(self):
         key = (self._opgg.rev, self._riot_key(), time.strftime("%Y-%m-%d %H"))
@@ -1153,6 +1290,7 @@ class Backend:
                     core.save_champion_cache(data)
                     self._reindex()
                     self._champs_rev += 1
+                    self._sync_matches(delay=8)  # cliente conectado: lê as suas partidas e a maestria
                 elif kind == "aliases":
                     for cid, alias in data.items():
                         if cid in self._champs and core.is_real_champion(cid):
@@ -1354,6 +1492,10 @@ class Backend:
                            for me, t in cfg["matchups"].items()}
         enemies = [self._canon(n) for n in s["enemies"]]
         allies = [self._canon(n) for n in s["allies"]]
+        for tp in s.get("team_picks") or []:  # o que os aliados marcaram também entra (combina com o seu duo)
+            n = self._canon(tp.get("champ") or "")
+            if n and not tp.get("me") and core.norm(n) not in {core.norm(a) for a in allies}:
+                allies.append(n)
         banned = [self._canon(n) for n in s["banned"]]
         position = s["position"]
 
@@ -1423,23 +1565,57 @@ class Backend:
                                        "wr": round(wr * 100, 1), "games": games, "inPool": c in pool_ids,
                                        "owned": c in owned_ids if owned_ids else True}
                                       for c, wr, games in rows]}
-        bans = []
-        if source == "opgg" and position in opgg.POS_OPGG:
-            pool_ids = [(self._id(c["champ"]), float(c.get("comfort", 3))) for c in core.pool_champs(cfg, position)]
-            pool_ids = [(i, cmf) for i, cmf in pool_ids if i is not None]
-            taken = {i for i in (self._id(n) for n in enemies + allies + banned) if i is not None} | {i for i, _ in pool_ids}
+        bans, bans_for = [], []
+        team_picks = [tp for tp in (s.get("team_picks") or []) if self._id(tp.get("champ") or "") is not None]
+        if source == "opgg" and (position in opgg.POS_OPGG or team_picks):
+            taken = {i for i in (self._id(n) for n in enemies + allies + banned) if i is not None}
+            merged = {}  # inimigo -> {"t": ameaça, "vs": [(campeão do seu time, taxa)]}
+
+            def add(pool, pos, weight):
+                for e, threat, det in self._opgg.ban_suggestions(pool, pos, taken | {i for i, _ in pool}, names, limit=8):
+                    m = merged.setdefault(e, {"t": 0.0, "vs": []})
+                    m["t"] += threat * weight
+                    m["vs"] += det[:2]
+            # picks marcados ou travados pelo seu time: banir quem mais atrapalha essas escolhas
+            my_pick = next((tp for tp in team_picks if tp.get("me")), None)
+            duo_pos = self.DUO_OF.get(position)
+            for tp in team_picks:
+                pos = core.POS_ALIASES.get(tp.get("position"), tp.get("position"))
+                if pos not in opgg.POS_OPGG:
+                    pos = (self._roles(self._id(tp["champ"])) or [""])[0]
+                if pos not in opgg.POS_OPGG:
+                    continue
+                cid = self._id(tp["champ"])
+                self._opgg.want({pos: [cid]}, urgent=True)
+                taken.discard(cid)
+                w = 1.4 if tp.get("me") else 1.15 if pos == duo_pos else 0.8
+                add([(cid, 5.0 if tp.get("me") else 4.0)], pos, w)
+                bans_for.append({"name": self._canon(tp["champ"]), "me": bool(tp.get("me")), "pos": pos,
+                                 "posLabel": core.POS_LABEL.get(pos, pos)})
+            # sem pick seu marcado: também pesa a sua lista da posição
+            if my_pick is None and position in opgg.POS_OPGG:
+                pool_ids = [(self._id(c["champ"]), float(c.get("comfort", 3))) for c in core.pool_champs(cfg, position)]
+                pool_ids = [(i, cmf) for i, cmf in pool_ids if i is not None]
+                if pool_ids:
+                    add(pool_ids, position, 1.0)
             # seu histórico: contra quem você mais perde nessa rota
             personal = {}
-            for g in self._opgg.my_games(self._riot_key()):
-                if g.get("pos") == position and g.get("opp") is not None and g["opp"] not in taken:
-                    r = personal.setdefault(g["opp"], [0, 0])
-                    r[0] += 1
-                    r[1] += 0 if g.get("win") else 1
-            for e, threat, det in self._opgg.ban_suggestions(pool_ids, position, taken, names, limit=6):
+            if position in opgg.POS_OPGG:
+                for g in self._opgg.my_games(self._riot_key()):
+                    if g.get("pos") == position and g.get("opp") is not None and g["opp"] not in taken:
+                        r = personal.setdefault(g["opp"], [0, 0])
+                        r[0] += 1
+                        r[1] += 0 if g.get("win") else 1
+            for e, m in merged.items():
                 ename = self._canon(names.get(e, str(e)))
                 pg, pl = personal.pop(e, [0, 0])
-                bans.append({**self._champ_obj(ename), "threat": round(threat + (pl * 2.5 if pg >= 2 else 0), 1),
-                             "reason": ", ".join(f"{self._canon(names.get(c, str(c)))} {wr * 100:.0f}%" for c, wr in det[:3]),
+                seen, vs = set(), []
+                for c, wr in sorted(m["vs"], key=lambda r: r[1]):
+                    if c not in seen:
+                        seen.add(c)
+                        vs.append((c, wr))
+                bans.append({**self._champ_obj(ename), "threat": round(m["t"] + (pl * 2.5 if pg >= 2 else 0), 1),
+                             "reason": ", ".join(f"{self._canon(names.get(c, str(c)))} {wr * 100:.0f}%" for c, wr in vs[:3]),
                              "personal": f"você perdeu {pl} de {pg} contra ele" if pg >= 2 and pl else ""})
             for e, (pg, pl) in personal.items():
                 if pg >= 2 and pl / pg >= 0.6:
@@ -1463,7 +1639,8 @@ class Backend:
             "compPick": self._safe(lambda: self._comp_pick(
                 position, [self._id(e) for e in enemies], [self._id(a) for a in allies],
                 {i for i in (self._id(n) for n in enemies + allies + banned) if i is not None},
-                ({self._id(n) for n in s["owned"]} - {None}) if s.get("owned") else set(), cfg)),
+                ({self._id(n) for n in s["owned"]} - {None}) if s.get("owned") else set(), cfg,
+                duo=self._duo_partner(s, position))),
             "queueKind": s.get("queue"),
             "duo": next(({"partner": self._champ_obj(self._canon(n)), "pos": core.POS_ALIASES.get(p, p)}
                          for n, p in (s.get("ally_positions") or {}).items()
@@ -1472,6 +1649,7 @@ class Backend:
                            if s.get("my_champion") else None),
             "hasStats": has_stats,
             "bans": bans,
+            "bansFor": bans_for,
             "phase": s.get("phase", ""),
             "myAction": s.get("my_action"),
             "source": source,
@@ -1533,6 +1711,7 @@ class Backend:
                 "stats": {**summary, **self._stats_state},
                 "source": self._source(),
                 "autoPool": bool(self._cfg.get("auto_pool", True)),
+                "countNormals": bool(self._cfg.get("count_normals", True)),
                 "hiddenCount": len(self._cfg.get("hidden_auto", [])),
                 "opgg": self._opgg.status(),
                 "regions": [r.upper() for r in stats.REGIONS],
@@ -1657,6 +1836,15 @@ class Backend:
             self._cfg["stats_source"] = "riot" if source == "riot" else "opgg"
             self._save()
         self._prefetch()
+        return True
+
+    def set_count_normals(self, enabled):
+        """Contar (ou não) partidas normais em Seus campeões e na comparação com amigos."""
+        with self._lock:
+            self._cfg["count_normals"] = bool(enabled)
+            self._save()
+            self._apply_auto_pool()
+            self._stats_rev += 1
         return True
 
     def set_auto_pool(self, enabled):
@@ -2137,10 +2325,24 @@ class Backend:
         try:
             friend = self._opgg.profile_of(riot_id, region)
         except opgg.OPGGError as e:
-            return {"ok": False, "msg": str(e)}
+            friend, err = [], str(e)  # sem ranqueada o OP.GG pode dar erro: ainda tenta as últimas partidas
         except (urllib.error.URLError, OSError, ValueError):
             return {"ok": False, "msg": "Sem conexão com o OP.GG."}
-        mine = {c["id"]: {"id": c["id"], "play": c["games"], "win": c["wins"]} for c in self._opgg.my_champions(self._riot_key())}
+        mine = {c["id"]: {"id": c["id"], "play": c["games"], "win": c["wins"]} for c in self._my_champs()}
+        note = ""
+        if not friend or self._cfg.get("count_normals", True):
+            try:  # sem ranqueada (ou contando normais): usa as últimas partidas da pessoa, de todas as filas
+                recent = self._opgg.recent_of(riot_id, region)
+            except Exception:
+                recent = []
+            have = {e["id"]: e for e in friend}
+            for e in recent:
+                if e["id"] in have:
+                    continue
+                friend.append(e)
+            if recent and not have:
+                note = "Essa conta não tem ranqueada nesta temporada: usei as últimas partidas dela, de todas as filas."
+            friend.sort(key=lambda e: -(e.get("play") or 0))
         rows, both = [], []
         for e in friend[:12]:
             cid = e["id"]
@@ -2163,7 +2365,9 @@ class Backend:
                 if good and a["id"] in self._champs and b["id"] in self._champs:
                     duo.append({"me": self._champ_obj(self._champs[a["id"]]["name"]), "friend": self._champ_obj(self._champs[b["id"]]["name"]),
                                 "why": f"{core.POS_LABEL.get(ra[0], '')} + {core.POS_LABEL.get(rb[0], '')}"})
-        return {"ok": True, "friend": riot_id, "rows": rows, "both": both, "duo": duo[:3]}
+        if not rows:
+            return {"ok": False, "msg": locals().get("err") or "Não encontrei partidas dessa conta no OP.GG (nem ranqueadas, nem recentes)."}
+        return {"ok": True, "friend": riot_id, "rows": rows, "both": both, "duo": duo[:3], "note": note}
 
     PATCH_STAT_LABEL = {"hp": "Vida", "hpperlevel": "Vida por nível", "mp": "Mana", "mpperlevel": "Mana por nível",
                         "armor": "Armadura", "armorperlevel": "Armadura por nível", "spellblock": "Resistência mágica",
@@ -2920,7 +3124,7 @@ class Backend:
         names = self._items_info()
         counter = {"AP": self.COUNTER_ITEMS["AP"][cls], "AD": self.COUNTER_ITEMS["AD"][cls], "names": names,
                    "dmg_of": {p.get("championName"): self._dmg(self._id(p.get("championName") or "")) for p in d.get("allPlayers") or []}}
-        st = livegame.compute(d, build, counter)
+        st = livegame.compute(d, build, counter, self._item_tree())
         if not st:
             return {"ok": False, "msg": "Lendo a partida…"}
         for side in ("allies", "enemies"):
@@ -2952,8 +3156,9 @@ class Backend:
         except Exception:
             sw = 1920
         win = webview.create_window("LoL Pick Helper - Partida", url=core.resource_path(os.path.join("ui", "assist.html")), js_api=self,
-                                    width=330, height=560, x=max(0, sw - 360), y=90, on_top=True, frameless=True, easy_drag=True,
-                                    min_size=(280, 300), background_color="#050E1A")
+                                    width=460, height=760, x=max(0, sw - 490), y=60, on_top=True, frameless=True, easy_drag=True,
+                                    min_size=(400, 300), background_color="#050E1A")
+        self._assist_w, self._assist_h = 460, 760
         win.events.closed += lambda: setattr(self, "_assist_win", None)
         self._assist_win = win
         return True

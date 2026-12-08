@@ -1716,14 +1716,15 @@ function compPickHtml(L){
   const card=(c,i,kind)=>`<div class="cpk${i===0?" top":""}${c.owned?"":" locked"}">
     <button class="cpk-main" onclick="${kind==="mine"?`focusOn(${esc(JSON.stringify(c.name))})`:`openChamp(${esc(JSON.stringify(c.name))},'${L.position}')`}" title="${kind==="mine"?"Comparar com a melhor escolha":"Ver runas e itens"}">
       <span class="face">${pic(c.name,"icon",c.alias)}</span>
-      <span class="cpk-n"><b>${esc(c.name)}</b><small>${c.fits?`resolve ${c.fits} ponto${c.fits>1?"s":""}`:P.lane?`pelo confronto com ${esc(P.lane)}`:"pelo meta"}${c.tier?` · tier ${["OP","S","A","B","C","D"][c.tier]||c.tier}`:""}${kind==="mine"&&c.comfort?` · ${"★".repeat(Math.round(c.comfort))}`:""}</small></span>
+      <span class="cpk-n"><b>${esc(c.name)}</b><small>${c.fits?`resolve ${c.fits} ponto${c.fits>1?"s":""}`:P.lane?`pelo confronto com ${esc(P.lane)}`:"pelo meta"}${c.tier?` · tier ${["OP","S","A","B","C","D"][c.tier]||c.tier}`:""}${kind==="mine"&&c.comfort?` · ${"★".repeat(Math.round(c.comfort))}`:""}${c.duo>=0.5?` · combina com ${esc(P.duo)}`:""}</small></span>
       <span class="cpk-s ${tone(c.score)}-t">${fmt(c.score)}</span></button>
     ${i===0&&c.why.length?`<ul>${c.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}
     ${kind==="all"?(c.owned?`<button class="ct-add" onclick="addCounter(${esc(JSON.stringify(c.name))},'${L.position}')">+ Adicionar à lista</button>`:`<span class="tagx">você não tem</span>`):""}
   </div>`;
   const col=(title,sub,list,kind)=>`<div class="cpk-col"><h4>${title}</h4><p>${sub}</p>${list.length?list.map((c,i)=>card(c,i,kind)).join(""):`<p class="rp-sub">Nenhum campeão disponível.</p>`}</div>`;
   return `<section class="cpick" aria-label="Melhor campeão contra a composição inimiga">
-    <div class="cpk-h"><h3>Contra essa composição</h3>${L.enemies.length<5?`<span class="rp-sub">${L.enemies.length} de 5 inimigos escolhidos; atualiza a cada pick</span>`:""}</div>
+    <div class="cpk-h"><h3>Contra essa composição${P.duo?` e com ${esc(P.duo)}`:""}</h3>${L.enemies.length<5?`<span class="rp-sub">${L.enemies.length} de 5 inimigos escolhidos; atualiza a cada pick</span>`:""}</div>
+    ${P.duo?`<p class="rp-sub" style="margin:4px 0 0">Também pesa quem vai bem junto com ${esc(P.duo)} (${esc(P.duoPos)}), pelas partidas do OP.GG.</p>`:""}
     ${P.needs.length?`<ul class="cpk-needs">${P.needs.map(n=>`<li>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</li>`).join("")}</ul>`:`<p class="rp-sub">Nada falta no seu time até agora; a escolha pesa o meta${P.lane?` e o confronto com ${esc(P.lane)}`:""}.</p>`}
     <div class="cpk-g">${col("Melhor que você sabe jogar","Da sua lista para essa posição",P.mine,"mine")}${col("Melhor no geral","Ideias fora da sua lista, fortes nessa posição",P.overall,"all")}</div>
   </section>`;
@@ -1902,7 +1903,7 @@ $("friendGo").addEventListener("click", async ()=>{
   const row=c=>`<div class="fr"><span class="face">${pic(c.name,"icon",c.alias)}</span><b>${esc(c.name)}</b>
       <span>${esc(r.friend.split("#")[0])}: <b class="${c.fWr>=50?"good-t":"bad-t"}">${c.fWr}%</b> em ${c.fGames}</span>
       <span>${c.mGames?`você: <b class="${c.mWr>=50?"good-t":"bad-t"}">${c.mWr}%</b> em ${c.mGames}`:'<i class="rp-sub">você não joga</i>'}</span></div>`;
-  box.innerHTML=`${r.duo.length?`<div class="panel"><h2>Duplas que combinam</h2><div class="duos">${r.duo.map(d=>`<div class="duo">${pic(d.me.name,"icon",d.me.alias)}<b>${esc(d.me.name)}</b><span>+</span>${pic(d.friend.name,"icon",d.friend.alias)}<b>${esc(d.friend.name)}</b><small>${esc(d.why)}</small></div>`).join("")}</div></div>`:""}
+  box.innerHTML=`${r.note?`<p class="rp-sub" style="margin:0 0 10px">${esc(r.note)}</p>`:""}${r.duo.length?`<div class="panel"><h2>Duplas que combinam</h2><div class="duos">${r.duo.map(d=>`<div class="duo">${pic(d.me.name,"icon",d.me.alias)}<b>${esc(d.me.name)}</b><span>+</span>${pic(d.friend.name,"icon",d.friend.alias)}<b>${esc(d.friend.name)}</b><small>${esc(d.why)}</small></div>`).join("")}</div></div>`:""}
     ${r.both.length?`<div class="panel"><h2>Campeões que vocês dois jogam</h2>${r.both.map(row).join("")}</div>`:""}
     <div class="panel"><h2>Campeões mais jogados de ${esc(r.friend)}</h2>${r.rows.map(row).join("")}</div>`;
 });
@@ -2166,7 +2167,7 @@ function renderLive(){
   html += `<div class="enemy-row"><div class="lbl">Time inimigo</div><div class="hexes">${slots.join("")}</div></div>`;
   const myBan = L.myAction==="ban";
   if((L.bans||[]).length && (myBan || !L.enemies.length)){
-    html += `<div class="bans${myBan?" turn":""}"><div class="bl"><span>${myBan?"<b>Sua vez de banir.</b> ":""}Sugestões de ban: quem mais atrapalha a sua lista no ${esc(L.posLabel)}, pelo meta e pelo seu histórico</span><span>OP.GG</span></div>
+    html += `<div class="bans${myBan?" turn":""}"><div class="bl"><span>${myBan?"<b>Sua vez de banir.</b> ":""}${(L.bansFor||[]).length?`Sugestões de ban contra os picks marcados: ${L.bansFor.map(b=>`<b>${esc(b.name)}</b>${b.me?" (você)":""} no ${esc(b.posLabel)}`).join(", ")}`:`Sugestões de ban: quem mais atrapalha a sua lista no ${esc(L.posLabel)}, pelo meta e pelo seu histórico`}</span><span>OP.GG</span></div>
       ${L.bans.map(b=>`<div class="ban" title="Clique para ver o confronto" onclick="openCompare(${esc(JSON.stringify(shownName||""))},${esc(JSON.stringify(b.name))},'${L.position}')">
         <div class="face">${pic(b.name,"icon",b.alias)}</div><div><b>${esc(b.name)}</b><small>${b.personal?`<span class="bad-t">${esc(b.personal)}</span>${b.reason?"; ":""}`:""}${b.reason?`difícil para ${esc(b.reason)}`:b.personal?"":"forte contra a sua lista"}</small></div></div>`).join("")}</div>`;
   }
@@ -2559,7 +2560,7 @@ function renderAcct(){
   const a=S.state.account, o=S.state.opgg, bar=$("acctBar");
   const rid=a.riot_id||"";
   const loadingHist = o.loading && !(o.history&&o.history.updated);
-  const key=JSON.stringify([rid, a.region, S.state.autoPool, S.state.hiddenCount, o.loading, o.error, o.history, o.profile&&o.profile.champions, S.state.source]);
+  const key=JSON.stringify([rid, a.region, S.state.autoPool, S.state.countNormals, S.state.hiddenCount, o.loading, o.error, o.history, o.profile&&o.profile.champions, S.state.source]);
   if(key===acctKey) return;
   if(bar.contains(document.activeElement) && document.activeElement.tagName==="INPUT" && document.activeElement.type!=="checkbox") return;
   acctKey=key;
@@ -2580,13 +2581,15 @@ function renderAcct(){
   if(S.state.source!=="opgg") line="A lista automática usa o OP.GG. Volte a fonte para OP.GG em Estatísticas para atualizar.";
   else if(o.error && !games) line=esc(o.error);
   else if(loadingHist) line=`<span class="spin"></span>Buscando a sua temporada e as suas últimas partidas no OP.GG…`;
-  else line=`Lista montada pela sua temporada${o.profile?` (${o.profile.champions} campeões)`:""} e por ${games} partidas recentes. Atualizada ${agoText(h.updated)||"agora"}.${o.loading?` <span class="spin"></span>atualizando…`:""}`;
+  else line=`Lista montada pela sua temporada${o.profile?` (${o.profile.champions} campeões)`:""}, por ${games} partidas recentes do OP.GG e pelas partidas e maestria lidas do cliente do LoL. Atualizada ${agoText(h.updated)||"agora"}.${o.loading?` <span class="spin"></span>atualizando…`:""}`;
   bar.innerHTML=`<div class="who"><b>${esc(rid)}</b><p class="${o.error&&!games?"err":""}">${line}</p></div>
     <label class="toggle"><input type="checkbox" id="autoPool" ${S.state.autoPool?"checked":""}> Atualizar sozinho</label>
+    <label class="toggle" title="Desligado: só partidas ranqueadas contam em Seus campeões e na comparação com amigos"><input type="checkbox" id="countNormals" ${S.state.countNormals?"checked":""}> Contar partidas normais</label>
     <button class="btn" id="syncNow">Atualizar agora</button>
     ${S.state.hiddenCount?`<button class="link" id="restoreHidden">Trazer de volta ${S.state.hiddenCount} removido${S.state.hiddenCount>1?"s":""}</button>`:""}
     <button class="link" id="changeRiot">Trocar Riot ID</button>`;
   $("autoPool").onchange=async e=>{ await api("set_auto_pool", e.target.checked); refreshSoon(); toast(e.target.checked?"A lista vai se atualizar sozinha.":"Atualização automática desligada."); };
+  $("countNormals").onchange=async e=>{ await api("set_count_normals", e.target.checked); acctKey=""; refreshSoon(); toast(e.target.checked?"Partidas normais entram na conta.":"Só partidas ranqueadas entram na conta."); };
   $("syncNow").onclick=async ()=>{ await api("sync_account"); acctKey=""; toast("Buscando as suas partidas no OP.GG."); };
   if($("restoreHidden")) $("restoreHidden").onclick=async ()=>{ await api("restore_hidden"); refreshSoon(); toast("Campeões removidos de volta na lista."); };
   $("changeRiot").onclick=()=>{ show("stats"); setTimeout(()=>$("riotId").focus(),50); };
@@ -2598,14 +2601,16 @@ async function saveRiotFromPool(){
   await api("save_account", account()); acctKey=""; toast("Montando a sua lista pelo OP.GG…");
 }
 function metricHtml(c){
-  if(c.games){ const wr=Math.round(c.wins/c.games*100); return `<b>${c.games}</b> jogos, <b class="${wr>=55?"good-t":wr<=46?"bad-t":""}">${wr}%</b> de vitória`; }
-  if(c.recent){ return `<b>${c.recent}</b> jogos recentes`; }
+  const m=c.mastery&&c.mastery.level?` · maestria <b>${c.mastery.level}</b>`:"";
+  if(c.games){ const wr=Math.round(c.wins/c.games*100); return `<b>${c.games}</b> jogos, <b class="${wr>=55?"good-t":wr<=46?"bad-t":""}">${wr}%</b> de vitória${m}`; }
+  if(c.recent){ return `<b>${c.recent}</b> jogos recentes${m}`; }
+  if(m) return `maestria <b>${c.mastery.level}</b> (${Number(c.mastery.points||0).toLocaleString("pt-BR")} pontos)`;
   return "";
 }
 function tagHtml(c){
   if(!(S.state.account.riot_id||"").includes("#")) return c.example?`<span class="tag">exemplo</span>`:"";
   if(c.adjusted) return `<span class="tag manual" title="Você clicou nas estrelas: elas não mudam nas atualizações">seu ajuste</span>`;
-  if(c.auto) return `<span class="tag auto" title="Veio do seu histórico no OP.GG, com estrelas calculadas por ele">do seu OP.GG</span>`;
+  if(c.auto) return `<span class="tag auto" title="Veio do seu histórico (OP.GG e cliente do LoL), com estrelas calculadas por ele">do seu histórico</span>`;
   return c.games ? `<span class="tag auto" title="Você adicionou; as estrelas vêm do seu histórico no OP.GG">estrelas do OP.GG</span>`
                  : `<span class="tag manual" title="Você adicionou e ainda não tem partidas com ele">adicionado por você</span>`;
 }
