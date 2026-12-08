@@ -150,7 +150,11 @@ def parse_response_text(text):
     """Converte o texto devolvido pelo OP.GG (JSON ou formato compacto) em dict/list."""
     text = text.strip()
     if text.startswith("{") or text.startswith("["):
-        return json.loads(text)
+        try:
+            return json.loads(text)
+        except ValueError:  # JSON seguido de uma linha extra (ex.: "OP.GG page: ...")
+            end = text.rfind("}" if text.startswith("{") else "]")
+            return json.loads(text[:end + 1])
     classes, rest = {}, []
     lines = text.split("\n")
     i = 0
@@ -706,51 +710,94 @@ class Provider:
         out.sort(key=lambda r: (r["comfort"], r["games"]), reverse=True)
         return out
 
-    def meta_by_tier(self, position):
-        """Taxa de vitória e escolha dos campeões de uma rota em faixas de elo diferentes, se o OP.GG oferecer
-        esse filtro. Devolve {"ok", "tiers": [{"tier", "label", "rows": [{id, wr, pick}]}]} ou {"ok": False, "msg"}."""
+    TIER_GROUPS = [("silver", "Prata"), ("emerald", "Esmeralda"), ("master_plus", "Mestre+")]
+
+    def meta_by_tier(self, position, top=10):
+        """Vitória dos campeões mais jogados de uma rota em três faixas de elo (filtro `tier` da análise
+        do OP.GG): {"ok", "tiers": [{"tier", "label", "rows": [{id, wr, play}]}]}."""
         key = ("tiermeta", position)
         hit = self._compare_cache.get(key)
         if hit and time.time() - hit[0] < 12 * 3600:
             return hit[1]
+        op = POS_OPGG.get(position)
+        if not op:
+            return {"ok": False, "msg": "Escolha uma rota."}
+        if not self.cache["champions"]["data"]:
+            self._fetch_champions()
+        with self._lock:
+            stats = dict(self.cache["meta_stats"]["data"])
+            names = dict(self.cache["champions"]["data"])
+        cands = sorted(((v.get(op) or {}).get("play") or 0, int(k)) for k, v in stats.items() if (v.get(op) or {}).get("play"))
+        cands = [cid for _p, cid in reversed(cands)][:top]
+        if not cands:
+            return {"ok": False, "msg": "Ainda carregando o meta da rota. Tente de novo em instantes."}
         if self._compare_client is None:
             self._compare_client = Client(endpoint=self.client.endpoint)
         cl = self._compare_client
-        schema = cl.tool_schema("lol_list_lane_meta_champions") or {}
-        props = schema.get("properties") or {}
-        pkey = next((k for k in ("tier", "ranked_tier", "tier_filter", "rank", "league_tier") if k in props), None)
-        if not pkey:
-            res = {"ok": False, "msg": "O OP.GG não oferece estatísticas separadas por elo na API pública hoje."}
-            self._compare_cache[key] = (time.time(), res)
-            return res
-        enum = [str(x) for x in (props[pkey].get("enum") or [])]
-        want = [("silver", "Prata"), ("gold", "Ouro"), ("emerald", "Esmeralda"), ("diamond", "Diamante"), ("master_plus", "Mestre+")]
-        picks = []
-        for code, label in want:
-            m = next((e for e in enum if e.lower() == code), None) or \
-                next((e for e in enum if code.split("_")[0] in e.lower()), None) if enum else code
-            if m and m not in [p[0] for p in picks]:
-                picks.append((m, label))
-        tiers = []
-        for code, label in picks[:4]:
+        want = {"top": "TOP", "jungle": "JUNGLE", "mid": "MID", "adc": "ADC", "support": "SUPPORT"}[op]
+
+        def one(cid, tier):
+            info = names.get(str(cid))
+            if not info:
+                return None
             try:
-                op = POS_OPGG.get(position, position)
-                d = cl.call("lol_list_lane_meta_champions", {"position": "all", pkey: code,
-                                                             "desired_output_fields": [f"data.positions.{op}[].{{champion,play,role_rate,tier,win_rate}}"]})
+                d = cl.call("lol_get_champion_analysis", {
+                    "game_mode": "ranked", "champion": opgg_name(info["name"]), "position": op, "tier": tier,
+                    "desired_output_fields": ["data.summary.positions[].name",
+                                              "data.summary.positions[].roles[].stats.{play,win}"]})
             except OPGGError:
-                continue
-            idx = self._en_index()
-            rows = []
-            for r in (((d.get("data") or {}).get("positions") or {}).get(op) or []):
-                cid = idx.get(core.norm(r.get("champion")))
-                if cid is not None and r.get("win_rate") is not None:
-                    rows.append({"id": cid, "wr": float(r["win_rate"]), "play": int(r.get("play") or 0),
-                                 "role": float(r.get("role_rate") or 0)})
+                return None
+            for p in (((d.get("data") or {}).get("summary") or {}).get("positions") or []):
+                if str(p.get("name") or "").upper() == want:
+                    play = sum((r.get("stats") or {}).get("play") or 0 for r in p.get("roles") or [])
+                    win = sum((r.get("stats") or {}).get("win") or 0 for r in p.get("roles") or [])
+                    if play:
+                        return {"id": cid, "wr": win / play, "play": play}
+            return None
+        from concurrent.futures import ThreadPoolExecutor
+        jobs = [(cid, t) for t, _l in self.TIER_GROUPS for cid in cands]
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            res = list(ex.map(lambda a: (a[1], one(*a)), jobs))
+        tiers = []
+        for t, label in self.TIER_GROUPS:
+            rows = [r for tt, r in res if tt == t and r]
             if rows:
-                tiers.append({"tier": code, "label": label, "rows": rows})
-        res = {"ok": bool(tiers), "tiers": tiers} if tiers else {"ok": False, "msg": "O OP.GG não devolveu dados por elo."}
-        self._compare_cache[key] = (time.time(), res)
-        return res
+                tiers.append({"tier": t, "label": label, "rows": rows})
+        out = {"ok": len(tiers) >= 2, "tiers": tiers} if len(tiers) >= 2 else {"ok": False, "msg": "O OP.GG não respondeu agora. Tente de novo em instantes."}
+        if out["ok"]:
+            self._compare_cache[key] = (time.time(), out)
+        return out
+
+    def skill_combos(self, cid, pos=None):
+        """Combos de habilidades do OP.GG (nome e vídeo) para o campeão."""
+        key = ("combos", cid)
+        hit = self._compare_cache.get(key)
+        if hit and time.time() - hit[0] < 24 * 3600:
+            return hit[1]
+        if not self.cache["champions"]["data"]:
+            self._fetch_champions()
+        info = self.cache["champions"]["data"].get(str(cid))
+        if not info:
+            return []
+        if self._compare_client is None:
+            self._compare_client = Client(endpoint=self.client.endpoint)
+        args = {"game_mode": "ranked", "champion": opgg_name(info["name"]), "desired_output_fields": ["data.skill_combos"]}
+        if pos in POS_OPGG:
+            args["position"] = POS_OPGG[pos]
+        d = self._compare_client.call("lol_get_champion_analysis", args)
+        rows = [{"name": c.get("name"), "video": c.get("video_url")} for c in ((d.get("data") or {}).get("skill_combos") or [])
+                if c.get("name")]
+        self._compare_cache[key] = (time.time(), rows)
+        return rows
+
+    def tft_recent(self, puuid, region):
+        """Últimas partidas de TFT de um jogador (OP.GG). Lista de partidas no formato do Riot."""
+        if self._compare_client is None:
+            self._compare_client = Client(endpoint=self.client.endpoint)
+        reg = re.sub(r"\d+$", "", str(region or "br").lower()) or "br"
+        d = self._compare_client.call("tft_get_play_style", {"region": reg, "puuid": puuid})
+        items = (d.get("items") or {}).get("data") if isinstance(d, dict) else None
+        return items or []
 
     def recent_of(self, riot_id, region, limit=20):
         """Últimas partidas de outra conta (todas as filas): [{"id","play","win"}] por campeão."""
@@ -1473,6 +1520,18 @@ class Provider:
                          "tier": ((r.get("synergy_tier_data") or {}).get("tier"))})
         self._compare_cache[key] = (time.time(), rows)
         return rows
+
+    def puuid_of(self, riot_id, region):
+        """PUUID de uma conta pelo Riot ID (perfil do OP.GG)."""
+        if "#" not in str(riot_id):
+            return None
+        name, tag = riot_id.rsplit("#", 1)
+        if self._compare_client is None:
+            self._compare_client = Client(endpoint=self.client.endpoint)
+        d = self._compare_client.call("lol_get_summoner_profile", {
+            "game_name": name.strip(), "tag_line": tag.strip(), "region": REGION_OPGG.get(region, "BR"),
+            "desired_output_fields": ["data.summoner.{puuid}"]})
+        return ((d.get("data") or {}).get("summoner") or {}).get("puuid")
 
     def profile_of(self, riot_id, region):
         """Campeões mais jogados de outra conta: [{"id","play","win"}] (não mexe no seu cache)."""

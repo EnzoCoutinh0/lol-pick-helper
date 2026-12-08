@@ -1312,7 +1312,7 @@ body.compact .cpk-g{grid-template-columns:1fr}
 .cp-ex{margin-top:16px}.ex-role{font-size:14px}.ex-diff{color:var(--gold);font-size:12px;margin-left:8px;white-space:nowrap}
 .ex-combo .cb{display:grid;gap:3px;margin:6px 0}.ex-combo code{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-family:inherit}
 .ck{min-width:26px;padding:3px 7px;border-radius:6px;border:1px solid var(--line);background:var(--deep2);text-align:center;font-weight:700;font-size:12.5px}
-.ck.k-AA{color:var(--muted);font-weight:600}.ex-combo code i{color:var(--muted);font-style:normal}.ex-combo small{color:var(--muted);font-size:12px}
+.ck.k-AA{color:var(--muted);font-weight:600}.ex-combo code i{color:var(--muted);font-style:normal}.ex-combo small{color:var(--muted);font-size:12px}.ex-op{display:grid;gap:4px;margin-bottom:8px}.ex-op .cb{display:flex;gap:10px;align-items:center}.ex-op a{color:var(--gold);font-size:12px}
 .ex-sp{display:grid;gap:8px;margin:10px 0}.ex-sp .sp{display:grid;grid-template-columns:30px 1fr;gap:10px}.ex-sp p{margin:2px 0 0;font-size:12.5px;color:var(--parch);line-height:1.45}
 .ex-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.ex-b ul{margin:4px 0;padding-left:18px;font-size:12.5px;display:grid;gap:4px}
 .ex-b ul.good li::marker{color:var(--good)}.ex-b ul.bad li::marker{color:var(--bad)}
@@ -2127,7 +2127,7 @@ async function loadTftHist(refresh){
   const box=$("tftHist"); if(!box) return;
   const r=await api("tft_history", !!refresh); S.tftH=r;
   const pc=p=>p<=1?"p1":p<=4?"p4":"p8";
-  if(!r.n){ box.innerHTML=`<h2>Suas partidas de TFT</h2><p class="rp-sub">${r.syncing?'<span class="spin"></span> Lendo o histórico de TFT no cliente…':r.error?esc(r.error):!r.hasClient?"Abra o cliente do LoL para ler as suas partidas de TFT.":"Nenhuma partida de TFT encontrada."}</p>${r.syncing?"":'<button class="btn" onclick="loadTftHist(true)">Tentar de novo</button>'}`;
+  if(!r.n){ box.innerHTML=`<h2>Suas partidas de TFT</h2><p class="rp-sub">${r.syncing?'<span class="spin"></span> Buscando as suas partidas de TFT (cliente do LoL e OP.GG)…':r.error?esc(r.error):"Nenhuma partida de TFT encontrada."}</p>${r.syncing?"":'<button class="btn" onclick="loadTftHist(true)">Tentar de novo</button>'}`;
     if(r.syncing) setTimeout(()=>{ if(S.view==="tft") loadTftHist(); },2500); return; }
   const W=260,H=54, tr=r.trend, x=i=>4+i*(W-8)/Math.max(1,tr.length-1), y=p=>4+(p-1)*(H-8)/7;
   box.innerHTML=`<div class="tfth-h"><h2>Suas partidas de TFT</h2><button class="btn" onclick="loadTftHist(true)">Atualizar</button></div>
@@ -2136,18 +2136,20 @@ async function loadTftHist(refresh){
       <p class="rp-sub">Colocação nas últimas ${tr.length} (acima da linha = top 4).${r.beforeAvg?` Média recente ${fmtv(r.recentAvg)} contra ${fmtv(r.beforeAvg)} antes.`:""}</p>`:""}
     <div class="tfth-g"><div><h4>Suas composições</h4>${r.comps.map(c=>`<div class="pl-row"><span>${esc(c.name)}</span><span>${c.n} jogos · ${c.top4}% top 4</span><b class="${c.avg<=4?"good-t":"bad-t"}">${fmtv(c.avg)}º</b></div>`).join("")}</div>
       <div><h4>Unidades que você mais usa</h4>${r.units.map(u=>`<div class="pl-row"><span>${esc(u.name)}</span><span>${u.n} jogos</span><b>${fmtv(u.avg)}º</b></div>`).join("")}</div></div>
+    <p class="rp-sub">O OP.GG entrega as últimas partidas a cada consulta; o programa guarda todas, então o histórico cresce conforme você joga.</p>
     <h4>Últimas partidas</h4><div class="tfth-l">${r.last.map(g=>`<div class="tg"><b class="pl ${pc(g.place)}">${g.place}º</b><div><span>${g.traits.map(t=>`${esc(t.name)} ${t.n}`).join(" · ")}</span><small>${g.units.map(u=>esc(u.name)+(u.stars>1?" "+"★".repeat(u.stars):"")).join(", ")}</small>${g.augments.length?`<small class="tg-aug">Aprimoramentos: ${g.augments.map(esc).join(", ")}</small>`:""}</div></div>`).join("")}</div>`;
   if(r.syncing) setTimeout(()=>{ if(S.view==="tft") loadTftHist(); },2500);
 }
 /* ---------- meta por elo ---------- */
 async function loadTierMeta(pos){
-  const box=$("tierMeta"); if(!box) return; box.querySelector(".tm-out").innerHTML='<p class="rp-sub"><span class="spin"></span> Buscando no OP.GG…</p>';
+  const box=$("tierMeta"); if(!box) return; box.querySelector(".tm-out").innerHTML='<p class="rp-sub"><span class="spin"></span> Buscando os 10 campeões mais jogados da rota em três elos no OP.GG (leva alguns segundos)…</p>';
+  box.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed", String(b.getAttribute("onclick").includes("'"+pos+"'"))));
   const r=await api("meta_by_tier", pos); const out=box.querySelector(".tm-out"); if(!out) return;
   if(!r.ok){ out.innerHTML=`<p class="rp-sub">${esc(r.msg)}</p>`; return; }
   const ch=(l)=>l.map(c=>`<div class="pl-row"><span>${esc(c.name)}</span><span>${fmtv(c.low)}% → ${fmtv(c.high)}%</span><b class="${c.diff>0?"good-t":"bad-t"}">${c.diff>0?"+":""}${fmtv(c.diff)}</b></div>`).join("");
   out.innerHTML=`<div class="tfth-g"><div><h4>Melhoram no elo alto (${esc(r.low)} → ${esc(r.high)})</h4>${ch(r.rise)||'<p class="rp-sub">–</p>'}</div><div><h4>Pioram no elo alto</h4>${ch(r.fall)||'<p class="rp-sub">–</p>'}</div></div>
     <div class="tm-tiers">${r.tiers.map(t=>`<div><h4>${esc(t.label)}</h4>${t.top.map(c=>`<div class="pl-row"><span>${esc(c.name)}</span><span></span><b>${fmtv(c.wr)}%</b></div>`).join("")}</div>`).join("")}</div>
-    <p class="rp-sub">Taxa de vitória da rota em cada faixa de elo (OP.GG).</p>`;
+    <p class="rp-sub">Taxa de vitória nas partidas ranqueadas de cada faixa de elo, entre os 10 campeões mais jogados da rota (OP.GG).</p>`;
 }
 
 /* ---------- exportar PDF: documento limpo, só com o conteúdo escolhido ---------- */
@@ -3250,13 +3252,14 @@ async function renderChamp(){
 S.ex={};
 async function loadExplain(name){
   let r=S.ex[name]; if(!r){ try{ r=await api("champion_explain", name); }catch(e){ r={ok:false,msg:String(e)}; } if(r.ok) S.ex[name]=r; }
+  if(r.ok && !r.opggCombos){ try{ const c=await api("champion_combos", name, (S.cp&&S.cp.pos)||null); r.opggCombos=c.combos||[]; }catch(e){ r.opggCombos=[]; } }
   const box=$("cpExplain"); if(!box||!S.cp||S.cp.name!==name) return;
   if(!r.ok){ box.innerHTML=`<h3>Sobre o campeão</h3><p class="rp-sub">${esc(r.msg)}</p>`; return; }
   const list=(t,a,cls="")=>a&&a.length?`<div class="ex-b"><h4>${t}</h4><ul class="${cls}">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:"";
   const diff=r.difficulty?`<span class="ex-diff" title="Dificuldade ${r.difficulty} de 10">${"●".repeat(Math.round(r.difficulty/2))}${"○".repeat(5-Math.round(r.difficulty/2))} dificuldade</span>`:"";
   box.innerHTML=`<h3>Sobre ${esc(r.name)}${r.title?` <small class="rp-sub">${esc(r.title)}</small>`:""}</h3>
     <p class="ex-role">${esc(r.role)} ${diff}</p>
-    <div class="ex-combo"><h4>Combos</h4>${r.combos.map(c=>`<div class="cb"><code>${c.seq.split(" > ").map(k=>`<span class="ck k-${esc(k.replace(/[^QWERA]/g,"")||"x")}">${esc(k)}</span>`).join('<i>›</i>')}</code><small>${esc(c.why)}${c.known?"":" (sugestão gerada pelas habilidades)"}</small></div>`).join("")}</div>
+    <div class="ex-combo"><h4>Combos</h4>${(r.opggCombos||[]).length?`<div class="ex-op">${r.opggCombos.map(c=>`<div class="cb"><code><span class="ck">${esc(c.name)}</span></code>${c.video?`<a href="#" onclick="api('open_url',${esc(JSON.stringify(c.video))});return false">ver vídeo do combo</a>`:""}</div>`).join("")}<small class="rp-sub">Combos do OP.GG, com vídeos.</small></div>`:""}${r.combos.map(c=>`<div class="cb"><code>${c.seq.split(" > ").map(k=>`<span class="ck k-${esc(k.replace(/[^QWERA]/g,"")||"x")}">${esc(k)}</span>`).join('<i>›</i>')}</code><small>${esc(c.why)}${c.known?"":" (sugestão gerada pelas habilidades)"}</small></div>`).join("")}</div>
     <div class="ex-sp">${r.passive&&r.passive.name?`<div class="sp"><span class="sk-key">P</span><div><b>${esc(r.passive.name)}</b><p>${esc(r.passive.desc)}</p></div></div>`:""}${r.spells.map(sp=>`<div class="sp"><span class="sk-key k-${sp.key}">${sp.key}</span><div><b>${esc(sp.name)}</b>${sp.cd?` <small class="rp-sub">recarga ${esc(String(sp.cd).replace(/\//g," / "))} s</small>`:""}${sp.desc?`<p>${esc(sp.desc)}</p>`:""}</div></div>`).join("")}</div>
     <div class="ex-cols">${list("Pontos fortes",r.strong,"good")}${list("Pontos fracos",r.weak,"bad")}${list("Dicas para jogar de "+r.name,r.allyTips)}${list("Como jogar contra",r.enemyTips)}</div>
     <p class="rp-sub">Explicação montada a partir das habilidades e das dicas oficiais do jogo.</p>`;

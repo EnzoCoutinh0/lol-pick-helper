@@ -1,3 +1,9 @@
+## Novidades da versão 5.1.4
+
+- Suas partidas de TFT: agora também vêm do OP.GG (pelo seu Riot ID), além do cliente do LoL. O programa guarda cada partida nova, então o histórico cresce conforme você joga. Corrigido o "Lendo o histórico" que ficava girando sem parar.
+- Meta por elo funcionando: compara a taxa de vitória dos 10 campeões mais jogados da rota em Prata, Esmeralda e Mestre+ (filtro de elo da análise do OP.GG), com quem melhora e quem piora no elo alto.
+- Página do campeão: combos do OP.GG com vídeo, além da ordem sugerida.
+
 ## Novidades da versão 5.1.3
 
 - Exportar PDF corrigido: o relatório da partida e a tela Jogador saem num documento limpo, em página A4, com as cores e os gráficos (antes saía uma coluna estreita e cortada).

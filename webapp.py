@@ -855,6 +855,16 @@ class Backend:
             self._profiles()
         return d.get("data") or {}
 
+    def champion_combos(self, name, pos=None):
+        """Combos do OP.GG para o campeão (nome e vídeo)."""
+        cid = self._id(self._canon(name))
+        if cid is None:
+            return {"ok": False, "combos": []}
+        try:
+            return {"ok": True, "combos": self._opgg.skill_combos(cid, pos)}
+        except opgg.OPGGError as e:
+            return {"ok": False, "combos": [], "msg": str(e)}
+
     def champion_explain(self, name):
         """Explicação do campeão: função, habilidades, pontos fortes e fracos, como jogar contra e combos."""
         cid = self._id(self._canon(name))
@@ -2568,10 +2578,22 @@ class Backend:
 
     def tft_history(self, refresh=False):
         """Suas partidas de TFT (histórico do cliente) e o resumo delas."""
-        if refresh or time.time() - self._tftm.data.get("t", 0) > 900:
+        if (refresh or time.time() - self._tftm.data.get("t", 0) > 900) and not self._tftm.busy:
             lcu = self._lcu()
-            if lcu is not None and not self._tftm.busy:
-                threading.Thread(target=self._tftm.sync, args=(lcu,), daemon=True).start()
+            region = self._cfg.get("region") or "br1"
+
+            def run():
+                puuid = None
+                if lcu is None:  # sem cliente aberto: descobre o PUUID pelo Riot ID no OP.GG
+                    try:
+                        puuid = self._opgg.puuid_of(self._cfg.get("riot_id") or "", region)
+                    except Exception:
+                        puuid = None
+                self._tftm.sync(lcu, puuid, opgg_fetch=lambda p: self._opgg.tft_recent(p, region))
+                with self._lock:
+                    self._stats_rev += 1
+            threading.Thread(target=run, daemon=True).start()
+            time.sleep(0.05)  # a thread já marca "lendo" antes de a tela receber a resposta
         return {"ok": True, "syncing": self._tftm.busy, "error": self._tftm.error,
                 "hasClient": self._lcu() is not None, **tftmatches.report(self._tftm.games())}
 

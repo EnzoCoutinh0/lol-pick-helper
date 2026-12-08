@@ -16,8 +16,12 @@ MAX_GAMES = 200
 
 
 def _clean(s):
-    s = re.sub(r"^TFT\d*_|^Set\d+_", "", str(s or ""))
-    s = re.sub(r"^TFT_Item_|^TFT\d+_Augment_|^TFT_Augment_", "", s)
+    s = str(s or "")
+    s = re.sub(r"^(TFT\d*_|DA_|Set\d+_)+", "", s)
+    s = re.sub(r"^(Item_|Component_|Augment_|TFT\d+_Augment_|TFT_Augment_)", "", s)
+    s = re.sub(r"\d+(_Indie(Trait)?)?$|_Indie(Trait)?$", "", s)
+    s = re.sub(r"\d+$", "", s)
+    s = s.replace("KDA", "K/DA")
     return re.sub(r"([a-z])([A-Z])", r"\1 \2", s.replace("_", " ")).strip()
 
 
@@ -43,6 +47,26 @@ def summarize(m, puuid):
     }
 
 
+def summarize_opgg(item, puuid):
+    """Partida no formato do OP.GG (info + summary do jogador)."""
+    info, me = item.get("info") or {}, item.get("summary") or {}
+    if not me or (me.get("puuid") and me.get("puuid") != puuid):
+        return None
+    traits = sorted([t for t in me.get("traits") or [] if (t.get("tierCurrent") or 0) > 0],
+                    key=lambda t: (-(t.get("numUnits") or 0), -(t.get("tierCurrent") or 0)))
+    return {
+        "id": str(info.get("matchId") or (item.get("metadata") or {}).get("matchId") or info.get("gameId") or ""),
+        "ts": int((info.get("gameDatetime") or info.get("gameCreation") or 0) // 1000),
+        "queue": info.get("queueId"), "set": info.get("tftSetNumber"),
+        "place": me.get("placement"), "level": me.get("level"), "round": me.get("lastRound"),
+        "traits": [{"id": t.get("name"), "name": _clean(t.get("name")), "n": t.get("numUnits"), "tier": t.get("tierCurrent")}
+                   for t in traits[:6]],
+        "units": [{"id": u.get("characterId"), "name": _clean(u.get("characterId")), "stars": u.get("tier"),
+                   "items": [_clean(i) for i in (u.get("itemNames") or [])]} for u in me.get("units") or []],
+        "augments": [_clean(a) for a in (me.get("augments") or [])],
+    }
+
+
 class TFTMatches:
     def __init__(self, path=None):
         self.path = path or os.path.join(core.data_dir(), "tft_matches.json")
@@ -60,31 +84,48 @@ class TFTMatches:
         with self.lock:
             return sorted(self.data["games"].values(), key=lambda g: g["ts"], reverse=True)
 
-    def sync(self, lcu):
-        if self.busy or lcu is None:
+    def _add(self, s):
+        if s and s["id"] and s["place"]:
+            with self.lock:
+                new = s["id"] not in self.data["games"]
+                self.data["games"][s["id"]] = s
+            return 1 if new else 0
+        return 0
+
+    def sync(self, lcu, puuid=None, opgg_fetch=None):
+        """Junta as partidas do cliente do LoL e as últimas do OP.GG. Sempre marca a tentativa (sem repetir em laço)."""
+        if self.busy:
             return 0
-        self.busy, added = True, 0
+        self.busy, added, errors = True, 0, []
         try:
-            me = lcu.get("/lol-summoner/v1/current-summoner") or {}
-            puuid = me.get("puuid")
+            if lcu is not None and not puuid:
+                puuid = (lcu.get("/lol-summoner/v1/current-summoner") or {}).get("puuid")
             if not puuid:
+                self.error = "Abra o cliente do LoL ou preencha o seu Riot ID em Seus campeões para ler as partidas de TFT."
                 return 0
             with self.lock:
                 if self.data.get("puuid") != puuid:
                     self.data = {"puuid": puuid, "games": {}, "t": 0}
-            d = lcu.get(f"/lol-match-history/v1/products/tft/{puuid}/matches?begin=0&count=60")
-            games = (d or {}).get("games") if isinstance(d, dict) else d
-            if not games:
-                self.error = "O cliente não devolveu partidas de TFT (abra o histórico de TFT no cliente uma vez e tente de novo)."
-                return 0
-            self.error = None
-            for g in games:
-                s = summarize(g, puuid)
-                if s and s["id"] and s["place"]:
-                    with self.lock:
-                        if s["id"] not in self.data["games"]:
-                            added += 1
-                        self.data["games"][s["id"]] = s
+            if lcu is not None:  # histórico do cliente (pode não existir em algumas versões)
+                for path in (f"/lol-match-history/v1/products/tft/{puuid}/matches?begin=0&count=60",
+                             f"/lol-match-history/v1/products/tft/{puuid}/matches"):
+                    try:
+                        d = lcu.get(path)
+                    except Exception:
+                        d = None
+                    games = (d or {}).get("games") if isinstance(d, dict) else d
+                    if isinstance(games, list) and games:
+                        for g in games:
+                            added += self._add(summarize(g, puuid))
+                        break
+            if opgg_fetch is not None:  # últimas partidas pelo OP.GG
+                try:
+                    for item in opgg_fetch(puuid) or []:
+                        added += self._add(summarize_opgg(item, puuid))
+                except Exception as e:
+                    errors.append(f"OP.GG: {e}")
+            self.error = None if self.data["games"] else (
+                "Nenhuma partida de TFT encontrada ainda." + (f" ({errors[0]})" if errors else ""))
             with self.lock:
                 keep = sorted(self.data["games"].items(), key=lambda kv: kv[1]["ts"], reverse=True)[:MAX_GAMES]
                 self.data["games"] = dict(keep)
@@ -93,9 +134,11 @@ class TFTMatches:
                 with open(tmp, "w", encoding="utf-8") as f:
                     json.dump(self.data, f, ensure_ascii=False)
                 os.replace(tmp, self.path)
-        except Exception as e:  # endpoint indisponível nesta versão do cliente
+        except Exception as e:
             self.error = f"Não consegui ler o histórico de TFT ({e.__class__.__name__})."
         finally:
+            with self.lock:
+                self.data["t"] = time.time()  # a tentativa conta, mesmo sem partidas: nada de ficar tentando sem parar
             self.busy = False
         return added
 
