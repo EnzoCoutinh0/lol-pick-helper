@@ -483,3 +483,216 @@ def import_my_history(q, stop, key, platform, riot_id, install_dir, limits=DEV_K
         q.put(("stats_error", f"Erro de conexão: {e}"))
     finally:
         db.close()
+
+
+# --------------------------------------------------------------------------
+# Arena e ARAM: Caos (aprimoramentos, itens e duplas a partir de partidas reais)
+# --------------------------------------------------------------------------
+MODE_QUEUES = {"arena": (1700, 1710), "mayhem": (2400,)}
+MODE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS mmatch(id TEXT PRIMARY KEY, mode TEXT, version TEXT, ts INT);
+CREATE TABLE IF NOT EXISTS mpick(match_id TEXT, mode TEXT, champ INT, team INT, place INT, win INT, augs TEXT, items TEXT);
+CREATE TABLE IF NOT EXISTS mseen(puuid TEXT PRIMARY KEY, ts INT);
+CREATE INDEX IF NOT EXISTS mpick_mode ON mpick(mode, champ);
+"""
+K_AUG_GLOBAL, K_AUG_CHAMP, K_ITEM_CHAMP, K_DUO, K_CHAMP = 30, 12, 12, 20, 25
+
+
+class ModeDB(StatsDB):
+    def __init__(self, path=None, shared=False):
+        super().__init__(path, shared)
+        self.db.executescript(MODE_SCHEMA)
+
+    def mode_ids(self):
+        return {r[0] for r in self.db.execute("SELECT id FROM mmatch")}
+
+    def add_mode_match(self, mid, mode, version, ts, rows):
+        with self.db:
+            cur = self.db.execute("INSERT OR IGNORE INTO mmatch VALUES (?,?,?,?)", (mid, mode, version, ts))
+            if cur.rowcount > 0:
+                self.db.executemany("INSERT INTO mpick VALUES (?,?,?,?,?,?,?,?)",
+                                    [(mid, mode, c, t, p, w, json.dumps(a), json.dumps(i)) for c, t, p, w, a, i in rows])
+                return True
+        return False
+
+    def mode_summary(self):
+        out = {}
+        for mode, n, last, ver in self.db.execute(
+                "SELECT mode, COUNT(*), MAX(ts), MAX(version) FROM mmatch GROUP BY mode"):
+            out[mode] = {"matches": n, "last": last, "version": ver}
+        return out
+
+    def _rows(self, mode, versions=2):
+        vs = [r[0] for r in self.db.execute(
+            "SELECT version FROM mmatch WHERE mode=? GROUP BY version ORDER BY MAX(ts) DESC LIMIT ?", (mode, versions))]
+        if not vs:
+            return []
+        q = ",".join("?" * len(vs))
+        return list(self.db.execute(
+            f"SELECT p.match_id, p.champ, p.team, p.place, p.win, p.augs, p.items FROM mpick p JOIN mmatch m ON m.id=p.match_id "
+            f"WHERE p.mode=? AND m.version IN ({q})", (mode, *vs)))
+
+
+def _y(mode, place, win):
+    """Nota de uma partida de -1 a 1: na Arena pela colocação (1º = 1, 8º = -1), no ARAM pela vitória."""
+    if mode == "arena":
+        return (4.5 - (place or 4.5)) / 3.5
+    return 1.0 if win else -1.0
+
+
+def mode_report(db, mode):
+    """Tudo que a tela precisa de um modo: campeões, aprimoramentos e itens por campeão, duplas."""
+    rows = db._rows(mode)
+    champ_sum, champ_n, champ_place, champ_first = {}, {}, {}, {}
+    for _m, c, _t, place, win, _a, _i in rows:
+        y = _y(mode, place, win)
+        champ_sum[c] = champ_sum.get(c, 0.0) + y
+        champ_n[c] = champ_n.get(c, 0) + 1
+        champ_place[c] = champ_place.get(c, 0) + (place or 0)
+        champ_first[c] = champ_first.get(c, 0) + (1 if (place == 1 if mode == "arena" else win) else 0)
+    mean = {c: champ_sum[c] / champ_n[c] for c in champ_n}
+    # aprimoramentos e itens: efeito acima da média do próprio campeão
+    g_aug, g_aug_n, c_aug, c_aug_n = {}, {}, {}, {}
+    g_it, g_it_n, c_it, c_it_n = {}, {}, {}, {}
+    for _m, c, _t, place, win, a, i in rows:
+        d = _y(mode, place, win) - mean[c]
+        for aug in set(json.loads(a or "[]")):
+            g_aug[aug] = g_aug.get(aug, 0.0) + d; g_aug_n[aug] = g_aug_n.get(aug, 0) + 1
+            c_aug[(c, aug)] = c_aug.get((c, aug), 0.0) + d; c_aug_n[(c, aug)] = c_aug_n.get((c, aug), 0) + 1
+        for it in set(json.loads(i or "[]")):
+            g_it[it] = g_it.get(it, 0.0) + d; g_it_n[it] = g_it_n.get(it, 0) + 1
+            c_it[(c, it)] = c_it.get((c, it), 0.0) + d; c_it_n[(c, it)] = c_it_n.get((c, it), 0) + 1
+    gaug = {a: g_aug[a] / (g_aug_n[a] + K_AUG_GLOBAL) for a in g_aug}
+    git = {i: g_it[i] / (g_it_n[i] + K_AUG_GLOBAL) for i in g_it}
+    total = sum(champ_n.values()) or 1
+    allmean = sum(champ_sum.values()) / total if total else 0.0
+    champs = []
+    for c, n in champ_n.items():
+        score = (champ_sum[c] + K_CHAMP * allmean) / (n + K_CHAMP)
+        champs.append({"id": c, "games": n, "score": score, "pick": n / total,
+                       "first": champ_first[c] / n, "avg_place": champ_place[c] / n if mode == "arena" else None,
+                       "win_rate": champ_first[c] / n if mode != "arena" else None})
+    champs.sort(key=lambda r: -r["score"])
+    # tiers pela posição no ranking (entre os com jogos suficientes)
+    ranked = [r for r in champs if r["games"] >= 8] or champs
+    for i, r in enumerate(ranked):
+        f = i / max(1, len(ranked) - 1)
+        r["tier"] = "S+" if f < .06 else "S" if f < .2 else "A" if f < .45 else "B" if f < .75 else "C"
+    for r in champs:
+        r.setdefault("tier", "?")
+    # duplas da Arena
+    duos = []
+    if mode == "arena":
+        by_team = {}
+        for m, c, t, place, win, _a, _i in rows:
+            by_team.setdefault((m, t), []).append((c, place))
+        pair_sum, pair_n = {}, {}
+        for members in by_team.values():
+            if len(members) != 2:
+                continue
+            (a, pa), (b, _pb) = sorted(members)
+            y = _y(mode, pa, None)
+            pair_sum[(a, b)] = pair_sum.get((a, b), 0.0) + y
+            pair_n[(a, b)] = pair_n.get((a, b), 0) + 1
+        for (a, b), n in pair_n.items():
+            prior = (mean.get(a, 0) + mean.get(b, 0)) / 2
+            duos.append({"a": a, "b": b, "games": n, "score": (pair_sum[(a, b)] + K_DUO * prior) / (n + K_DUO)})
+        duos.sort(key=lambda d: -d["score"])
+        duos = [d for d in duos if d["games"] >= 3][:40]
+    return {"champs": champs, "gaug": gaug, "gaug_n": g_aug_n, "git": git, "git_n": g_it_n,
+            "c_aug": c_aug, "c_aug_n": c_aug_n, "c_it": c_it, "c_it_n": c_it_n, "duos": duos,
+            "games": total, "matches": len({r[0] for r in rows})}
+
+
+def champ_rankings(rep, champ):
+    """Aprimoramentos e itens do campeão, do melhor para o pior (puxados para o efeito geral com poucos jogos)."""
+    def rank(cmap, cn, gmap, gn, k):
+        keys = set(gmap) | {x for (c, x) in cn if c == champ}
+        out = []
+        for x in keys:
+            n = cn.get((champ, x), 0)
+            val = (cmap.get((champ, x), 0.0) + k * gmap.get(x, 0.0)) / (n + k)
+            out.append({"id": x, "score": val, "games": n, "all_games": gn.get(x, 0)})
+        out.sort(key=lambda r: -r["score"])
+        return out
+    return {"augments": rank(rep["c_aug"], rep["c_aug_n"], rep["gaug"], rep["gaug_n"], K_AUG_CHAMP),
+            "items": rank(rep["c_it"], rep["c_it_n"], rep["git"], rep["git_n"], K_ITEM_CHAMP)}
+
+
+def store_mode_match(db, m):
+    info = (m or {}).get("info") or {}
+    mid = ((m or {}).get("metadata") or {}).get("matchId")
+    qid = info.get("queueId")
+    mode = next((k for k, qs in MODE_QUEUES.items() if qid in qs), None)
+    parts = info.get("participants") or []
+    if not mid or not mode or len(parts) < 10 or info.get("gameDuration", 0) < 300:
+        return False, []
+    rows = []
+    for p in parts:
+        augs = [p[k] for k in sorted(p) if k.startswith("playerAugment") and p.get(k)]
+        items = [p.get(f"item{i}") for i in range(7) if p.get(f"item{i}")]
+        team = p.get("playerSubteamId") if mode == "arena" else p.get("teamId")
+        place = p.get("placement") or p.get("subteamPlacement") if mode == "arena" else None
+        rows.append((p.get("championId"), team, place, 1 if p.get("win") else 0, augs, items))
+    version = ".".join(str(info.get("gameVersion", "")).split(".")[:2])
+    added = db.add_mode_match(mid, mode, version, int(info.get("gameCreation", 0) // 1000), rows)
+    return added, [p.get("puuid") for p in parts if p.get("puuid")]
+
+
+def collect_modes(report, stop, key, platform, riot_id, install_dir, modes, target, limits=DEV_KEY_LIMITS):
+    """Thread: baixa partidas de Arena e ARAM: Caos, começando pelas suas e seguindo pelos jogadores delas."""
+    db = ModeDB()
+    new = 0
+    try:
+        api = RiotAPI(key, limits, stop)
+        regional = REGIONAL[platform]
+        puuid = None
+        if riot_id and "#" in riot_id:
+            name, tag = riot_id.rsplit("#", 1)
+            account_host = "asia" if regional == "sea" else regional
+            acc = api.get(account_host, "/riot/account/v1/accounts/by-riot-id/"
+                                        f"{urllib.parse.quote(name.strip())}/{urllib.parse.quote(tag.strip())}")
+            puuid = (acc or {}).get("puuid")
+        if not puuid:
+            creds = core.find_credentials(install_dir)
+            if creds:
+                puuid = (core.LCU(*creds).get("/lol-summoner/v1/current-summoner") or {}).get("puuid")
+        if not puuid:
+            report(error="Preencha o seu Riot ID (ex.: Nome#BR1) ou abra o cliente do LoL.")
+            return
+        queue, seen_q = deque([puuid]), {puuid}
+        known = db.mode_ids()
+        started = time.time()
+        report(progress=(0, target), msg="Procurando partidas…")
+        idle = 0
+        while queue and new < target:
+            player = queue.popleft()
+            got = 0
+            for mode in modes:
+                for qid in MODE_QUEUES[mode]:
+                    ids = api.get(regional, f"/lol/match/v5/matches/by-puuid/{player}/ids?queue={qid}&start=0&count=15") or []
+                    for mid in ids:
+                        if new >= target:
+                            break
+                        if mid in known:
+                            continue
+                        known.add(mid)
+                        added, players = store_mode_match(db, api.get(regional, f"/lol/match/v5/matches/{mid}"))
+                        if added:
+                            new += 1; got += 1
+                            report(progress=(new, target), msg=f"{new} de {target} partidas{_eta(new, target, started)}")
+                        for pu in players:
+                            if pu not in seen_q and len(queue) < 3000:
+                                seen_q.add(pu); queue.append(pu)
+            idle = 0 if got else idle + 1
+            if idle > 60:
+                break
+        report(done=f"Coleta concluída: {new} partidas novas.")
+    except Stopped:
+        report(done=f"Coleta interrompida: {new} partidas novas salvas.")
+    except ApiKeyError as e:
+        report(error=str(e))
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        report(error=f"Erro de conexão com a Riot: {e}")
+    finally:
+        db.close()

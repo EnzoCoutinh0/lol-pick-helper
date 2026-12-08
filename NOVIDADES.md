@@ -1,3 +1,15 @@
+## Novidades da versão 4.3
+
+**ARAM: Caos e Arena com dados dentro do programa**
+- Nova aba **ARAM: Caos** e aba **Arena** reformulada, sem abrir o OP.GG.
+- **Todos os aprimoramentos** de cada modo, com nome, nível (Prata, Ouro, Prismático), ícone e descrição, direto dos arquivos do jogo.
+- **Ranqueados para cada campeão**, do melhor para o pior, calculados com partidas reais baixadas pela API oficial da Riot: o programa compara o resultado do campeão com e sem cada aprimoramento. Com poucos jogos de um campeão, a ordem se apoia no resultado geral do aprimoramento. Os que ainda não apareceram nas partidas ficam no fim, para a lista ficar completa.
+- **Itens prismáticos da Arena** e itens de cada campeão, também ranqueados.
+- **Ranking completo de campeões** da Arena (taxa de 1º lugar e colocação média) e do ARAM: Caos (taxa de vitória), por tier.
+- **Duplas mais fortes da Arena** e os **aprimoramentos em alta** de cada modo.
+- Para baixar as partidas é preciso a chave da API da Riot (de graça, em developer.riotgames.com), colocada na tela Estatísticas. A coleta começa pelas suas partidas e segue pelos jogadores delas.
+- Na partida de Arena, o programa mostra os aprimoramentos e itens prismáticos do seu campeão na própria tela, sem abrir o OP.GG. No ARAM: Caos, a lista da partida usa os dados coletados quando houver partidas suficientes.
+
 ## Novidades da versão 4.2.1
 
 - Na aba ARAM: botões para abrir o ranking do ARAM: Caos e do ARAM normal no site do OP.GG, numa janela do programa.

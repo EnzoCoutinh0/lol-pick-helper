@@ -958,8 +958,16 @@ class Backend:
                 "auto": bool(self._cfg.get("arena_auto_build", True))}
 
     def open_arena_build(self, champ):
-        """Abre a página de Arena do OP.GG do campeão (aprimoramentos, itens prismáticos e build)."""
-        return self._open_opgg_page(self._arena_build_url(champ), f"Arena: {champ} (OP.GG)")
+        """Mostra os aprimoramentos e itens prismáticos do campeão na tela de Arena do programa."""
+        n = (getattr(self, "_arena_focus", None) or {}).get("n", 0) + 1
+        self._arena_focus = {"champ": self._canon(champ), "n": n}
+        try:
+            if self._window is not None:
+                self._window.restore()
+                self._window.show()
+        except Exception:
+            pass
+        return True
 
     def open_opgg_mode(self, mode):
         """Abre o ranking completo do modo no site do OP.GG, numa janela do programa."""
@@ -1198,6 +1206,7 @@ class Backend:
                 self._memo_key = key
             summary = self._stats_summary()
             return {
+                "arenaFocus": getattr(self, "_arena_focus", None),
                 "version": core.APP_VERSION,
                 "update": self._update,
                 "imgBase": self._images.base,
@@ -1792,6 +1801,11 @@ class Backend:
         cid = self._id(champ)
         if cid is None:
             return {"ok": False, "msg": "Campeão desconhecido."}
+        mine = self.mode_champ("mayhem", champ)
+        if mine.get("ok") and mine.get("matches", 0) >= 50:
+            return {"ok": True, "source": "riot", "games": mine["games"], "matches": mine["matches"],
+                    "augments": [{"rank": a["rank"], "name": a["name"], "desc": a["desc"], "tier": a["tier"], "icon": a["icon"],
+                                  "games": a["games"], "performance": None, "popular": None} for a in mine["augments"]]}
         try:
             augs = self._opgg.aram_augments(cid)
         except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
@@ -1874,6 +1888,182 @@ class Backend:
                          "tags": (self._champs.get(cid) or {}).get("tags") or []})
         return {"ok": True, "mode": mode, "rows": rows, "patch": m.get("patch"), "url": m.get("url"), "source": "metabot",
                 "progress": {"running": full["running"], "done": full["done"], "total": full["total"]} if full else None}
+
+    # ---- Arena e ARAM: Caos com dados de partidas reais ----------------------
+    CDRAGON = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global"
+
+    def _game_files(self):
+        """Aprimoramentos (Arena e ARAM: Caos) e itens, direto dos arquivos do jogo (Community Dragon), cache de 1 dia."""
+        gf = getattr(self, "_gf", None)
+        if gf and time.time() - gf["t"] < 24 * 3600:
+            return gf
+        path = os.path.join(core.data_dir(), "game_files.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                disk = json.load(f)
+            if time.time() - disk.get("t", 0) < 24 * 3600:
+                self._gf = disk
+                return disk
+        except (OSError, ValueError):
+            disk = None
+
+        def get(url):
+            req = urllib.request.Request(url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+            with urllib.request.urlopen(req, timeout=25) as r:
+                return json.loads(r.read().decode("utf-8"))
+        try:
+            augs = get(f"{self.CDRAGON}/pt_br/v1/cherry-augments.json")
+            items = get(f"{self.CDRAGON}/pt_br/v1/items.json")
+            try:
+                arena_desc = {a.get("id"): a for a in (get("https://raw.communitydragon.org/latest/cdragon/arena/pt_br.json").get("augments") or [])}
+            except (urllib.error.URLError, OSError, ValueError):
+                arena_desc = {}
+        except (urllib.error.URLError, OSError, ValueError):
+            if disk:
+                self._gf = disk
+                return disk
+            return {"t": 0, "augs": {}, "items": {}}
+        icon = lambda p: (f"{self.CDRAGON}/default/" + p.split("/lol-game-data/assets/", 1)[1].lower()) if p and "/lol-game-data/assets/" in p else ""
+        rar = {"kSilver": "Prata", "kGold": "Ouro", "kPrismatic": "Prismático"}
+        A = {}
+        for a in augs:
+            nid = a.get("augmentNameId") or ""
+            if a.get("rarity") not in rar or not (a.get("nameTRA") or "").strip():
+                continue
+            mode = "mayhem" if nid.startswith("ARAM_") else "arena"
+            d = arena_desc.get(a["id"]) or {}
+            desc = re.sub(r"<[^>]+>", " ", (d.get("desc") or a.get("summaryDescription") or "").replace("<br>", " "))
+            desc = re.sub(r"@[^@]+@", "[valor]", re.sub(r"\s+", " ", desc)).strip()
+            A[str(a["id"])] = {"name": a["nameTRA"], "mode": mode, "tier": rar[a["rarity"]], "icon": icon(a.get("augmentLargeIconPath")),
+                               "desc": desc}
+        I = {}
+        for it in items:
+            iid = it.get("id") or 0
+            if not it.get("name"):
+                continue
+            I[str(iid)] = {"name": it["name"], "icon": icon(it.get("iconPath")), "prismatic": 443000 <= iid < 444000 or 447000 <= iid < 448000,
+                           "price": it.get("priceTotal") or 0}
+        gf = {"t": time.time(), "augs": A, "items": I}
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(gf, f, ensure_ascii=False)
+        except OSError:
+            pass
+        self._gf = gf
+        return gf
+
+    def _mode_rep(self, mode):
+        """Relatório do modo, refeito só quando chegam partidas novas."""
+        cache = getattr(self, "_mrep", None)
+        if cache is None:
+            cache = self._mrep = {}
+        db = stats.ModeDB()
+        try:
+            n = (db.mode_summary().get(mode) or {}).get("matches", 0)
+            hit = cache.get(mode)
+            if hit and hit[0] == n:
+                return hit[1], n
+            rep = stats.mode_report(db, mode)
+        finally:
+            db.close()
+        cache[mode] = (n, rep)
+        return rep, n
+
+    def mode_board(self, mode):
+        """Ranking de campeões (e duplas, na Arena) a partir das partidas coletadas."""
+        if mode not in stats.MODE_QUEUES:
+            return {"ok": False, "msg": "Modo desconhecido."}
+        rep, n = self._mode_rep(mode)
+        name = lambda cid: (self._champs.get(cid) or {}).get("name") or str(cid)
+        champs = [{**self._champ_obj(name(r["id"])), "tier": r["tier"], "games": r["games"], "pick": r["pick"],
+                   "first": r["first"], "avg_place": r["avg_place"], "win_rate": r["win_rate"],
+                   "tags": (self._champs.get(r["id"]) or {}).get("tags") or []}
+                  for r in rep["champs"] if r["id"] in self._champs]
+        duos = [{"a": self._champ_obj(name(d["a"])), "b": self._champ_obj(name(d["b"])), "games": d["games"],
+                 "score": round(d["score"], 3)} for d in rep["duos"] if d["a"] in self._champs and d["b"] in self._champs]
+        gf = self._game_files()
+        top_augs = sorted(((a, s) for a, s in rep["gaug"].items() if str(a) in gf["augs"] and rep["gaug_n"].get(a, 0) >= 20),
+                          key=lambda x: -x[1])[:12]
+        return {"ok": True, "mode": mode, "matches": n, "games": rep["games"], "champs": champs, "duos": duos,
+                "topAugs": [{**gf["augs"][str(a)], "id": a, "games": rep["gaug_n"].get(a, 0)} for a, _s in top_augs],
+                "collect": self._mstate_view(), "hasKey": bool(self._cfg.get("api_key"))}
+
+    def mode_champ(self, mode, champ):
+        """Todos os aprimoramentos do modo e os itens, do melhor para o pior para esse campeão."""
+        cid = self._id(champ)
+        if cid is None or mode not in stats.MODE_QUEUES:
+            return {"ok": False, "msg": "Campeão desconhecido."}
+        rep, n = self._mode_rep(mode)
+        gf = self._game_files()
+        r = stats.champ_rankings(rep, cid)
+        style = self._damage_style(cid)
+        games = next((c["games"] for c in rep["champs"] if c["id"] == cid), 0)
+        seen, augs = set(), []
+        for x in r["augments"]:
+            meta = gf["augs"].get(str(x["id"]))
+            if not meta or meta["mode"] != mode:
+                continue
+            seen.add(str(x["id"]))
+            augs.append({**meta, "id": x["id"], "games": x["games"], "all_games": x["all_games"], "score": round(x["score"], 3)})
+        # os que ainda não apareceram nas partidas vão no fim, para a lista ficar completa
+        rest = [{**m, "id": int(k), "games": 0, "all_games": 0, "score": None} for k, m in gf["augs"].items()
+                if m["mode"] == mode and k not in seen]
+        rest.sort(key=lambda a: (not self._aug_fits(a, style), {"Prismático": 0, "Ouro": 1, "Prata": 2}.get(a["tier"], 3), a["name"]))
+        augs += rest
+        for i, a in enumerate(augs):
+            a["rank"] = i + 1
+        items = []
+        for x in r["items"]:
+            meta = gf["items"].get(str(x["id"]))
+            if not meta or meta["price"] < 900 and not meta["prismatic"]:
+                continue
+            if x["games"] < 2 and x["all_games"] < 20:
+                continue
+            items.append({**meta, "id": x["id"], "games": x["games"], "score": round(x["score"], 3)})
+        return {"ok": True, "mode": mode, "champ": self._champ_obj(champ), "games": games, "matches": n,
+                "augments": augs, "prismatic": [i for i in items if i["prismatic"]][:12],
+                "items": [i for i in items if not i["prismatic"]][:12]}
+
+    def _mstate_view(self):
+        st = getattr(self, "_mstate", None) or {"busy": False, "done": 0, "target": 0, "msg": "", "error": None}
+        return dict(st)
+
+    def start_mode_collect(self, modes, target):
+        """Baixa partidas de Arena e/ou ARAM: Caos pela API da Riot (precisa da chave)."""
+        key = self._cfg.get("api_key")
+        if not key:
+            return {"ok": False, "msg": "Coloque a sua chave da API da Riot em Estatísticas para baixar partidas."}
+        if getattr(self, "_mthread", None) and self._mthread.is_alive():
+            return {"ok": False, "msg": "Já existe uma coleta em andamento."}
+        modes = [m for m in (modes or []) if m in stats.MODE_QUEUES] or ["arena", "mayhem"]
+        target = max(50, min(20000, int(target or 1000)))
+        self._mstate = {"busy": True, "done": 0, "target": target, "msg": "Começando…", "error": None, "modes": modes}
+        self._mstop = threading.Event()
+
+        def report(progress=None, msg=None, done=None, error=None):
+            st = self._mstate
+            if progress:
+                st["done"], st["target"] = progress
+            if msg:
+                st["msg"] = msg
+            if done:
+                st.update(busy=False, msg=done)
+            if error:
+                st.update(busy=False, error=error, msg=error)
+        cfg = self._cfg
+        self._mthread = threading.Thread(target=stats.collect_modes, daemon=True, args=(
+            report, self._mstop, key, cfg.get("region", "br1"), cfg.get("riot_id", ""), cfg.get("install_dir", ""),
+            modes, target, cfg.get("rate_limits") or stats.DEV_KEY_LIMITS))
+        self._mthread.start()
+        return {"ok": True}
+
+    def stop_mode_collect(self):
+        if getattr(self, "_mstop", None):
+            self._mstop.set()
+        return True
+
+    def mode_collect_state(self):
+        return self._mstate_view()
 
     def aram_build(self, champ):
         """Build principal do campeão no ARAM (OP.GG)."""

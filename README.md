@@ -16,7 +16,7 @@ O programa **só sugere**: não clica, não escolhe e não trava campeões por v
 
 **Outros modos**
 - **ARAM e ARAM: Caos:** compara o seu campeão com os do banco e diz se vale trocar; no Caos, mostra os melhores aprimoramentos.
-- **ARAM e Arena:** ranking dos campeões mais fortes de cada modo, itens fortes do ARAM e atalho para os aprimoramentos e itens prismáticos.
+- **ARAM, ARAM: Caos e Arena:** ranking completo de campeões e, para cada campeão, todos os aprimoramentos e itens (prismáticos na Arena) do melhor para o pior, com partidas reais da API da Riot. Duplas mais fortes da Arena.
 - **TFT:** itens a montar a partir dos componentes que você tem e aumentos que combinam com a comp.
 - **Histórico:** resumo pós-jogo, gráfico da sua evolução por semana, comparação com um amigo e as mudanças do patch nos seus campeões.
 - **Página do campeão:** clique num campeão para ver as melhores runas (com aplicar no cliente), feitiços, ordem de habilidades, itens e contra quem ele é forte ou fraco, pelos dados do OP.GG.
