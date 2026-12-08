@@ -1,6 +1,7 @@
 ## Novidades da versão 4.2.1
 
-- Na tela ARAM e Arena, aba Arena: botão "Ranking completo da Arena", que abre a página de Arena do OP.GG numa janela do programa. O OP.GG não libera os dados da Arena para outros programas, então a lista própria continua com os 8 primeiros do MetaBot.GG.
+- Na aba ARAM: botões para abrir o ranking do ARAM: Caos e do ARAM normal no site do OP.GG, numa janela do programa.
+- Na aba Arena: botão "Ranking completo da Arena", que abre a página de Arena do OP.GG numa janela do programa. O OP.GG não libera os dados da Arena para outros programas, então a lista própria continua com os 8 primeiros do MetaBot.GG.
 
 ## Novidades da versão 4.2
 

@@ -1060,7 +1060,7 @@ body[data-theme]:not([data-theme="hextech"]) ::-webkit-scrollbar-thumb{backgroun
 .mx-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .mx-row{display:flex;gap:12px;align-items:center;margin:6px 0;font-size:12.5px}.mx-row>span{width:110px;color:var(--muted);flex:none}
 .mx-its{display:flex;gap:5px;flex-wrap:wrap}.mx-ic{width:34px;height:34px;border-radius:6px;overflow:hidden}.mx-ic img{width:100%;height:100%}
-.mside{position:sticky;top:0}.mside h3{margin:0 0 4px}
+.mside{position:relative}.mside h3{margin:0 0 4px}
 .si{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.si:first-of-type{border-top:0}
 .si-ic{width:34px;height:34px;border-radius:6px;overflow:hidden;flex:none}.si-ic img{width:100%;height:100%}
 .si b{display:block;font-size:12.5px}.si small{font-size:11px;color:var(--muted)}
@@ -2041,7 +2041,9 @@ function modesSide(){
   const M=S.modes; let side="";
   if(M.m==="aram"){
     const it=M.items;
-    side=`<div class="panel mside"><h3>Itens fortes no ARAM</h3><p class="rp-sub">Os que mais aparecem nas builds principais dos ${it&&it.seen?it.seen:10} campeões mais fortes.</p>
+    side=`<div class="panel mside"><h3>No site do OP.GG</h3><div class="btns" style="flex-direction:column;align-items:stretch;margin:6px 0 0">
+        <button class="btn primary" onclick="api('open_opgg_mode','mayhem')">Ranking do ARAM: Caos</button><button class="btn" onclick="api('open_opgg_mode','aram')">Ranking do ARAM normal</button></div></div>
+      <div class="panel mside" style="margin-top:12px"><h3>Itens fortes no ARAM</h3><p class="rp-sub">Os que mais aparecem nas builds principais dos ${it&&it.seen?it.seen:10} campeões mais fortes.</p>
       ${!it?`<div class="modes-load"><span class="spin"></span> Juntando as builds…</div>`:!it.ok?`<p class="rp-sub">${esc(it.msg)}</p>`:it.items.map(x=>`<div class="si">${smallIcon("item",x.id,x.name,"si-ic")}<div><b>${esc(x.name)}</b><small>em ${x.n} das builds · ${x.champs.map(c=>esc(c.name)).join(", ")}</small></div></div>`).join("")}</div>`;
   } else {
     side=`<div class="panel mside"><h3>Arena completa no OP.GG</h3><p class="rp-sub">O site do OP.GG tem o ranking completo da Arena, as duplas e os aprimoramentos, mas não libera esses dados para outros programas. Por isso a lista aqui tem só os 8 primeiros (MetaBot.GG). O botão abre a página do OP.GG numa janela do programa.</p>
