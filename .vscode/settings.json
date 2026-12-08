@@ -1,0 +1,6 @@
+{
+  "python.analysis.extraPaths": ["."],
+  "files.encoding": "utf8",
+  "editor.rulers": [130],
+  "files.exclude": {"**/__pycache__": true}
+}
