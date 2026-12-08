@@ -916,6 +916,81 @@ body.fx-lite .nav.play *{animation:none!important}
 @keyframes dgText{0%{opacity:0;transform:scale(1.6)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.96)}}
 @keyframes dgShake{20%{transform:translate(-8px,2px) rotate(-2deg)}40%{transform:translate(7px,-3px) rotate(2deg)}60%{transform:translate(-5px,1px)}80%{transform:translate(3px,0)}}
 @media (prefers-reduced-motion:reduce){#dodge *{animation-duration:.01s!important}}
+
+.mypick{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:start;padding:16px 18px;margin:0 0 18px;border:1px solid var(--gold);border-radius:12px;
+  background:var(--corners),linear-gradient(110deg,#C8AA6E1f,#0E2035 55%);background-repeat:no-repeat;box-shadow:0 0 24px #C8AA6E22}
+.mp-face{width:64px;height:64px;border-radius:50%;overflow:hidden;border:2px solid var(--gold)}.mp-face img{width:100%;height:100%;object-fit:cover}
+.mp-k{color:var(--gold);font-size:12.5px}.mypick h3{margin:0 0 6px;font:700 26px var(--display)}
+
+.btn.expand{position:fixed;top:10px;right:10px;z-index:70;display:none;align-items:center;gap:6px;padding:6px 10px;font-size:12px;
+  background:linear-gradient(180deg,#F2D27C,#C8AA6E 50%,#9E7C3F);color:#1A1306;border-color:#F2D27C;box-shadow:0 4px 14px #000a}
+body.compact .btn.expand{display:inline-flex;animation:expIn .5s .3s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes expIn{from{opacity:0;transform:translateY(-10px) scale(.8)}}
+body.cmp-in .app{animation:cmpFold .45s cubic-bezier(.6,0,.3,1) both}
+body.cmp-out .app{animation:cmpOpen .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cmpFold{0%{transform:none;opacity:1}45%{transform:scale(.92);opacity:.4;filter:brightness(1.4)}100%{transform:none;opacity:1}}
+@keyframes cmpOpen{0%{transform:scale(.94);opacity:.3;clip-path:inset(0 60% 0 0 round 12px)}100%{transform:none;opacity:1;clip-path:inset(0 0 0 0 round 0)}}
+#compactBtn svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+#compactBtn:hover svg{transform:scaleX(.7) scaleY(1.08)}
+
+.items.path{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.items.path .it{width:34px;height:34px}.items.path .it img{width:100%;height:100%;border-radius:6px;border:1px solid #2A4366}
+
+.sk-key.sk-img{position:relative;width:30px;height:30px;padding:0;overflow:hidden}
+.sk-key.sk-img img{width:100%;height:100%;object-fit:cover;display:block}
+.sk-key.sk-img i{position:absolute;right:0;bottom:0;font-style:normal;font:700 10px var(--display);background:#050E1Acc;padding:0 3px;border-top-left-radius:4px}
+.cp-prio .sk-key.sk-img{width:36px;height:36px}
+.sk-name{display:none}
+.sk-row .sk-key.sk-img{width:26px;height:26px;flex:none}
+
+.comp-box{margin:0 0 18px;padding:12px 14px;border:1px solid #6E4A2A;border-radius:12px;background:linear-gradient(120deg,#3A2412cc,#0E2035 60%)}
+.cw-list{display:grid;gap:6px}
+.cw{display:flex;gap:10px;align-items:center;font-size:13.5px}
+.cw-i{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:50%;background:#E8A23A22;border:1px solid #E8A23A88;color:#F2C94C;font-size:14px}
+.cw-sug{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.cw-c{display:inline-grid;grid-template-columns:26px auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;text-align:left;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:18px;background:var(--deep);color:inherit;cursor:pointer}
+.cw-c:hover{border-color:var(--gold)}
+.cw-c .face{grid-row:span 2;width:26px;height:26px;border-radius:50%;overflow:hidden}.cw-c .face img{width:100%;height:100%;object-fit:cover}
+.cw-c b{font-size:12.5px}.cw-c small{font-size:10.5px;color:var(--good)}
+.cw-items{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.cw-items .items{display:flex;gap:6px;margin-top:6px}.cw-items .it{width:34px;height:34px}.cw-items .it img{width:100%;height:100%;border-radius:6px;border:1px solid #2A4366}
+.insights{margin-top:12px}
+.insights h4{margin:0 0 8px;font:600 13px var(--body);color:var(--gold)}
+.pw{display:flex;gap:10px;align-items:flex-end}
+.pw-col{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px}
+.pw-bars{height:70px;display:flex;gap:3px;align-items:flex-end}
+.pw-bars i{display:block;width:12px;border-radius:3px 3px 0 0;animation:barUp2 .7s cubic-bezier(.2,.9,.2,1) both;transform-origin:bottom}
+.pw-bars i.me,.lg.me{background:linear-gradient(180deg,#9FFFF2,#2FD4C0)}
+.pw-bars i.op,.lg.op{background:linear-gradient(180deg,#FF9AA9,#E84057)}
+@keyframes barUp2{from{transform:scaleY(0)}}
+.pw-col small{font-size:10px;color:var(--muted)}.pw-col b{font:600 12px var(--display)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}
+.tip{margin:0;font-size:13px;line-height:1.5;color:var(--parch);background:#0B1B2E;border-left:3px solid var(--gold);padding:8px 10px;border-radius:0 8px 8px 0}
+
+.me-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;width:100%;max-width:900px;margin:0 0 18px}
+.me-card{padding:12px 14px;border:1px solid #2A4366;border-radius:12px;background:linear-gradient(160deg,#10243Bee,#0A1829ee);font-size:13px;text-align:left}
+.me-card.care{border-color:#7A5AA8;background:linear-gradient(160deg,#2A1F45,#0A1829)}
+.me-card.hotc{border-color:#2FD4C0;background:linear-gradient(160deg,#0E3A38,#0A1829)}
+.me-h{display:block;color:var(--gold);font-size:12px;margin-bottom:8px}
+.me-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.me-ch{display:inline-grid;grid-template-columns:30px auto;grid-template-rows:auto auto;column-gap:6px;align-items:center}
+.me-ch img,.me-ch .ini,.me-row>img{width:30px;height:30px;border-radius:50%;object-fit:cover;grid-row:span 2}
+.me-ch b{font-size:12.5px}.me-ch small{font-size:11px;color:var(--muted)}
+.btnlike{background:none;border:1px solid var(--line);border-radius:18px;padding:4px 10px 4px 4px;color:inherit;cursor:pointer;text-align:left}
+.btnlike:hover{border-color:var(--gold)}
+.me-bar{height:6px;border-radius:3px;background:#1F3350;margin:6px 0 4px;overflow:hidden}
+.me-bar i{display:block;height:100%;background:linear-gradient(90deg,#C8AA6E,#F2D27C);animation:barGrow 1s cubic-bezier(.2,.9,.2,1) both}
+.chal small{color:var(--muted)}
+
+/* ---------- temas ---------- */
+body[data-theme="arcane"]{--gold:#E879C9;--gold-dim:#8E3C7E;--good:#7FD8FF;--abyss:#0B0716;--deep:#170F2B;--deep2:#1F1438;--line:#3A2A5C}
+body[data-theme="shadow"]{--gold:#5FE3A1;--gold-dim:#2C7A57;--good:#B6F36A;--abyss:#040D0B;--deep:#0B1D19;--deep2:#102722;--line:#1F4239}
+body[data-theme="arcane"] .btn.primary{background:linear-gradient(180deg,#F7A8E2,#E879C9 45%,#A1488E);border-color:#F7A8E2;color:#1A0716}
+body[data-theme="shadow"] .btn.primary{background:linear-gradient(180deg,#A8F5CB,#5FE3A1 45%,#2C9A6B);border-color:#A8F5CB;color:#02140D}
+#bgArt{position:fixed;inset:0 0 0 64px;z-index:0;pointer-events:none;background-size:cover;background-position:center 20%;opacity:0;transition:opacity .8s}
+#bgArt.on{opacity:.16}
+#bgArt::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--abyss) 0%,transparent 40%,transparent 70%,var(--abyss) 100%)}
+body.compact #bgArt{left:0}
 </style>
 </head>
 <body>
@@ -1072,6 +1147,16 @@ body.fx-lite .nav.play *{animation:none!important}
       <div class="view-head"><div><h1>Ajustes</h1><p>As mudanças são salvas na hora.</p></div></div>
       <div class="panels">
         <div class="panel">
+          <h2>Aparência e sons</h2>
+          <p>Tema de cores</p>
+          <div class="seg fx-choice" id="themeSeg"><button data-theme="hextech">Hextech dourado</button><button data-theme="arcane">Arcane roxo</button><button data-theme="shadow">Shadow Isles verde</button></div>
+          <p style="margin-top:12px">Arte de fundo: <b id="bgName">nenhuma</b></p>
+          <div class="btns" style="margin-top:6px"><button class="btn" id="bgPick">Escolher campeão</button><button class="btn" id="bgClear">Tirar</button></div>
+          <p style="margin-top:12px">Volume dos sons: <b id="volV"></b></p>
+          <input type="range" id="vol" min="0" max="100" step="5" style="width:100%;accent-color:var(--gold)">
+          <p class="rp-sub" style="margin-top:12px">Atalhos: <b>Ctrl+R</b> aplica as runas mostradas, <b>Ctrl+T</b> abre a janela do TFT, <b>Ctrl+M</b> liga e desliga o modo compacto, <b>Esc</b> sai do modo compacto.</p>
+        </div>
+        <div class="panel">
           <h2>Efeitos visuais</h2>
           <p>Completos mostram partículas, abertura animada e cards em 3D. Leves deixam o programa mais simples para computadores mais fracos.</p>
           <div class="seg fx-choice" id="fxSeg"><button data-fx="full">Completos</button><button data-fx="lite">Leves</button></div>
@@ -1116,6 +1201,7 @@ body.fx-lite .nav.play *{animation:none!important}
   <div class="dg-text"><b>Alguém deu dodge!</b><span id="dodgeSub">A seleção foi cancelada.</span></div>
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
+<div id="bgArt" aria-hidden="true"></div>
 <div id="intro" aria-hidden="true">
   <div class="emblem">
     <div class="flash"></div>
@@ -1131,7 +1217,7 @@ body.fx-lite .nav.play *{animation:none!important}
   </div>
   <div class="intro-title">LOL PICK HELPER<small>escolha melhor, a cada partida</small></div>
 </div>
-<button class="btn expand" id="expandBtn" title="Voltar ao tamanho normal">Expandir</button>
+<button class="btn expand" id="expandBtn" title="Voltar ao tamanho normal (Esc)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Expandir</button>
 <div class="updbar" id="updBar" hidden></div>
 
 <script>
@@ -1326,9 +1412,76 @@ function playDodge(requeue){
     const a = Math.random()*6.28, r = 180 + Math.random()*420;
     return `<i style="--s:${8+Math.random()*22}px;--x:${(Math.cos(a)*r).toFixed(0)}px;--y:${(Math.sin(a)*r).toFixed(0)}px;--r:${(Math.random()*720-360).toFixed(0)}deg"></i>`; }).join("");
   d.hidden = false; d.querySelectorAll("*").forEach(el => { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; });
-  const r = d.getBoundingClientRect(); window.fxBurst && fxBurst(r.width/2, r.height/2, 60);
+  const r = d.getBoundingClientRect(); window.fxBurst && fxBurst(r.width/2, r.height/2, 60); sfx("dodge");
   clearTimeout(S.dodgeT); S.dodgeT = setTimeout(() => { d.hidden = true; }, 3100);
 }
+
+/* composição do time e itens contra time cheio de AP ou AD */
+function teamCompHtml(c, pos){
+  if(!c || (!c.warnings.length && !c.items)) return "";
+  const ic={ad:"⚔",ap:"✦",tank:"⛨",cc:"⛓"};
+  return `<section class="comp-box">
+    ${c.warnings.length?`<div class="cw-list">${c.warnings.map(w=>`<div class="cw"><span class="cw-i">${ic[w.k]||"!"}</span><span>${esc(w.text)}</span></div>`).join("")}</div>`:""}
+    ${c.suggest.length?`<div class="cw-sug"><span>Da sua lista, resolve isso:</span>${c.suggest.map(s=>`<button class="cw-c" onclick="focusOn(${esc(JSON.stringify(s.name))})" title="${esc(s.solves.join(", "))}"><span class="face">${pic(s.name,"icon",s.alias)}</span><b>${esc(s.name)}</b><small>${esc(s.solves.join(" e "))}</small></button>`).join("")}</div>`:""}
+    ${c.items?`<div class="cw-items"><span>O time inimigo tem ${c.items.count} de ${c.items.of} campeões de dano ${c.items.heavy==="AP"?"mágico":"físico"}. Itens que ajudam:</span><div class="items">${c.items.items.map(itemPic).join("")}</div></div>`:""}
+  </section>`;
+}
+/* dica do confronto e fase da partida em que cada um é mais forte */
+S.insights = {};
+async function loadInsights(champ, opp, pos){
+  const key=[champ,opp,pos].join("|"); let r=S.insights[key];
+  if(!r){ try{ r=await api("matchup_insights", champ, opp, pos); }catch(e){ r={ok:false}; } S.insights[key]=r; }
+  const box=$("insights"); if(!box || box.dataset.key!==key || !r.ok) return;
+  const lbl=m=>m===0?"até 25 min":m>=40?"40 min ou mais":`${m}–${m+5} min`;
+  const rows=(r.mine||[]).map((g,i)=>({m:g.min, a:g.rate, b:((r.theirs||[])[i]||{}).rate})).filter(x=>x.a!=null);
+  let verdict="";
+  if(rows.length){
+    const early=rows[0], late=rows[rows.length-1];
+    verdict = early.a>late.a+0.03 ? `${esc(champ)} é mais forte no começo da partida; tente resolver cedo.` :
+              late.a>early.a+0.03 ? `${esc(champ)} fica mais forte com o tempo; jogue seguro no início.` : `${esc(champ)} tem força parecida em toda a partida.`;
+  }
+  box.innerHTML=`<h4>Tempo de força contra ${esc(opp)}</h4>
+    ${rows.length?`<div class="pw">${rows.map(x=>`<div class="pw-col" title="${lbl(x.m)}"><div class="pw-bars"><i class="me" style="height:${Math.max(6,(x.a-0.35)*300)}%"></i>${x.b!=null?`<i class="op" style="height:${Math.max(6,(x.b-0.35)*300)}%"></i>`:""}</div><small>${lbl(x.m)}</small><b class="${x.a>=0.5?"good-t":"bad-t"}">${(x.a*100).toFixed(0)}%</b></div>`).join("")}</div>
+      <p class="rp-sub"><span class="lg me"></span>${esc(champ)} <span class="lg op"></span>${esc(opp)}. ${verdict}</p>`:""}
+    ${r.tip?`<h4 style="margin-top:10px">Dica do confronto (OP.GG, em inglês)</h4><p class="tip">${esc(r.tip)}</p>`:""}`;
+}
+
+/* ---------- temas, arte de fundo, sons e atalhos ---------- */
+function applyLook(l){
+  if(!l) return;
+  document.body.dataset.theme = l.theme || "hextech";
+  document.querySelectorAll("#themeSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.theme===(l.theme||"hextech"))));
+  const bg=$("bgArt"); $("bgName").textContent = l.bg || "nenhuma";
+  if(l.bg){ const url = ddUrl(l.bgAlias || aliasOf(l.bg), "splash"); if(bg.dataset.src!==url){ bg.dataset.src=url; bg.style.backgroundImage=`url("${url}")`; } bg.classList.add("on"); }
+  else bg.classList.remove("on");
+  if(document.activeElement!==$("vol")){ $("vol").value=l.volume; $("volV").textContent=l.volume+"%"; }
+}
+$("themeSeg").addEventListener("click", async e=>{ const b=e.target.closest("[data-theme]"); if(!b) return; S.state.look.theme=b.dataset.theme; applyLook(S.state.look); await api("set_look",{theme:b.dataset.theme}); sfx("ping"); });
+$("bgPick").addEventListener("click", ()=>openPicker("Arte de fundo", async c=>{ await api("set_look",{bg:c}); S.state.look.bg=c; S.state.look.bgAlias=""; applyLook(S.state.look); toast(`${c} no fundo.`); }, []));
+$("bgClear").addEventListener("click", async ()=>{ await api("set_look",{bg:""}); S.state.look.bg=""; applyLook(S.state.look); });
+$("vol").addEventListener("input", e=>{ $("volV").textContent=e.target.value+"%"; });
+$("vol").addEventListener("change", async e=>{ S.state.look.volume=+e.target.value; await api("set_look",{volume:+e.target.value}); sfx("ping"); });
+let AC=null;
+function sfx(kind){
+  const vol=(S.state&&S.state.look?S.state.look.volume:40)/100; if(!vol) return;
+  try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
+  const t0=AC.currentTime, out=AC.createGain(); out.gain.value=vol*0.35; out.connect(AC.destination);
+  const tone=(f,start,dur,type="sine",g=1,slide)=>{ const o=AC.createOscillator(), e=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0+start);
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide,t0+start+dur); e.gain.setValueAtTime(0,t0+start); e.gain.linearRampToValueAtTime(g,t0+start+.015);
+    e.gain.exponentialRampToValueAtTime(.001,t0+start+dur); o.connect(e); e.connect(out); o.start(t0+start); o.stop(t0+start+dur+.05); };
+  if(kind==="start"){ tone(523,0,.35,"triangle",.8); tone(784,.12,.45,"triangle",.7); tone(1047,.24,.6,"sine",.5); }
+  else if(kind==="best"){ tone(880,0,.25,"sine",.6); tone(1320,.08,.35,"sine",.4); }
+  else if(kind==="dodge"){ tone(220,0,.5,"sawtooth",.5,70); tone(160,.05,.6,"square",.25,60); }
+  else { tone(988,0,.18,"sine",.5); }
+}
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && document.body.classList.contains("compact")){ setCompact(false); return; }
+  if(!e.ctrlKey || e.altKey) return;
+  const k=e.key.toLowerCase();
+  if(k==="r"){ e.preventDefault(); const b=[...document.querySelectorAll(".view.on .btn")].find(x=>x.textContent.includes("Aplicar runas")); if(b) b.click(); else toast("Nenhuma página de runas na tela agora.", true); }
+  else if(k==="t"){ e.preventDefault(); api("open_tft_overlay"); }
+  else if(k==="m"){ e.preventDefault(); setCompact(!document.body.classList.contains("compact")); }
+});
 /* entradas escalonadas logo depois de trocar de tela */
 S.enterUntil = performance.now() + 3200;
 const ENTER_SEL = ".card,.cand,.comp,.at,.alt,.hrow,.panel,.lastgame,.ready .who,.arena-pick,.metric,.irow,.pick,.ct";
@@ -1358,7 +1511,7 @@ function revealHero(){
   const hero = document.querySelector("#live .hero"); if(!hero) return;
   const art = hero.querySelector(".art"); if(!art) return;
   if(!art.parentElement.classList.contains("art-wrap")){ const w=document.createElement("div"); w.className="art-wrap"; art.replaceWith(w); w.appendChild(art); }
-  hero.classList.add("reveal"); splitName(hero.querySelector(".champ-name"));
+  hero.classList.add("reveal"); splitName(hero.querySelector(".champ-name")); sfx("best");
   const adv = hero.querySelector(".adv"); if(adv && !adv.hasAttribute("data-count")) { adv.setAttribute("data-count",""); countUp(adv); }
   setTimeout(()=>{ const r = art.getBoundingClientRect(); window.fxBurst && fxBurst(r.left + r.width/2, r.top + r.height*.45, 60); }, 260);
 }
@@ -1417,11 +1570,13 @@ async function poll(){
     if(st.champsRev !== S.champsRev){ S.champsRev = st.champsRev; await loadChamps(); S.lastPoolKey=""; S.lastLiveKey=""; }
     const started = !(S.state && S.state.live) && st.live;
     S.state = st;
+    if(st.look && JSON.stringify(st.look)!==S.lookKey){ S.lookKey=JSON.stringify(st.look); applyLook(st.look); }
+    const inSel = !!(st.live && !st.live.inGame); if(inSel && !S.wasInSel) sfx("start"); S.wasInSel = inSel;
     if(st.dodge){ if(S.dodgeAt===undefined) S.dodgeAt = st.dodge.at;
       else if(st.dodge.at && st.dodge.at !== S.dodgeAt){ S.dodgeAt = st.dodge.at; if(Date.now()/1000 - st.dodge.at < 15) playDodge(st.dodge.requeue); } }
     if(st.live && st.live.inGame && !S.ingameShown){ S.ingameShown = true; if(!st.live.ingameSR && S.view!=="live") show("live"); }
     if(st.live && st.live.ingameSR){ const k=st.live.ingameSR.name+"|"+st.live.ingameSR.pos;
-      if(S.ingameOpened !== k){ S.ingameOpened = k; const nm=st.live.ingameSR.name, ps=st.live.ingameSR.pos; setTimeout(()=>openChamp(nm, ps), 600); } }
+      if(S.ingameOpened !== k){ S.ingameOpened = k; const nm=st.live.ingameSR.name, ps=st.live.ingameSR.pos, qq=st.live.ingameSR.queue; setTimeout(()=>openChamp(nm, ps, qq), 600); } }
     if(!(st.live && st.live.inGame)) S.ingameShown = false;
     if(st.fx !== S.fx){ S.fx = st.fx; setFxLevel(st.fx); document.querySelectorAll("#fxSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.fx===st.fx))); }
     if(started && S.view!=="live") show("live");   // seleção começou: vai para a tela certa
@@ -1453,7 +1608,7 @@ function renderStatus(){
 /* ---------------- seleção ---------------- */
 function renderLive(){
   const L = S.state.live;
-  const key = JSON.stringify([L, S.focus, S.state.status.text, S.state.pool, S.state.lastGame]);
+  const key = JSON.stringify([L, S.focus, S.state.status.text, S.state.pool, S.state.lastGame, L?null:S.state.me]);
   if(key===S.lastLiveKey) return;
   // dados do OP.GG chegando aos poucos: redesenha no máximo a cada 2 s; picks e bans aparecem na hora
   const sessKey = JSON.stringify(L && [L.enemies, L.allies, L.banned, L.phase, L.myAction, L.mode, L.position, L.lane, L.inGame,
@@ -1500,10 +1655,11 @@ function renderLive(){
   html += `<div class="enemy-row"><div class="lbl">Time inimigo</div><div class="hexes">${slots.join("")}</div></div>`;
   const myBan = L.myAction==="ban";
   if((L.bans||[]).length && (myBan || !L.enemies.length)){
-    html += `<div class="bans${myBan?" turn":""}"><div class="bl"><span>${myBan?"<b>Sua vez de banir.</b> ":""}Sugestões de ban: os campeões que mais atrapalham a sua lista no ${esc(L.posLabel)}</span><span>OP.GG</span></div>
+    html += `<div class="bans${myBan?" turn":""}"><div class="bl"><span>${myBan?"<b>Sua vez de banir.</b> ":""}Sugestões de ban: quem mais atrapalha a sua lista no ${esc(L.posLabel)}, pelo meta e pelo seu histórico</span><span>OP.GG</span></div>
       ${L.bans.map(b=>`<div class="ban" title="Clique para ver o confronto" onclick="openCompare(${esc(JSON.stringify(shownName||""))},${esc(JSON.stringify(b.name))},'${L.position}')">
-        <div class="face">${pic(b.name,"icon",b.alias)}</div><div><b>${esc(b.name)}</b><small>${b.reason?`difícil para ${esc(b.reason)}`:"forte contra a sua lista"}</small></div></div>`).join("")}</div>`;
+        <div class="face">${pic(b.name,"icon",b.alias)}</div><div><b>${esc(b.name)}</b><small>${b.personal?`<span class="bad-t">${esc(b.personal)}</span>${b.reason?"; ":""}`:""}${b.reason?`difícil para ${esc(b.reason)}`:b.personal?"":"forte contra a sua lista"}</small></div></div>`).join("")}</div>`;
   }
+  html += teamCompHtml(L.comp, L.position);
 
   if(!shown){
     html += `<div class="waiting"><h2>Nenhum campeão seu disponível</h2>
@@ -1530,7 +1686,7 @@ function renderLive(){
         <div class="breakdown" aria-label="De onde vem a nota">${rows}</div>
         ${L.lane && L.lane!==shown.champ ? `<button class="duel-link" onclick="openCompare(${esc(JSON.stringify(shown.champ))},${esc(JSON.stringify(L.lane))},'${L.position}')">Ver o confronto ${esc(shown.champ)} x ${esc(L.lane)} em detalhe</button>`
           : `<button class="duel-link" onclick="openStyles(${esc(JSON.stringify(shown.champ))},'${L.position}')">Formas de jogar ${esc(shown.champ)}</button>`}
-        ${L.lane && L.lane!==shown.champ && L.source==="opgg" ? `<div class="hero-build" id="heroBuild" data-key="${esc([shown.champ,L.lane,L.position].join("|"))}"></div>`:""}
+        ${L.lane && L.lane!==shown.champ && L.source==="opgg" ? `<div class="hero-build" id="heroBuild" data-key="${esc([shown.champ,L.lane,L.position].join("|"))}"></div><div class="insights" id="insights" data-key="${esc([shown.champ,L.lane,L.position].join("|"))}"></div>`:""}
         ${L.hasStats ? `<ul class="reasons">${shown.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${L.source==="opgg"?`<p class="credit">Estatísticas: OP.GG${L.statsLoading?" (baixando…)":""}</p>`:""}`
           : `<p class="no-stats">Ainda sem estatísticas: a nota usa só o seu domínio e os seus ajustes. <button onclick="show('stats')">Baixar partidas</button> para comparar matchups de verdade.</p>`}
       </div></div>`;
@@ -1544,10 +1700,18 @@ function renderLive(){
   }
   const out = [...L.allies.map(c=>[c,"aliado"]), ...L.banned.map(c=>[c,"banido"]), ...L.notOwned.map(c=>[c,"você não tem"])];
   if(out.length) html += `<div class="out">Fora da conta:${out.map(([c,why])=>`<span class="chip" title="${why}">${pic(c.name,"icon",c.alias)}${esc(c.name)}</span>`).join("")}</div>`;
+  if(L.myChampion && L.myChampion.name){
+    const mc=L.myChampion, k=[mc.name,L.lane||"",L.position].join("|");
+    html = `<section class="mypick" id="myPick" data-key="${esc(k)}"><div class="mp-face">${pic(mc.name,"icon",mc.alias)}</div>
+      <div class="mp-body"><span class="mp-k">${mc.locked?"Você travou":"Você está escolhendo"}</span><h3>${esc(mc.name)}</h3>
+      <div id="myBuild"><p class="rp-sub"><span class="spin"></span>Buscando runas e feitiços…</p></div></div>
+      <button class="btn" onclick="openChamp(${esc(JSON.stringify(mc.name))},'${L.position}')">Build completa</button></section>` + html;
+  }
   box.innerHTML = html;
+  if(L.myChampion && L.myChampion.name) loadMyBuild(L.myChampion.name, L.lane, L.position);
   if(S.pendingReveal){ S.pendingReveal=false; revealHero(); }
   markNewEnemies();
-  const hb=$("heroBuild"); if(hb){ const [c,o,p]=hb.dataset.key.split("|"); loadHeroBuild(c,o,p); }
+  const hb=$("heroBuild"); if(hb){ const [c,o,p]=hb.dataset.key.split("|"); loadHeroBuild(c,o,p); loadInsights(c,o,p); }
 }
 function laneCountersHtml(L){
   let html='';
@@ -1675,6 +1839,22 @@ async function afterModeRender(L){
 
 function focusOn(champ){ S.focus = champ; S.lastLiveKey=""; renderLive(); }
 
+function meHtml(){
+  const m=S.state&&S.state.me; if(!m) return "";
+  let out="";
+  if(m.streak && m.streak.kind==="loss" && m.streak.n>=3){
+    out+=`<div class="me-card care"><b>${m.streak.n} derrotas seguidas.</b> Acontece com todo mundo. Talvez seja hora de uma pausa: uma água, uma volta, e você volta com a cabeça fresca.${m.hot&&m.hot.length?` Hoje você está indo bem de ${m.hot.map(h=>esc(h.name)).join(", ")}.`:""}</div>`;
+  } else if(m.streak && m.streak.kind==="win" && m.streak.n>=3){
+    out+=`<div class="me-card hotc"><b>${m.streak.n} vitórias seguidas!</b> Você está numa boa fase.</div>`;
+  }
+  if(m.hot && m.hot.length) out+=`<div class="me-card"><span class="me-h">Ganhando hoje</span><div class="me-row">${m.hot.map(h=>`<span class="me-ch">${pic(h.name,"icon",h.alias)}<b>${esc(h.name)}</b><small>${h.wins}V em ${h.games}</small></span>`).join("")}</div></div>`;
+  const c=m.challenge;
+  if(c){ const pct=Math.min(100, c.games/c.goal*100), ok=c.games>=c.goal && c.wr>=c.target;
+    out+=`<div class="me-card chal"><span class="me-h">Desafio da semana</span><div class="me-row">${pic(c.name,"icon",c.alias)}<div style="flex:1"><b>Jogar ${c.goal} partidas de ${esc(c.name)} com ${c.target}% ou mais de vitória</b>
+      <div class="me-bar"><i style="width:${pct}%"></i></div><small>${Math.min(c.games,c.goal)} de ${c.goal} partidas${c.games?`, ${c.wr}% de vitória`:""}${ok?" · desafio cumprido!":""}</small></div></div></div>`; }
+  if(m.learn && m.learn.length) out+=`<div class="me-card"><span class="me-h">Campeões para aprender (${esc(m.learn[0].posLabel)}, fortes no patch)</span><div class="me-row">${m.learn.map(l=>`<button class="me-ch btnlike" onclick="openChamp(${esc(JSON.stringify(l.name))},'${l.pos}')">${pic(l.name,"icon",l.alias)}<b>${esc(l.name)}</b><small>tier ${l.tier}${l.wr?`, ${String(l.wr).replace(".",",")}%`:""}${l.similar?", parecido com o seu":""}</small></button>`).join("")}</div></div>`;
+  return out?`<div class="me-grid">${out}</div>`:"";
+}
 function waitingHtml(){
   const pool = S.state ? S.state.pool : {};
   const groups = POS.filter(([p])=>(pool[p]||[]).length).map(([p,label]) =>
@@ -1688,7 +1868,7 @@ function waitingHtml(){
       <g class="r1"><circle cx="85" cy="85" r="80" fill="none" stroke="#C8AA6E" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="40 10 4 10"/></g>
       <g class="r2"><path d="M85 14 146 49.5v71L85 156 24 120.5v-71z" fill="none" stroke="#C8AA6E" stroke-opacity=".8" stroke-width="2"/></g>
       <g class="r3"><circle cx="85" cy="85" r="52" fill="none" stroke="#2FD4C0" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="2 7"/><circle cx="85" cy="33" r="4" fill="#9FFFF2" style="filter:drop-shadow(0 0 6px #2FD4C0)"/></g>
-    </svg><div class="heart"></div></div><h2>Esperando a seleção de campeões</h2>
+    </svg><div class="heart"></div></div>${meHtml()}<h2>Esperando a seleção de campeões</h2>
     <p>Deixe esta janela aberta. Quando a seleção começar, ela vem para a frente e mostra o melhor campeão da sua lista contra o time inimigo.</p>
     ${groups || `<p>Sua lista está vazia.</p><button class="btn primary" onclick="show('pool')">Adicionar campeões</button>`}</div>`;
 }
@@ -1898,6 +2078,24 @@ function applyBtns(page, spells, champ){
   const c=esc(JSON.stringify(champ||""));
   return `<div class="btns" style="margin-top:10px">${page?`<button class="btn primary" onclick="applyRunes('${reg(page)}',${c})">Aplicar runas no cliente</button>`:""}${spells?`<button class="btn" onclick="applySpells('${reg(spells)}')">Aplicar feitiços</button>`:""}</div>`;
 }
+async function loadMyBuild(champ, opp, pos){ return _loadMyBuild(champ, opp, pos); }
+async function _loadMyBuild(champ, opp, pos){
+  const key=[champ,opp||"",pos].join("|"); let r=S.builds["my|"+key];
+  if(!r){ try{ r = opp ? await api("matchup_build", champ, opp, pos) : await api("champion_page", champ, pos||null); }catch(e){ r={ok:false,msg:String(e)}; }
+    if(r.ok) S.builds["my|"+key]=r; }
+  const box=$("myBuild"); if(!box || $("myPick").dataset.key!==[champ,opp||"",pos].join("|")) return;
+  if(!r.ok){ box.innerHTML=`<p class="rp-sub">${esc(r.msg)}</p>`; return; }
+  const p=r.rune_page||(r.rune_pages||[])[0], sp=r.spells_best||(r.spells_list||[])[0];
+  const swift = S.state && S.state.live && S.state.live.queueKind==="swiftplay";
+  box.innerHTML=`${opp?`<p class="rp-sub">Melhor página contra ${esc(opp)}</p>`:""}${runePageHtml(p,true)}<div class="hb-row">${spellsHtml(sp)}</div>${swift?"":applyBtns(p, sp, champ)}<div id="myPath"></div>`;
+  // caminho de itens até o 6º (Normal e Ranqueada)
+  let cp=S.champPages[champ+"|"+(pos||"")];
+  if(!cp){ try{ cp=await api("champion_page", champ, pos||null); }catch(e){ cp=null; } if(cp&&cp.ok) S.champPages[champ+"|"+(pos||"")]=cp; }
+  const path=$("myPath"); if(!path || !cp || !cp.ok) return;
+  const core=(cp.core_list||[])[0], pick=l=>(l||[])[0]&&l[0].items[0];
+  const steps=[...(core?core.items:[]), pick(cp.fourth_list), ...(swift?[]:[pick(cp.fifth_list), pick(cp.sixth_list)])].filter(Boolean);
+  if(steps.length) path.innerHTML=`<div class="cp-sub">Caminho de itens${swift?" (Dinâmico: partidas curtas)":" até o 6º"}</div><div class="items path">${steps.map((it,i)=>(i?'<span class="arrow">›</span>':"")+itemPic(it)).join("")}</div>`;
+}
 async function loadHeroBuild(champ, opp, pos){
   const key=[champ,opp,pos].join("|"), box=$("heroBuild");
   if(!box) return;
@@ -2036,10 +2234,10 @@ $("tftOverlay").addEventListener("click", ()=>api("open_tft_overlay"));
 
 /* ---------------- página do campeão ---------------- */
 S.champPages = {}; S.cp = null;
-function openChamp(name, pos){
+function openChamp(name, pos, queue){
   if(!name) return;
   if(S.view !== "champ") S.prevView = S.view;
-  S.cp = {name, pos: pos||""}; show("champ"); renderChamp();
+  S.cp = {name, pos: pos||"", queue: queue||""}; show("champ"); renderChamp();
 }
 function champBack(){ show(S.prevView && S.prevView!=="champ" ? S.prevView : "pool"); }
 async function renderChamp(){
@@ -2076,10 +2274,14 @@ function itemsBlock(core, alts, o4, o5, o6){
     ${alts&&alts.length?optRow(alts,"Outras opções"):""}
     ${(o4&&o4.length)||(o5&&o5.length)||(o6&&o6.length)?`<div class="cp-sub">Depois dos 3 principais</div>${optRow(o4,"4º item")}${optRow(o5,"5º item")}${optRow(o6,"6º item")}`:""}`;
 }
-function skillGrid(order){
+function skKey(k, ab){
+  const a = ab && ab[k];
+  return a ? `<span class="sk-key sk-img k-${k}" title="${esc(k+": "+a.name)}"><img src="${esc(a.img)}" alt="" onerror="this.remove()"><i>${k}</i></span>` : `<span class="sk-key k-${k}">${k}</span>`;
+}
+function skillGrid(order, ab){
   if(!order || !order.length) return "";
   const keys = ["Q","W","E","R"];
-  return `<div class="cp-skills" role="table" aria-label="Ordem de habilidades">${keys.map(k=>`<div class="sk-row" role="row"><span class="sk-key k-${k}">${k}</span>${order.map((o,i)=>`<span class="sk-cell${o===k?" on k-"+k:""}" role="cell" style="--d:${i}">${o===k?i+1:""}</span>`).join("")}</div>`).join("")}</div>`;
+  return `<div class="cp-skills" role="table" aria-label="Ordem de habilidades">${keys.map(k=>`<div class="sk-row" role="row">${skKey(k,ab)}${ab&&ab[k]?`<span class="sk-name">${esc(ab[k].name)}</span>`:""}${order.map((o,i)=>`<span class="sk-cell${o===k?" on k-"+k:""}" role="cell" style="--d:${i}">${o===k?i+1:""}</span>`).join("")}</div>`).join("")}</div>`;
 }
 function counterList(rows, good){
   if(!rows || !rows.length) return `<p class="rp-sub">Sem dados suficientes.</p>`;
@@ -2088,6 +2290,7 @@ function counterList(rows, good){
 }
 function champHtml(d){
   S.cpPos = d.pos;
+  const swift = S.cp && S.cp.queue === "swiftplay";
   const st = d.stats || {}, c = d.champ;
   const chip = (v,l) => v==null ? "" : `<div class="cp-stat"><b data-count>${v}</b><span>${l}</span></div>`;
   const pctv = v => v==null ? null : (v*100).toFixed(1).replace(".",",")+"%";
@@ -2099,7 +2302,7 @@ function champHtml(d){
   <div class="cp-hero">
     <div class="cp-splash">${pic(c.name,"splash",c.alias)}</div>
     <div class="cp-hero-body">
-      <span class="cp-kicker">${esc(d.posLabel)}${st.tier?` · tier ${st.tier}`:""}${d.mine?` · na sua lista`:""}</span>
+      <span class="cp-kicker">${esc(d.posLabel)}${st.tier?` · tier ${st.tier}`:""}${d.mine?` · na sua lista`:""}${swift?" · Dinâmico":""}</span>
       <h1 class="cp-name">${esc(c.name)}</h1>
       <div class="cp-pos">${(d.positions||[]).map(x=>`<button aria-pressed="${x.pos===d.pos}" onclick="openChamp(${esc(JSON.stringify(c.name))},'${x.pos}')">${esc(x.label)}<small>${Math.round(x.role_rate*100)}%</small></button>`).join("")}</div>
       <div class="cp-stats">${chip(pctv(st.win_rate),"vitória")}${chip(pctv(st.pick_rate),"escolha")}${chip(pctv(st.ban_rate),"banimento")}${chip(st.kda!=null?st.kda.toFixed(2).replace(".",","):null,"KDA")}${chip(st.play!=null?Number(st.play).toLocaleString("pt-BR"):null,"partidas")}</div>
@@ -2107,23 +2310,24 @@ function champHtml(d){
     </div>
   </div>
   <div class="cp-grid">
-    <section class="cp-box cp-runes"><h3>Runas</h3>
+    ${swift?`<section class="cp-box"><h3>Dinâmico</h3><p class="rp-sub">No Dinâmico você escolhe o campeão e as runas antes da fila, e as partidas são mais curtas. Por isso a página mostra só os itens que costumam dar tempo de fechar.</p></section>`:`<section class="cp-box cp-runes"><h3>Runas</h3>
       <div class="cp-rtabs">${pages.slice(0,4).map((p,i)=>`<button aria-pressed="${i===S.cpRune.i}" onclick="S.cpRune={i:${i},champ:${esc(JSON.stringify(c.name))}};renderChamp()">${smallIcon("rune",p.keystone.id,p.keystone.name,"ks-mini")}<span><b>${pct1(p.win,p.play)}</b><small>${p.play.toLocaleString("pt-BR")} jogos</small></span>${best&&p===best?'<em>melhor</em>':""}</button>`).join("")}</div>
       ${runePageHtml(sel,true)}
       <p class="rp-sub">${sel?runeNames(sel):""}</p>
       ${applyBtns(sel, null, c.name)}
-    </section>
+    </section>`}
     <section class="cp-box"><h3>Feitiços</h3>
       ${spells.map(s=>`<div class="cp-spell${s===sp?" best":""}">${spellsHtml(s)}<span class="cp-wr">${pct1(s.win,s.play)}</span><small>${s.play.toLocaleString("pt-BR")} jogos</small></div>`).join("")||'<p class="rp-sub">Sem dados.</p>'}
       ${sp?applyBtns(null, sp, c.name):""}
       <h3 style="margin-top:18px">Habilidades</h3>
-      ${d.skills&&d.skills.length?`<div class="cp-prio">${d.skills.map((k,i)=>(i?'<span class="arrow">›</span>':"")+`<span class="sk-key k-${k}">${k}</span>`).join("")}<small>ordem para maximizar</small></div>`:""}
-      ${skillGrid(d.skill_order)}
+      ${d.skills&&d.skills.length?`<div class="cp-prio">${d.abilities&&d.abilities.P?`<span class="sk-key sk-img k-P" title="Passiva: ${esc(d.abilities.P.name)}"><img src="${esc(d.abilities.P.img)}" alt="" onerror="this.remove()"><i>P</i></span>`:""}${d.skills.map((k,i)=>(i?'<span class="arrow">›</span>':"")+skKey(k,d.abilities)).join("")}<small>ordem para maximizar</small></div>`:""}
+      ${skillGrid(d.skill_order, d.abilities)}
     </section>
     <section class="cp-box cp-items"><h3>Itens</h3>
       ${(d.starter_list||[]).map((s,i)=>itemRow(s, i?"":"Iniciais")).join("")}
       ${(d.boots_list||[]).slice(0,2).map((s,i)=>itemRow(s, i?"":"Botas")).join("")}
-      ${itemsBlock((d.core_list||[])[0], d.last_list, d.fourth_list, d.fifth_list, d.sixth_list)}
+      ${swift ? itemsBlock((d.core_list||[])[0], d.last_list, d.fourth_list, null, null)
+              : itemsBlock((d.core_list||[])[0], d.last_list, d.fourth_list, d.fifth_list, d.sixth_list)}
     </section>
     <section class="cp-box"><h3>Fortes contra</h3><p class="rp-sub">Campeões contra quem ${esc(c.name)} mais vence nessa rota.</p>${counterList(d.strong,true)}
       <h3 style="margin-top:18px">Fracos contra</h3><p class="rp-sub">Os confrontos mais difíceis.</p>${counterList(d.weak,false)}</section>
@@ -2294,8 +2498,16 @@ $("openData").addEventListener("click", ()=>api("open_data_dir"));
 
 /* ---------------- modo compacto ---------------- */
 function applyCompact(on){ document.body.classList.toggle("compact", !!on); if(on){ show("live"); $("v-live").scrollTop=0; } }
-$("compactBtn").addEventListener("click", async ()=>{ applyCompact(true); await api("set_compact", true); });
-$("expandBtn").addEventListener("click", async ()=>{ applyCompact(false); await api("set_compact", false); });
+async function setCompact(on){
+  // animação: a janela "dobra" para o tamanho pequeno ou "abre" de volta
+  document.body.classList.remove("cmp-in","cmp-out"); void document.body.offsetWidth;
+  document.body.classList.add(on ? "cmp-in" : "cmp-out");
+  await new Promise(r => setTimeout(r, FX.lite||reduceMotion ? 0 : 220));
+  applyCompact(on); await api("set_compact", on);
+  setTimeout(() => document.body.classList.remove("cmp-in","cmp-out"), 600);
+}
+$("compactBtn").addEventListener("click", () => setCompact(true));
+$("expandBtn").addEventListener("click", () => setCompact(false));
 
 /* ---------------- início ---------------- */
 function boot(){ poll(); }

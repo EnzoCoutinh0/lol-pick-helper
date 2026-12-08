@@ -492,6 +492,185 @@ class Backend:
 
     MODE_LABEL = {"aram": "ARAM", "mayhem": "ARAM: Caos", "arena": "Arena", "sr": "Summoner's Rift"}
 
+    # campeões com controle de grupo forte e confiável (atordoar, prender, arremessar...)
+    CC_ALIASES = set("""Leona Nautilus Thresh Blitzcrank Alistar Rell Amumu Malphite Sejuani Zac Rakan Maokai Ornn Sion
+        Lissandra Annie Morgana Lux Veigar Ashe Varus Leblanc Ahri Galio TwistedFate Taric Braum Nami Zyra Seraphine Neeko
+        Vi JarvanIV Rammus Skarner Poppy Warwick XinZhao Hecarim Diana Kennen Orianna Syndra Swain Pantheon Renekton
+        Gragas Nunu Volibear Shen Gnar KSante TahmKench Bard Pyke Fiddlesticks Xerath Zoe Vex Hwei Aurora Sett Nasus
+        Jax Irelia Riven Cassiopeia Karma Lulu Janna Milio Renata Yuumi Elise Rengar Zeri Jinx Caitlyn Sona Ivern Briar""".split())
+
+    # itens contra time cheio de dano mágico (AP) ou físico (AD), por classe do seu campeão
+    COUNTER_ITEMS = {
+        "AP": {"Marksman": [3139, 3091, 3156, 3111], "Fighter": [3156, 3065, 3091, 3111], "Tank": [4401, 2504, 3065, 3111],
+               "Mage": [3102, 3111], "Assassin": [3156, 3814, 3111], "Support": [3222, 3190, 3111]},
+        "AD": {"Marksman": [3026, 6333, 3047], "Fighter": [6333, 3143, 3053, 3047], "Tank": [3143, 3110, 3075, 3047],
+               "Mage": [3157, 3047], "Assassin": [3026, 6333, 3047], "Support": [3109, 3047]},
+    }
+
+    def _items_info(self):
+        """Nomes dos itens em português (Data Dragon), para conferir que o item ainda existe."""
+        if getattr(self, "_items_cache", None) is not None:
+            return self._items_cache
+        path = os.path.join(core.data_dir(), "items.json")
+        try:
+            d = json.load(open(path, encoding="utf-8"))
+            if d.get("v") == self._dd_version:
+                self._items_cache = {int(k): v for k, v in d["items"].items()}
+                return self._items_cache
+        except (OSError, ValueError, KeyError):
+            pass
+        try:
+            with urllib.request.urlopen(f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/item.json", timeout=10) as r:
+                data = json.loads(r.read().decode("utf-8")).get("data") or {}
+            items = {int(k): v.get("name") for k, v in data.items() if k.isdigit() and (v.get("gold") or {}).get("purchasable", True)}
+            json.dump({"v": self._dd_version, "items": items}, open(path, "w", encoding="utf-8"))
+            self._items_cache = items
+        except (urllib.error.URLError, OSError, ValueError):
+            self._items_cache = {}
+        return self._items_cache
+
+    def _has_cc(self, cid):
+        return ((self._champs.get(cid) or {}).get("alias") or "") in self.CC_ALIASES
+
+    def _comp_report(self, my_id, ally_ids, enemy_ids, position, cfg, taken):
+        """Avisos sobre o seu time (dano, linha de frente, controle) e itens contra o time inimigo."""
+        team = [i for i in ally_ids + ([my_id] if my_id else []) if i is not None]
+        warn, fix = [], []
+        if len(team) >= 3:
+            dm = [self._dmg(i) for i in team]
+            ad, ap = dm.count("AD"), dm.count("AP")
+            if ap == 0:
+                warn.append({"k": "ad", "text": f"Seu time está só com dano físico ({ad} campeões). Fica fácil para o inimigo montar armadura."})
+                fix.append("AP")
+            elif ad == 0:
+                warn.append({"k": "ap", "text": f"Seu time está só com dano mágico ({ap} campeões). Fica fácil para o inimigo montar resistência mágica."})
+                fix.append("AD")
+            if not any(self._is_tank(i) for i in team):
+                warn.append({"k": "tank", "text": "Seu time ainda não tem linha de frente (um tanque para iniciar e segurar dano)."})
+                fix.append("Tank")
+            cc = sum(1 for i in team if self._has_cc(i))
+            if cc <= 1:
+                warn.append({"k": "cc", "text": f"Pouco controle de grupo no seu time ({cc}). Lutas em equipe ficam difíceis."})
+                fix.append("CC")
+        suggest = []
+        if fix and not (my_id and len(team) == 5):
+            for c in sorted(core.pool_champs(cfg, position), key=lambda c: -float(c.get("comfort", 3))):
+                i = self._id(c["champ"])
+                if i is None or i in taken:
+                    continue
+                solves = [f for f in fix if (f == "AP" and self._dmg(i) == "AP") or (f == "AD" and self._dmg(i) == "AD")
+                          or (f == "Tank" and self._is_tank(i)) or (f == "CC" and self._has_cc(i))]
+                if solves:
+                    label = {"AP": "dano mágico", "AD": "dano físico", "Tank": "linha de frente", "CC": "controle"}
+                    suggest.append({**self._champ_obj(self._champs[i]["name"]), "solves": [label[f] for f in solves]})
+                if len(suggest) >= 3:
+                    break
+        enemy = [self._dmg(i) for i in enemy_ids if i is not None]
+        items = None
+        if len(enemy) >= 3:
+            e_ap, e_ad = enemy.count("AP"), enemy.count("AD")
+            heavy = "AP" if e_ap >= max(3, len(enemy) - 1) else "AD" if e_ad >= max(3, len(enemy) - 1) else None
+            if heavy:
+                ref = my_id
+                tags = (self._champs.get(ref) or {}).get("tags") or ["Fighter"]
+                cls = next((t for t in tags if t in self.COUNTER_ITEMS[heavy]), "Fighter")
+                names = self._items_info()
+                ids = [i for i in self.COUNTER_ITEMS[heavy][cls] if not names or i in names]
+                items = {"heavy": heavy, "count": e_ap if heavy == "AP" else e_ad, "of": len(enemy), "cls": cls,
+                         "items": [{"id": i, "name": names.get(i, str(i))} for i in ids]}
+        return {"warnings": warn, "suggest": suggest, "items": items}
+
+    def _me_summary_cached(self):
+        key = (self._opgg.rev, self._riot_key(), time.strftime("%Y-%m-%d %H"))
+        if getattr(self, "_me_key", None) != key:
+            try:
+                self._me_val = self._me_summary()
+            except Exception:
+                self._me_val = None
+            self._me_key = key
+        return self._me_val
+
+    def _me_summary(self):
+        """Sequência de vitórias/derrotas, quem está ganhando hoje, desafio da semana e campeões para aprender."""
+        import datetime as _dt
+        games = sorted(self._opgg.my_games(self._riot_key()), key=lambda g: g.get("ts", ""), reverse=True)
+        if not games:
+            return None
+        def when(g):
+            try:
+                return _dt.datetime.fromisoformat(str(g.get("ts", "")).replace("Z", "+00:00")).astimezone()
+            except ValueError:
+                return None
+        now = _dt.datetime.now().astimezone()
+        streak_kind, streak = None, 0
+        for g in games:
+            k = "win" if g.get("win") else "loss"
+            if streak_kind in (None, k):
+                streak_kind, streak = k, streak + 1
+            else:
+                break
+        today = {}
+        for g in games:
+            t = when(g)
+            if t and t.date() == now.date():
+                r = today.setdefault(g["champ"], [0, 0])
+                r[0] += 1
+                r[1] += 1 if g.get("win") else 0
+        hot = [{**self._champ_obj(self._champs[c]["name"]), "games": n, "wins": w}
+               for c, (n, w) in sorted(today.items(), key=lambda kv: (-kv[1][1], -kv[1][0])) if w and c in self._champs][:3]
+        # desafio da semana: o seu campeão mais jogado, 5 partidas desde segunda com 55% ou mais
+        counts = {}
+        for g in games:
+            counts[g["champ"]] = counts.get(g["champ"], 0) + 1
+        main = max(counts, key=counts.get)
+        monday = (now - _dt.timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+        wk = [g for g in games if g["champ"] == main and (when(g) or now) >= monday]
+        challenge = None
+        if main in self._champs:
+            wins = sum(1 for g in wk if g.get("win"))
+            challenge = {**self._champ_obj(self._champs[main]["name"]), "goal": 5, "target": 55, "games": len(wk), "wins": wins,
+                         "wr": round(wins / len(wk) * 100) if wk else 0}
+        # campeões para aprender: mesma classe e rota dos seus principais, fortes no patch, que você ainda não joga
+        stats = (self._opgg.cache.get("meta_stats") or {}).get("data") or {}
+        mine_ids = set(counts) | {self._id(c["champ"]) for l in self._cfg["pool"].values() for c in l}
+        pos_count = {}
+        for g in games:
+            pos_count[g["pos"]] = pos_count.get(g["pos"], 0) + 1
+        learn = []
+        if stats and pos_count:
+            main_pos = max(pos_count, key=pos_count.get)
+            op = opgg.POS_OPGG.get(main_pos)
+            tags = set((self._champs.get(main) or {}).get("tags") or [])
+            cands = []
+            for cid_s, per in stats.items():
+                cid = int(cid_s)
+                st = per.get(op) or {}
+                if cid in mine_ids or cid not in self._champs or not st.get("tier") or st["tier"] > 2:
+                    continue
+                same = len(tags & set(self._champs[cid].get("tags") or []))
+                cands.append((same, -st["tier"], st.get("wr") or 0, cid, st))
+            cands.sort(reverse=True)
+            for same, _t, wr, cid, st in cands[:3]:
+                learn.append({**self._champ_obj(self._champs[cid]["name"]), "pos": main_pos,
+                              "posLabel": core.POS_LABEL.get(main_pos, main_pos), "tier": st["tier"],
+                              "wr": round((wr or 0) * 100, 1), "similar": bool(same)})
+        return {"streak": {"kind": streak_kind, "n": streak}, "hot": hot, "challenge": challenge, "learn": learn,
+                "mainName": self._champs.get(main, {}).get("name")}
+
+    def matchup_insights(self, champ, opp, pos):
+        """Dica do confronto e em que fase da partida cada um é mais forte (taxa de vitória por duração)."""
+        a, b = self._id(champ), self._id(opp)
+        pos = core.POS_ALIASES.get(pos, pos)
+        if a is None or b is None or pos not in opgg.POS_OPGG:
+            return {"ok": False}
+        try:
+            mine = self._opgg.matchup_detail(a, b, pos)
+            theirs = self._opgg.matchup_detail(b, a, pos)
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError):
+            return {"ok": False}
+        return {"ok": True, "tip": mine.get("tip"), "style": mine.get("style"),
+                "mine": mine.get("game_lengths") or [], "theirs": theirs.get("game_lengths") or []}
+
     def _pool_comfort(self, cfg):
         best = {}
         for champs in cfg["pool"].values():
@@ -771,6 +950,18 @@ class Backend:
             webbrowser.open(url)
         return True
 
+    def set_look(self, opts):
+        """Tema de cores, arte de fundo e volume dos sons."""
+        with self._lock:
+            if "theme" in opts:
+                self._cfg["theme"] = opts["theme"] if opts["theme"] in ("hextech", "arcane", "shadow") else "hextech"
+            if "bg" in opts:
+                self._cfg["bg_champ"] = self._canon(opts["bg"]) if opts["bg"] else ""
+            if "volume" in opts:
+                self._cfg["sound_vol"] = max(0, min(100, int(opts["volume"])))
+            self._save()
+        return True
+
     def set_fx(self, level):
         with self._lock:
             self._cfg["fx"] = "lite" if level == "lite" else "full"
@@ -810,7 +1001,8 @@ class Backend:
         if not s and self._ingame and self._ingame.get("mode") == "sr" and self._ingame.get("champion"):
             g = self._ingame
             pos = g.get("position") or (self._roles(g["champion_id"]) or [""])[0]
-            return {"mode": "sr", "inGame": True, "ingameSR": {**self._champ_obj(self._canon(g["champion"])), "pos": pos},
+            return {"mode": "sr", "inGame": True, "queueKind": g.get("queue"),
+                    "ingameSR": {**self._champ_obj(self._canon(g["champion"])), "pos": pos, "queue": g.get("queue")},
                     "results": [], "enemies": [], "allies": [], "banned": [], "position": pos}
         if not s and self._arena_last and time.time() - self._arena_last["ts"] < 90 * 60:
             a = self._arena_last
@@ -908,10 +1100,25 @@ class Backend:
             pool_ids = [(self._id(c["champ"]), float(c.get("comfort", 3))) for c in core.pool_champs(cfg, position)]
             pool_ids = [(i, cmf) for i, cmf in pool_ids if i is not None]
             taken = {i for i in (self._id(n) for n in enemies + allies + banned) if i is not None} | {i for i, _ in pool_ids}
-            for e, threat, det in self._opgg.ban_suggestions(pool_ids, position, taken, names):
+            # seu histórico: contra quem você mais perde nessa rota
+            personal = {}
+            for g in self._opgg.my_games(self._riot_key()):
+                if g.get("pos") == position and g.get("opp") is not None and g["opp"] not in taken:
+                    r = personal.setdefault(g["opp"], [0, 0])
+                    r[0] += 1
+                    r[1] += 0 if g.get("win") else 1
+            for e, threat, det in self._opgg.ban_suggestions(pool_ids, position, taken, names, limit=6):
                 ename = self._canon(names.get(e, str(e)))
-                bans.append({**self._champ_obj(ename), "threat": round(threat, 1),
-                             "reason": ", ".join(f"{self._canon(names.get(c, str(c)))} {wr * 100:.0f}%" for c, wr in det[:3])})
+                pg, pl = personal.pop(e, [0, 0])
+                bans.append({**self._champ_obj(ename), "threat": round(threat + (pl * 2.5 if pg >= 2 else 0), 1),
+                             "reason": ", ".join(f"{self._canon(names.get(c, str(c)))} {wr * 100:.0f}%" for c, wr in det[:3]),
+                             "personal": f"você perdeu {pl} de {pg} contra ele" if pg >= 2 and pl else ""})
+            for e, (pg, pl) in personal.items():
+                if pg >= 2 and pl / pg >= 0.6:
+                    ename = self._canon(names.get(e, self._champs.get(e, {}).get("name", str(e))))
+                    bans.append({**self._champ_obj(ename), "threat": round(pl * 2.5, 1), "reason": "",
+                                 "personal": f"você perdeu {pl} de {pg} contra ele"})
+            bans = sorted(bans, key=lambda b: -b["threat"])[:3]
         return {
             "position": position,
             "posLabel": core.POS_LABEL.get(position, "Posição não definida"),
@@ -922,6 +1129,12 @@ class Backend:
             "notOwned": [self._champ_obj(n) for n in not_owned],
             "lane": names.get(lane_id) and self._canon(names[lane_id]),
             "laneCounters": lane_counters,
+            "comp": self._comp_report(self._id(s.get("my_champion") or "") if s.get("my_champion") else None,
+                                      [self._id(a) for a in allies], [self._id(e) for e in enemies], position, cfg,
+                                      {i for i in (self._id(n) for n in enemies + allies + banned) if i is not None}),
+            "queueKind": s.get("queue"),
+            "myChampion": ({**self._champ_obj(self._canon(s["my_champion"])), "locked": bool(s.get("my_locked"))}
+                           if s.get("my_champion") else None),
             "hasStats": has_stats,
             "bans": bans,
             "phase": s.get("phase", ""),
@@ -962,7 +1175,11 @@ class Backend:
                 "matchups": self._cfg["matchups"],
                 "compact": bool(self._cfg.get("compact", False)),
                 "fx": self._cfg.get("fx", "full"),
+                "look": {"theme": self._cfg.get("theme", "hextech"), "bg": self._cfg.get("bg_champ", ""),
+                         "bgAlias": self._alias(self._cfg.get("bg_champ")) if self._cfg.get("bg_champ") else "",
+                         "volume": int(self._cfg.get("sound_vol", 40))},
                 "dodge": {"at": self._dodge_at, "requeue": self._dodge_requeue},
+                "me": self._me_summary_cached(),
                 "tftDeck": self._cfg.get("tft_deck"),
                 "tftInGame": self._tft_in_game,
                 "settings": {
@@ -1195,6 +1412,42 @@ class Backend:
             return {"ok": False, "msg": f"Sem conexão com o OP.GG ({e.__class__.__name__})."}
         return {"ok": True, **self._decorate(side)}
 
+    def _abilities(self, alias):
+        """Nome e imagem da passiva e de Q, W, E, R (Data Dragon), guardados em disco."""
+        cache = getattr(self, "_abil_cache", None)
+        if cache is None:
+            cache = self._abil_cache = {}
+        if alias in cache:
+            return cache[alias]
+        path = os.path.join(core.data_dir(), "abilities.json")
+        try:
+            disk = json.load(open(path, encoding="utf-8"))
+        except (OSError, ValueError):
+            disk = {}
+        key = f"{self._dd_version}:{alias}"
+        if key in disk:
+            cache[alias] = disk[key]
+            return disk[key]
+        out = {}
+        try:
+            url = f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/champion/{alias}.json"
+            with urllib.request.urlopen(url, timeout=10) as r:
+                c = (json.loads(r.read().decode("utf-8")).get("data") or {}).get(alias) or {}
+            for k, s in zip("QWER", c.get("spells") or []):
+                out[k] = {"name": s.get("name"), "img": f"{core.DDRAGON}/cdn/{self._dd_version}/img/spell/{s['image']['full']}"}
+            pas = c.get("passive") or {}
+            if pas.get("image"):
+                out["P"] = {"name": pas.get("name"), "img": f"{core.DDRAGON}/cdn/{self._dd_version}/img/passive/{pas['image']['full']}"}
+            disk[key] = out
+            try:
+                json.dump(disk, open(path, "w", encoding="utf-8"))
+            except OSError:
+                pass
+        except (urllib.error.URLError, OSError, ValueError, KeyError):
+            pass
+        cache[alias] = out
+        return out
+
     def champion_page(self, champ, pos=None):
         """Página do campeão: melhores runas, feitiços, habilidades, itens e counters na rota."""
         cid = self._id(champ)
@@ -1221,6 +1474,7 @@ class Backend:
             d["strong"], d["weak"] = conv(d["strong"]), conv(d["weak"])
             d["positions"] = [{**x, "label": core.POS_LABEL.get(x["pos"], x["pos"])} for x in d["positions"] if x["role_rate"] >= 0.03]
             mine = next((e for e in self._cfg["pool"].get(p, []) if self._id(e["champ"]) == cid), None)
+            d["abilities"] = self._abilities(self._champs[cid].get("alias") or core.guess_alias(self._champs[cid]["name"]))
             return {"ok": True, "champ": self._champ_obj(self._champs[cid]["name"]), "pos": p,
                     "posLabel": core.POS_LABEL.get(p, p), "mine": mine, **d}
         return {"ok": False, "msg": last}

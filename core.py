@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "3.8.0"
+APP_VERSION = "3.9.0"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -450,14 +450,18 @@ def parse_session(s, id2name):
         for a in group:
             if a.get("type") == "ban" and a.get("completed") and a.get("championId", 0) > 0:
                 banned_ids.add(a["championId"])
-    my_action, my_locked = None, False
+    my_action, my_locked, action_champ = None, False, 0
     for group in s.get("actions", []):
         for a in group:
             if a.get("actorCellId") == me and a.get("isInProgress") and not a.get("completed"):
                 my_action = a.get("type")
-            if a.get("actorCellId") == me and a.get("type") == "pick" and a.get("completed"):
-                my_locked = True
-    my_champ = mine.get("championId", 0)
+            if a.get("actorCellId") == me and a.get("type") == "pick":
+                if a.get("completed"):
+                    my_locked = True
+                if (a.get("championId") or 0) > 0:
+                    action_champ = a["championId"]  # o campeão que você está escolhendo agora
+    # travado > escolhendo na sua vez > intenção marcada antes da sua vez
+    my_champ = mine.get("championId", 0) or action_champ or mine.get("championPickIntent", 0)
     bench_ids = [b.get("championId") if isinstance(b, dict) else b
                  for b in (s.get("benchChampions") or s.get("benchChampionIds") or [])]
     return {
@@ -488,6 +492,20 @@ def _end_of_game(eog, id2name):
         return None
 
 
+def queue_kind(gs):
+    """Tipo de fila do Summoner's Rift: "ranked", "normal" (escolha alternada/às cegas) ou "swiftplay" (Dinâmico)."""
+    if not isinstance(gs, dict):
+        return None
+    q = (gs.get("gameData") or {}).get("queue") or {}
+    qid = q.get("id")
+    text = " ".join(str(q.get(k) or "") for k in ("description", "detailedDescription", "gameMode", "name")).lower()
+    if qid in (480, 490) or any(w in text for w in ("swift", "quickplay", "dinâm", "dinam", "rápid", "rapid")):
+        return "swiftplay"
+    if qid in (420, 440) or "rank" in text or bool(q.get("isRanked")):
+        return "ranked"
+    return "normal"
+
+
 def ingame_info(gs, me, id2name):
     """Modo e campeões da partida em andamento, a partir de /lol-gameflow/v1/session."""
     if not isinstance(gs, dict):
@@ -516,13 +534,14 @@ def ingame_info(gs, me, id2name):
     pos = str((mine or {}).get("selectedPosition") or "").upper()
     pos = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "MID": "middle", "BOTTOM": "bottom",
            "ADC": "bottom", "UTILITY": "utility", "SUPPORT": "utility"}.get(pos)
-    return {"mode": detect_mode(gs), "champion": name(champ), "champion_id": int(champ),
+    return {"mode": detect_mode(gs), "queue": queue_kind(gs), "champion": name(champ), "champion_id": int(champ),
             "allies": [a for a in allies if a], "position": pos}
 
 
 def watch_client(q, get_install_dir, stop):
     """Roda numa thread: acompanha o cliente e manda mensagens para a janela."""
     lcu, id2name, owned, last, last_phase, game_mode = None, {}, None, None, None, None
+    game_queue = None
     last_process_scan = 0.0
     mode_checked = 0.0
     ingame_sent, ingame_checked, my_puuid = None, 0.0, None
@@ -597,9 +616,11 @@ def watch_client(q, get_install_dir, stop):
                 data = parse_session(session, id2name)
                 data["owned"] = owned or []
                 if game_mode is None or time.time() - mode_checked > 5:  # reconfere o modo durante a seleção
-                    game_mode = detect_mode(lcu.get("/lol-gameflow/v1/session"))
+                    gs_ = lcu.get("/lol-gameflow/v1/session")
+                    game_mode, game_queue = detect_mode(gs_), queue_kind(gs_)
                     mode_checked = time.time()
                 data["mode"] = game_mode
+                data["queue"] = game_queue
                 key = json.dumps(data, sort_keys=True)
                 if key != last:
                     if last is None:

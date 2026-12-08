@@ -1,3 +1,32 @@
+## Novidades da versão 3.9
+
+**Correções**
+- O programa reconhece o campeão que você está escolhendo (também quando só passa o mouse ou marca a intenção) e mostra no topo da seleção as runas e os feitiços dele, com os botões de aplicar, e o caminho de itens até o 6º.
+- "Fortes contra" e "Fracos contra" com dados: a página do campeão usa todos os confrontos da rota.
+- Modo compacto: o botão Expandir voltou a aparecer, Esc e Ctrl+M também saem, e a troca tem animação.
+
+**Tipos de partida**
+- O programa separa Normal, Ranqueada e Dinâmico. No Normal e na Ranqueada, os itens vão até o 6º. No Dinâmico, em que você escolhe campeão e runas antes da fila e as partidas são curtas, a página não mostra runas e sugere menos itens.
+
+**Página do campeão**
+- Mais páginas de runas (até 5), cada uma com o botão de aplicar, e mais opções de feitiços.
+- A ordem de habilidades mostra a imagem e o nome de cada habilidade, incluindo a passiva.
+
+**Seleção de campeões**
+- Aviso de composição: time só com dano físico ou só mágico, sem linha de frente ou com pouco controle de grupo, com campeões da sua lista que resolvem.
+- Itens contra time cheio de dano mágico ou físico, de acordo com a classe do seu campeão.
+- Tempo de força: em que fase da partida você e o seu oponente de rota ganham mais.
+- Dica do confronto do OP.GG (vem em inglês).
+- Ban personalizado: junta o meta com os campeões contra quem você mais perdeu nessa rota.
+
+**Você**
+- Na tela de espera: aviso carinhoso depois de várias derrotas seguidas, quem está ganhando hoje, desafio da semana com barra de progresso e campeões para aprender (parecidos com os seus e fortes no patch).
+
+**Conforto**
+- Temas Hextech dourado, Arcane roxo e Shadow Isles verde, e a arte de um campeão como fundo.
+- Sons curtos (início da seleção, novo melhor campeão e dodge) com volume ajustável.
+- Atalhos: Ctrl+R aplica as runas mostradas, Ctrl+T abre a janela do TFT e Ctrl+M liga e desliga o modo compacto.
+
 ## Novidades da versão 3.8
 
 - **Fila e cliques:** as marcas do TFT usavam uma camada transparente por cima da tela inteira, inclusive do cliente, e isso podia atrapalhar cliques como o de Encontrar partida. Agora a camada só aparece com o jogo na tela, cobre só a faixa da loja, some quando não há nada para marcar e só é mostrada se o Windows confirmar que os cliques passam por ela.

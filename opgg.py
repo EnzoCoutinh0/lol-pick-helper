@@ -280,6 +280,8 @@ class Provider:
         self.loading = False
         self.rev = 0
         self.cache = self._load()
+        if "meta_stats" not in self.cache and isinstance(self.cache.get("meta"), dict):
+            self.cache["meta"]["t"] = 0  # versão antiga sem tier/vitória do meta: busca de novo
         self._compare_cache = {}
         self._compare_client = None
 
@@ -425,19 +427,21 @@ class Provider:
     def _fetch_meta(self):
         if not self.cache["champions"]["data"]:
             self._fetch_champions()
-        fields = [f"data.positions.{p}[].{{champion,play,role_rate}}" for p in ("top", "jungle", "mid", "adc", "support")]
+        fields = [f"data.positions.{p}[].{{champion,play,role_rate,tier,win_rate}}" for p in ("top", "jungle", "mid", "adc", "support")]
         d = self.client.call("lol_list_lane_meta_champions", {"position": "all", "desired_output_fields": fields})
         positions = (d.get("data") or {}).get("positions") or {}
         idx = self._en_index()
-        meta = {}
+        meta, stats = {}, {}
         for p, rows in positions.items():
             for row in rows or []:
                 cid = idx.get(core.norm(row.get("champion")))
                 if cid is not None:
                     meta.setdefault(str(cid), {})[p] = float(row.get("role_rate") or 0)
+                    stats.setdefault(str(cid), {})[p] = {"tier": row.get("tier"), "wr": row.get("win_rate"), "play": row.get("play")}
         if meta:
             with self._lock:
                 self.cache["meta"] = {"t": time.time(), "data": meta}
+                self.cache["meta_stats"] = {"t": time.time(), "data": stats}
 
     def _fetch_matchups(self, cid, pos):
         if not self.cache["champions"]["data"]:
@@ -878,16 +882,50 @@ class Provider:
             prog = next((k for k, v in POS_OPGG.items() if v == name), None)
             if prog:
                 positions.append({"pos": prog, "role_rate": (p.get("stats") or {}).get("role_rate") or 0})
-        rows = []
+        rows, seen = [], set()
+        # listas próprias do OP.GG (com a taxa de vitória do SEU campeão no confronto) vêm primeiro
+        for c in _L(data.get("strong_counters")) + _L(data.get("weak_counters")):
+            cid_, play = c.get("champion_id"), c.get("play") or 0
+            if cid_ is None or not play or int(cid_) in seen:
+                continue
+            wr = c.get("my_win_rate")
+            wr = (wr / 100 if wr and wr > 1 else wr) if wr is not None else (c.get("win") or 0) / play
+            rows.append((int(cid_), wr, play)); seen.add(int(cid_))
         pos_entry = next((p for p in ((data.get("summary") or {}).get("positions") or [])
                           if str(p.get("name", "")).lower() == POS_OPGG[pos]), {}) or {}
         for c in pos_entry.get("counters") or data.get("counters") or []:
             play, win = c.get("play") or 0, c.get("win") or 0
-            if c.get("champion_id") is not None and play:
-                rows.append((int(c["champion_id"]), win / play, play))
+            if c.get("champion_id") is not None and play and int(c["champion_id"]) not in seen:
+                rows.append((int(c["champion_id"]), win / play, play)); seen.add(int(c["champion_id"]))
+        # guia contra o adversário mais comum: todos os confrontos da rota e mais páginas de runas
+        extra_pages, extra_spells = [], []
+        common = sorted(rows, key=lambda r: -r[2])
+        if common:
+            try:
+                g = self._guide(cid, common[0][0], pos)
+                gd = g.get("data") or {}
+                full = [(int(c["champion_id"]), (c.get("win") or 0) / c["play"], c["play"])
+                        for c in gd.get("counters") or [] if c.get("champion_id") is not None and c.get("play")]
+                if len(full) > len(rows):
+                    rows = full
+                extra_pages = [self._page(b) for b in _L(gd.get("runes"))]
+                extra_spells = [{"ids": e.get("ids") or [], "names": e.get("ids_names") or [], "play": e.get("play") or 0,
+                                 "win": e.get("win") or 0} for e in _L(gd.get("summoner_spells"))]
+            except (OPGGError, OSError, ValueError, KeyError):
+                pass
         floor = max(80, int(sum(r[2] for r in rows) * 0.004)) if rows else 0
         rows = [r for r in rows if r[2] >= floor]
         adj = lambda r: (r[1] * r[2] + 0.5 * 200) / (r[2] + 200)
+        pages = list(side.get("rune_pages") or [])
+        for p in extra_pages:  # junta as páginas do guia sem repetir
+            sig = (p["keystone"].get("id"), tuple(r["id"] for r in p["primary_runes"]), tuple(r["id"] for r in p["secondary_runes"]))
+            if all(sig != (q["keystone"].get("id"), tuple(r["id"] for r in q["primary_runes"]), tuple(r["id"] for r in q["secondary_runes"])) for q in pages):
+                pages.append(p)
+        spells = list(side.get("spells_list") or [])
+        for s in extra_spells:
+            if sorted(s["ids"]) not in [sorted(x["ids"]) for x in spells]:
+                spells.append(s)
+        side = {**side, "rune_pages": pages[:5], "spells_list": spells[:4]}
         return {**side,
                 "positions": positions,
                 "starter_list": lst("starter_items", 2), "boots_list": lst("boots", 3),
