@@ -98,6 +98,38 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .ci b{font-size:12px}.ci .its{justify-content:flex-start}
 .ci .its img,.ci .its .ini{width:20px;height:20px}
 .lvl{font-size:11.5px;color:var(--gold);margin:-2px 0 6px}
+html[data-theme="noxus"]{--gold:#E8565B;--gold-dim:#7A1E22;--good:#F2B84B;--bad:#FF8A8F;--abyss:#0D0606;--deep:#1A0C0D;--deep2:#241112;--line:#3E1C1E;--parch:#F3E3DF;--muted:#B39A97}
+html[data-theme="noxus"] .btn{background:linear-gradient(180deg,#F59A9D,#E8565B 45%,#A3282D);border-color:#F59A9D;color:#1A0506}
+html[data-theme="freljord"]{--gold:#8FD3FF;--gold-dim:#2F6C8F;--good:#C6F1FF;--bad:#FF8FA3;--abyss:#050C14;--deep:#0C1A28;--deep2:#112436;--line:#23405A;--parch:#E8F4FF;--muted:#93AFC7}
+html[data-theme="freljord"] .btn{background:linear-gradient(180deg,#CDEBFF,#8FD3FF 45%,#4C93BF);border-color:#CDEBFF;color:#031420}
+html[data-theme="piltover"]{--gold:#E9A25F;--gold-dim:#8A5A2B;--good:#4FD1C5;--bad:#F47A7A;--abyss:#0A0C10;--deep:#151A21;--deep2:#1C232C;--line:#2E3945;--parch:#F1E9DD;--muted:#A5ABB5}
+html[data-theme="piltover"] .btn{background:linear-gradient(180deg,#F6C99C,#E9A25F 45%,#A86A2F);border-color:#F6C99C;color:#1A0F04}
+html[data-theme="ionia"]{--gold:#F49AC1;--gold-dim:#9B4C72;--good:#A6E3A1;--bad:#FF8A80;--abyss:#0F0A10;--deep:#1C1320;--deep2:#251A2B;--line:#3D2B45;--parch:#F7E8F0;--muted:#B9A2B3}
+html[data-theme="ionia"] .btn{background:linear-gradient(180deg,#FAC8DD,#F49AC1 45%,#B85C88);border-color:#FAC8DD;color:#1E0814}
+html[data-theme="neon"]{--gold:#A78BFA;--gold-dim:#5B3BB5;--good:#22D3EE;--bad:#F43F5E;--abyss:#0F0F23;--deep:#1E1C35;--deep2:#27273B;--line:#4C1D95;--parch:#E2E8F0;--muted:#94A3B8}
+html[data-theme="neon"] .btn{background:linear-gradient(180deg,#CBBBFD,#A78BFA 45%,#6D4CE0);border-color:#CBBBFD;color:#0F0A24}
+html[data-theme="arcane"]{--gold:#E879C9;--gold-dim:#8E3C7E;--good:#7FD8FF;--abyss:#0B0716;--deep:#170F2B;--deep2:#1F1438;--line:#3A2A5C}
+html[data-theme="shadow"]{--gold:#5FE3A1;--gold-dim:#2C7A57;--good:#B6F36A;--abyss:#040D0B;--deep:#0B1D19;--deep2:#102722;--line:#1F4239}
+html[data-theme] .app{background:radial-gradient(120% 60% at 50% 0%,var(--deep2) 0%,var(--abyss) 60%)}
+html[data-theme] body{background:var(--abyss)}
+
+.comps{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.cmpb{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:var(--deep);padding:3px;cursor:pointer}
+.cmpb img,.cmpb .ini{width:100%;height:100%;border-radius:5px;object-fit:cover;display:grid;place-items:center;font-size:10px}
+.cmpb.on{border-color:var(--gold);box-shadow:0 0 10px #C8AA6E44}
+.cnt{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--gold);color:#1A1306;font:700 11px var(--display);display:grid;place-items:center;padding:0 4px}
+.craft{display:grid;gap:5px;margin-top:8px}
+.cr{display:flex;gap:8px;align-items:center;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--deep)}
+.cr.fit{border-color:var(--gold);background:#C8AA6E12}
+.cr>img,.cr>.ini{width:30px;height:30px;border-radius:6px;flex:none}
+.cr b{font-size:12.5px;display:block}.cr small{font-size:10.5px;color:var(--muted);display:block}.cr em{font-style:normal;font-size:11px;color:var(--good)}
+.lnk{background:none;border:0;color:var(--gold);font-size:11.5px;cursor:pointer;padding:4px 0}
+.augl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.ag{display:flex;gap:8px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--deep)}
+.ag img{width:36px;height:36px;border-radius:6px;flex:none}
+.ag b{font-size:12.5px}.ag em{font-style:normal;font-size:10.5px;padding:0 5px;border-radius:6px;background:#1F3350}
+.ag.t-ouro em{background:#5A4A1E;color:#F2D27C}.ag.t-prismático em{background:#4A2E66;color:#E2C6FF}.ag.t-prata em{background:#3B4656;color:#D9E1EA}
+.ag p{margin:2px 0 0;font-size:11px;color:var(--muted);line-height:1.35}
 </style>
 </head>
 <body>
@@ -121,7 +153,22 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const api=(n,...a)=>window.pywebview.api[n](...a);
-let S={st:null,phase:"final",key:"",optsFilled:false,wide:false,manualUntil:0,lastLevel:null};
+let S={st:null,phase:"final",key:"",optsFilled:false,wide:false,manualUntil:0,lastLevel:null,comps:[],craft:null,augs:null,augDeck:null};
+async function refreshCraft(){ S.craft=await api("tft_craft", S.comps); S.key=""; render(); }
+function craftHtml(){
+  const c=S.craft; if(!c||!c.components.length) return "";
+  const n=id=>S.comps.filter(x=>x===id).length;
+  return `<h4>Itens a montar</h4><div class="comps">${c.components.map(k=>`<button class="cmpb${n(k.id)?" on":""}" data-comp="${esc(k.id)}" title="${esc(k.name)} (clique: +1, botão direito: -1)">${itemImg(k.id)}${n(k.id)?`<span class="cnt">${n(k.id)}</span>`:""}</button>`).join("")}</div>
+    ${S.comps.length?`<div class="craft">${c.items.length?c.items.map(i=>`<div class="cr${i.for.length?" fit":""}">${itemImg(i.id)}<div><b>${esc(i.name)}</b><small>${esc(i.partNames.join(" + "))}</small>${i.for.length?`<em>para ${esc(i.for.join(", "))}</em>`:""}</div></div>`).join(""):'<p class="msg">Com esses componentes ainda não sai item pronto.</p>'}</div>
+      <button class="lnk" data-clear="1">Limpar componentes</button>`:'<p class="msg">Toque nos componentes que você tem para ver o que dá para montar e em quem usar.</p>'}`;
+}
+function augHtml(){
+  const a=S.augs; if(!a) return '<p class="msg">Carregando aumentos…</p>';
+  if(!a.ok) return `<p class="msg">${esc(a.msg)}</p>`;
+  if(!a.augments.length) return '<p class="msg">Nenhum aumento específico dos traços dessa comp.</p>';
+  return `<div class="augl">${a.augments.map(x=>`<div class="ag t-${esc(String(x.tier).toLowerCase())}"><img src="${esc(x.img)}" alt="" onerror="this.remove()"><div><b>${esc(x.name)}</b> <em>${esc(x.tier)}</em><p>${esc(x.desc)}</p></div></div>`).join("")}</div>
+    <p class="msg">Escolhidos por combinarem com os traços da comp (a Riot não permite mostrar colocação média de aumentos).</p>`;
+}
 function autoPhase(d, lv){ if(!lv||!d) return null; const e=(d.early&&d.early.level)||5, m=(d.middle&&d.middle.level)||7;
   return d.early&&lv<=e ? "early" : d.middle&&lv<=m ? "middle" : "final"; }
 function boardHtml(src, title, cur){
@@ -147,7 +194,9 @@ function itemImg(id){const n=(S.st.items&&S.st.items[id])||human(tftCore(id));
 function render(){
   const st=S.st, d=st.deck;
   if(d && st.level && st.level!==S.lastLevel){ S.lastLevel=st.level; const ap=autoPhase(d, st.level); if(ap && Date.now()>S.manualUntil) S.phase=ap; }
-  const key=JSON.stringify([d&&d.id,S.phase,st.owned,st.ownedNames,st.shop,st.inGame,st.decks.length,st.suggest,S.wide,st.level]);
+  if(S.wide && d && S.augDeck!==d.id){ S.augDeck=d.id; S.augs=null; api("tft_comp_augments", d.id).then(r=>{ S.augs=r; S.key=""; render(); }); }
+  if(!S.craft){ S.craft={components:[],items:[]}; refreshCraft(); }
+  const key=JSON.stringify([d&&d.id,S.phase,st.owned,st.ownedNames,st.shop,st.inGame,st.decks.length,st.suggest,S.wide,st.level,S.comps,S.craft&&S.craft.items.length,!!S.augs]);
   if(key===S.key) return; S.key=key;
   $("deckSel").innerHTML=(d?"":`<option value="">Escolha uma comp</option>`)+st.decks.map(x=>`<option value="${esc(x.id)}" ${d&&x.id===d.id?"selected":""}>${esc((x.tier?x.tier+" · ":"")+x.name)}</option>`).join("");
   $("tier").className="tierb "+esc(d&&d.stat&&d.stat.opTier||"x"); $("tier").textContent=d&&d.stat?d.stat.opTier:"?";
@@ -172,6 +221,7 @@ function render(){
     : "Ligando a leitura da loja…";
   const finalSrc={units:(d.units||[]).map(u=>({characterId:u.key,cell:u.cell}))};
   const boards = S.wide ? `<div class="col-r"><h4 style="margin-top:0">Posicionamento por nível</h4><div class="boards">${phases.map(([k,l])=>boardHtml(k==="final"?finalSrc:d[k], k==="final"?"Final"+(d.units?` (${d.units.length} unidades)`:""):l+(k==="early"?" (início)":" (meio)"), k===curPh)).join("")}</div>
+    <h4>Aumentos que combinam com a comp</h4>${augHtml()}
     <h4>Itens das unidades principais</h4><div class="core-items">${(d.units||[]).filter(u=>(u.items||[]).filter(Boolean).length).map(u=>`<div class="ci">${unitImg(u.key)}<div><b>${esc(nameOf(u.key))}</b><div class="its">${(u.items||[]).filter(Boolean).map(itemImg).join("")}</div></div></div>`).join("")}</div></div>` : "";
   $("main").innerHTML=`${S.wide?'<div class="col-l">':""}${st.level?`<div class="lvl">Nível ${st.level} na sua partida${curPh?`: mostrando ${curPh==="early"?"o início":curPh==="middle"?"o meio":"a comp final"}`:""}</div>`:""}<div class="seg">${phases.map(([k,l])=>`<button aria-pressed="${k===S.phase}" data-p="${k}">${l}${k===curPh?" •":""}</button>`).join("")}</div>
     <div class="count"><span>Toque numa unidade quando já tiver</span><span>faltam <b>${missing}</b> de ${(d.units||[]).length}</span></div>
@@ -183,13 +233,17 @@ function render(){
     <p class="msg${st.shop.error?" err":""}">${esc(shopMsg)}</p>
     ${sug.length?`<h4>Comps para o que você tem</h4><div class="sug">${sug.map(c=>`<button class="sg${c.id===d.id?" cur":""}" data-deck="${esc(c.id)}" title="${esc(c.haveNames.join(", "))}"><span class="tierb ${esc(c.tier||"x")} sm">${esc(c.tier||"?")}</span><span class="sg-n">${esc(c.name)}</span><b>${c.have}/${c.total}</b></button>`).join("")}</div>
       <p class="msg">Suas unidades: ${esc((st.ownedNames||[]).join(", "))}. As compras na loja entram sozinhas; toque numa unidade acima para marcar ou desmarcar.</p>`:""}
+    ${craftHtml()}
     <h4>Traços</h4><div class="traits">${(d.traits||[]).filter(t=>t.style>0).sort((a,b)=>b.style-a.style).map(t=>{const c=tftCore(t.key);return `<span class="trait s${t.style}"><img src="${IMG()}/tft-trait/${kebab(c)}.svg" alt="" onerror="this.remove()">${t.numUnits} ${esc(human(c))}</span>`;}).join("")}</div>${S.wide?"</div>"+boards:""}`;
 }
 document.addEventListener("click",async e=>{
   const p=e.target.closest(".seg button"); if(p){ S.phase=p.dataset.p; S.manualUntil=Date.now()+30000; S.key=""; render(); return; }
+  const cb=e.target.closest(".cmpb"); if(cb){ S.comps.push(cb.dataset.comp); refreshCraft(); return; }
+  if(e.target.closest("[data-clear]")){ S.comps=[]; refreshCraft(); return; }
   const sg=e.target.closest(".sg"); if(sg){ await api("tft_select",sg.dataset.deck); S.key=""; poll(true); return; }
   const u=e.target.closest(".u"); if(u){ await api("tft_toggle_owned",u.dataset.k); S.key=""; poll(true); }
 });
+document.addEventListener("contextmenu",e=>{ const cb=e.target.closest(".cmpb"); if(!cb) return; e.preventDefault(); const i=S.comps.indexOf(cb.dataset.comp); if(i>=0){ S.comps.splice(i,1); refreshCraft(); } });
 $("deckSel").addEventListener("change",async e=>{ if(e.target.value){ await api("tft_select",e.target.value); S.key=""; poll(true); } });
 $("close").addEventListener("click",()=>api("close_tft_overlay"));
 $("collapse").addEventListener("click",()=>{ $("app").classList.toggle("collapsed"); });
@@ -202,7 +256,7 @@ $("offset").addEventListener("change",e=>api("set_tft_options",{shop_offset:+e.t
 $("test").addEventListener("click",async()=>{ $("calib").hidden=false; const r=await api("tft_shop_test"); alertMsg(r.msg,!r.ok); });
 function alertMsg(t,err){ const m=document.createElement("p"); m.className="msg"+(err?" err":""); m.textContent=t; const f=document.querySelector("footer"); f.appendChild(m); setTimeout(()=>m.remove(),8000); }
 async function poll(once){
-  try{ S.st=await api("tft_overlay_state");
+  try{ S.st=await api("tft_overlay_state"); if(S.st.theme) document.documentElement.dataset.theme=S.st.theme;
     if(!S.optsFilled){ S.optsFilled=true; $("optShop").checked=S.st.options.shop; $("optAuto").checked=S.st.options.auto; $("optMark").checked=S.st.options.markGame!==false; $("offset").value=S.st.options.offset; $("offV").textContent=(S.st.options.offset*100).toFixed(1)+"%"; }
     render(); }catch(e){ console.error(e); }
   if(!once) setTimeout(poll,700);

@@ -1229,13 +1229,45 @@ class Provider:
         decks = cl.call("tft_list_meta_decks", {})
         try:
             items = cl.call("tft_list_item_combinations", {"lang": "pt_BR"})
-            item_names = {i.get("apiName"): i.get("name") for i in items.get("data") or []}
+            rows = items.get("data") or []
+            item_names = {i.get("apiName"): i.get("name") for i in rows}
             tft_set = items.get("set")
+            components = {i["apiName"]: i.get("name") for i in rows if i.get("category") == "component" and i.get("apiName")}
+            by_name = {n: k for k, n in components.items()}
+            recipes = {}
+            for i in rows:  # item pronto = dois componentes
+                comp = [by_name.get(n) for n in (i.get("composition") or [])]
+                if i.get("category") in ("core", "emblem") and len(comp) == 2 and all(comp):
+                    recipes[i["apiName"]] = comp
         except OPGGError:
-            item_names, tft_set = {}, None
-        result = {"decks": decks.get("data") or [], "meta": decks.get("metadata") or {}, "items": item_names, "set": tft_set}
+            item_names, tft_set, components, recipes = {}, None, {}, {}
+        result = {"decks": decks.get("data") or [], "meta": decks.get("metadata") or {}, "items": item_names, "set": tft_set,
+                  "components": components, "recipes": recipes}
         self._compare_cache[("tft",)] = (time.time(), result)
         return result
+
+    def profile_of(self, riot_id, region):
+        """Campeões mais jogados de outra conta: [{"id","play","win"}] (não mexe no seu cache)."""
+        name, tag = riot_id.rsplit("#", 1)
+        if self._compare_client is None:
+            self._compare_client = Client(endpoint=self.client.endpoint)
+        d = self._compare_client.call("lol_get_summoner_profile", {
+            "game_name": name.strip(), "tag_line": tag.strip(), "region": REGION_OPGG.get(region, "BR"),
+            "desired_output_fields": ["data.summoner.ranked_most_champions.my_champion_stats[].{id,play,win,lose}"]})
+        summ = (d.get("data") or {}).get("summoner") or {}
+        return [{"id": int(s["id"]), "play": s.get("play") or 0, "win": s.get("win") or 0}
+                for s in ((summ.get("ranked_most_champions") or {}).get("my_champion_stats") or []) if s.get("id") is not None]
+
+    def tft_augments(self):
+        """Todos os aumentos do TFT (nome, descrição, nível e imagem), cache de 12 h."""
+        hit = self._compare_cache.get(("tftaug",))
+        if hit and time.time() - hit[0] < 12 * 3600:
+            return hit[1]
+        d = self._tft_client().call("tft_list_augments", {"lang": "pt_BR"})
+        heads = d.get("headers") or []
+        rows = [dict(zip(heads, r)) for r in d.get("rows") or []]
+        self._compare_cache[("tftaug",)] = (time.time(), rows)
+        return rows
 
     def tft_unit_items(self, unit):
         key = ("tftu", unit)

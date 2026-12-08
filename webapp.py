@@ -341,8 +341,34 @@ class Backend:
             self._drafts.append(entry)
         entry["result"] = "win" if g.get("win") else "loss"
         entry["length"] = g.get("length", 0)
+        for k in ("kda", "cs", "damage", "items"):
+            if g.get(k) is not None:
+                entry[k] = g[k]
+        threading.Thread(target=self._post_game, args=(entry,), daemon=True).start()
         self._save_drafts()
         self._last_game = dict(entry)
+
+    def _post_game(self, entry):
+        """Resumo pós-jogo: comparou a build com a recomendada e com a média do campeão."""
+        try:
+            champ, pos = entry.get("picked"), entry.get("position") or None
+            page = self.champion_page(champ, pos) if champ else {"ok": False}
+            if page.get("ok"):
+                core_ids = [it["id"] for it in ((page.get("core_list") or [{}])[0].get("items") or [])]
+                made = set(entry.get("items") or [])
+                entry["build"] = {"recommended": [{"id": i, "name": n} for i, n in
+                                                  ((it["id"], it["name"]) for it in ((page.get("core_list") or [{}])[0].get("items") or []))],
+                                  "hit": sum(1 for i in core_ids if i in made), "of": len(core_ids)}
+                st = page.get("stats") or {}
+                entry["champWr"] = st.get("win_rate")
+                entry["champKda"] = st.get("kda")
+            with self._lock:
+                self._save_drafts()
+                if self._last_game and self._last_game.get("ts") == entry.get("ts"):
+                    self._last_game = dict(entry)
+            self._stats_rev += 1
+        except Exception:
+            pass
 
     # ---- atualização automática ----------------------------------------
     @staticmethod
@@ -954,7 +980,7 @@ class Backend:
         """Tema de cores, arte de fundo e volume dos sons."""
         with self._lock:
             if "theme" in opts:
-                self._cfg["theme"] = opts["theme"] if opts["theme"] in ("hextech", "arcane", "shadow") else "hextech"
+                self._cfg["theme"] = opts["theme"] if opts["theme"] in ("hextech", "arcane", "shadow", "noxus", "freljord", "piltover", "ionia", "neon") else "hextech"
             if "bg" in opts:
                 self._cfg["bg_champ"] = self._canon(opts["bg"]) if opts["bg"] else ""
             if "volume" in opts:
@@ -1596,6 +1622,9 @@ class Backend:
             row[k] = self._champ_obj(d[k]) if d.get(k) else None
         row["followed"] = bool(d.get("recommended") and d.get("picked")
                                and core.norm(d["recommended"]) == core.norm(d["picked"]))
+        for k in ("kda", "cs", "damage", "build", "champWr", "champKda"):
+            if d.get(k) is not None:
+                row[k] = d[k]
         return row
 
     def get_history(self):
@@ -1605,6 +1634,130 @@ class Backend:
             agg = lambda rs: {"games": len(rs), "wins": sum(1 for r in rs if r["result"] == "win")}
             return {"rows": rows, "followed": agg([r for r in done if r["followed"]]),
                     "other": agg([r for r in done if not r["followed"]])}
+
+    def get_evolution(self, champ=None, pos=None):
+        """Desempenho por semana (histórico do programa + últimas partidas do OP.GG)."""
+        import datetime as _dt
+        games = {}
+        for d in self._drafts:
+            if d.get("result") and d.get("picked"):
+                games[("d", d.get("ts"))] = {"ts": float(d.get("ts") or 0), "champ": self._canon(d["picked"]),
+                                             "pos": d.get("position") or "", "win": d["result"] == "win"}
+        for g in self._opgg.my_games(self._riot_key()):
+            try:
+                t = _dt.datetime.fromisoformat(str(g.get("ts", "")).replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                continue
+            name = self._champs.get(g["champ"], {}).get("name")
+            if name and not any(abs(v["ts"] - t) < 1800 and v["champ"] == name for v in games.values()):
+                games[("o", t)] = {"ts": t, "champ": name, "pos": g.get("pos") or "", "win": bool(g.get("win"))}
+        rows = sorted(games.values(), key=lambda g: g["ts"])
+        champs = sorted({g["champ"] for g in rows})
+        if champ:
+            rows = [g for g in rows if g["champ"] == champ]
+        if pos:
+            rows = [g for g in rows if g["pos"] == pos]
+        weeks = {}
+        for g in rows:
+            d = _dt.date.fromtimestamp(g["ts"])
+            monday = d - _dt.timedelta(days=d.weekday())
+            wk = weeks.setdefault(monday.isoformat(), {"week": monday.strftime("%d/%m"), "games": 0, "wins": 0})
+            wk["games"] += 1
+            wk["wins"] += 1 if g["win"] else 0
+        return {"weeks": [weeks[k] for k in sorted(weeks)][-12:], "champions": champs, "total": len(rows)}
+
+    def friend_compare(self, riot_id, region=None):
+        """Compara os seus campeões com os de outra pessoa (perfil público do OP.GG)."""
+        riot_id = re.sub(r"\s*#\s*", "#", str(riot_id or "").strip())
+        if "#" not in riot_id:
+            return {"ok": False, "msg": "Digite o Riot ID completo, com a tag (ex.: Nome#BR1)."}
+        region = region or self._cfg.get("region", "br1")
+        try:
+            friend = self._opgg.profile_of(riot_id, region)
+        except opgg.OPGGError as e:
+            return {"ok": False, "msg": str(e)}
+        except (urllib.error.URLError, OSError, ValueError):
+            return {"ok": False, "msg": "Sem conexão com o OP.GG."}
+        mine = {c["id"]: {"id": c["id"], "play": c["games"], "win": c["wins"]} for c in self._opgg.my_champions(self._riot_key())}
+        rows, both = [], []
+        for e in friend[:12]:
+            cid = e["id"]
+            if cid not in self._champs:
+                continue
+            m = mine.get(cid)
+            row = {**self._champ_obj(self._champs[cid]["name"]), "fGames": e["play"], "fWr": round(e["win"] / e["play"] * 100) if e["play"] else 0}
+            if m and m.get("play"):
+                row.update(mGames=m["play"], mWr=round((m.get("win") or 0) / m["play"] * 100))
+                both.append(row)
+            rows.append(row)
+        my_top = sorted(mine.values(), key=lambda e: -(e.get("play") or 0))[:3]
+        roles = lambda cid: self._roles(cid)[:1]
+        duo = []
+        for a in my_top:
+            for b in friend[:5]:
+                ra, rb = roles(a["id"]), roles(b["id"])
+                pair = {tuple(ra), tuple(rb)}
+                good = pair in ({("bottom",), ("utility",)}, {("jungle",), ("middle",)}, {("jungle",), ("top",)})
+                if good and a["id"] in self._champs and b["id"] in self._champs:
+                    duo.append({"me": self._champ_obj(self._champs[a["id"]]["name"]), "friend": self._champ_obj(self._champs[b["id"]]["name"]),
+                                "why": f"{core.POS_LABEL.get(ra[0], '')} + {core.POS_LABEL.get(rb[0], '')}"})
+        return {"ok": True, "friend": riot_id, "rows": rows, "both": both, "duo": duo[:3]}
+
+    def patch_changes(self):
+        """O que mudou no patch novo nos campeões da sua lista (atributos e tempos de recarga, pelo Data Dragon)."""
+        path = os.path.join(core.data_dir(), "patch_changes.json")
+        champs = sorted({self._canon(c["champ"]) for l in self._cfg["pool"].values() for c in l})
+        try:
+            cached = json.load(open(path, encoding="utf-8"))
+            if cached.get("v") == self._dd_version and cached.get("champs") == champs:
+                return cached["data"]
+        except (OSError, ValueError, KeyError):
+            pass
+        try:
+            with urllib.request.urlopen(f"{core.DDRAGON}/api/versions.json", timeout=10) as r:
+                versions = json.loads(r.read().decode("utf-8"))
+            cur = self._dd_version if self._dd_version in versions else versions[0]
+            prev = versions[versions.index(cur) + 1]
+        except (urllib.error.URLError, OSError, ValueError, IndexError):
+            return {"ok": False, "msg": "Não consegui ver as versões do jogo."}
+        label = {"hp": "Vida", "hpperlevel": "Vida por nível", "mp": "Mana", "armor": "Armadura", "armorperlevel": "Armadura por nível",
+                 "spellblock": "Resistência mágica", "attackdamage": "Dano de ataque", "attackdamageperlevel": "Dano de ataque por nível",
+                 "attackspeedperlevel": "Vel. de ataque por nível", "movespeed": "Velocidade", "attackrange": "Alcance",
+                 "hpregen": "Regeneração de vida", "attackspeed": "Velocidade de ataque"}
+        def get(ver, alias):
+            with urllib.request.urlopen(f"{core.DDRAGON}/cdn/{ver}/data/pt_BR/champion/{alias}.json", timeout=10) as r:
+                return (json.loads(r.read().decode("utf-8")).get("data") or {}).get(alias) or {}
+        out = []
+        for name in champs:
+            alias = self._alias(name)
+            try:
+                a, b = get(prev, alias), get(cur, alias)
+            except (urllib.error.URLError, OSError, ValueError):
+                continue
+            changes = []
+            for k, lbl in label.items():
+                x, y = (a.get("stats") or {}).get(k), (b.get("stats") or {}).get(k)
+                if x is not None and y is not None and abs(x - y) > 1e-9:
+                    changes.append({"what": lbl, "from": x, "to": y, "buff": (y > x) != (k in ())})
+            for key, sa, sb in zip("QWER", a.get("spells") or [], b.get("spells") or []):
+                if sa.get("cooldown") != sb.get("cooldown"):
+                    changes.append({"what": f"Recarga do {key} ({sb.get('name')})", "from": sa.get("cooldownBurn"),
+                                    "to": sb.get("cooldownBurn"), "buff": sum(sb.get("cooldown") or [0]) < sum(sa.get("cooldown") or [0])})
+                if sa.get("cost") != sb.get("cost"):
+                    changes.append({"what": f"Custo do {key} ({sb.get('name')})", "from": sa.get("costBurn"),
+                                    "to": sb.get("costBurn"), "buff": sum(sb.get("cost") or [0]) < sum(sa.get("cost") or [0])})
+                if sa.get("rangeBurn") != sb.get("rangeBurn"):
+                    changes.append({"what": f"Alcance do {key} ({sb.get('name')})", "from": sa.get("rangeBurn"),
+                                    "to": sb.get("rangeBurn"), "buff": True})
+            if changes:
+                out.append({**self._champ_obj(name), "changes": changes,
+                            "verdict": "buff" if all(c["buff"] for c in changes) else "nerf" if not any(c["buff"] for c in changes) else "ajuste"})
+        data = {"ok": True, "from": prev, "to": cur, "champions": out, "checked": len(champs)}
+        try:
+            json.dump({"v": self._dd_version, "champs": champs, "data": data}, open(path, "w", encoding="utf-8"))
+        except OSError:
+            pass
+        return data
 
     def clear_history(self):
         with self._lock:
@@ -1804,6 +1957,59 @@ class Backend:
         found = [s["text"] or "(vazio)" for s in slots]
         return {"ok": True, "msg": "Loja lida: " + " | ".join(found), "image": path}
 
+    def tft_craft(self, components):
+        """Componentes que você tem -> itens prontos possíveis, os da sua comp primeiro, com quem deve usar."""
+        _hit = self._opgg._compare_cache.get(("tft",))
+        meta = _hit[1] if _hit else {}
+        recipes, names = meta.get("recipes") or {}, meta.get("items") or {}
+        deck, _ = self._tft_deck()
+        holders = {}
+        for u in (deck or {}).get("units", []):
+            for it in u.get("items") or []:
+                if it:
+                    holders.setdefault(it, []).append(self.tft_unit_name(u["key"]))
+        have = {}
+        for c in components or []:
+            have[c] = have.get(c, 0) + 1
+        out = []
+        for item, (a, b) in recipes.items():
+            ok = have.get(a, 0) >= (2 if a == b else 1) and have.get(b, 0) >= 1
+            if ok:
+                out.append({"id": item, "name": names.get(item, item), "parts": [a, b],
+                            "partNames": [names.get(a, a), names.get(b, b)], "for": holders.get(item, [])})
+        out.sort(key=lambda x: (not x["for"], x["name"]))
+        return {"items": out[:24], "components": [{"id": k, "name": v} for k, v in (meta.get("components") or {}).items()]}
+
+    def tft_comp_augments(self, deck_id=None):
+        """Aumentos que combinam com os traços da comp (pelo nome do traço no aumento, não por estatística)."""
+        try:
+            augs = self._opgg.tft_augments()
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Não consegui buscar os aumentos ({e})."}
+        deck, _ = self._tft_deck()
+        if deck_id:
+            hit = self._opgg._compare_cache.get(("tft",))
+            deck = next((d for d in (hit[1]["decks"] if hit else []) if d.get("id") == deck_id), deck)
+        if not deck:
+            return {"ok": False, "msg": "Escolha uma comp."}
+        traits = []
+        for t in sorted(deck.get("traits") or [], key=lambda t: -(t.get("style") or 0)):
+            core_ = re.sub(r"^(TFT\d+_|DA_\d+_|DA_)", "", str(t.get("key", "")))
+            core_ = re.sub(r"\d+$", "", core_)
+            if core_ and (t.get("style") or 0) > 0:
+                traits.append(core_.lower())
+        tier_pt = {"silver": "Prata", "gold": "Ouro", "prism": "Prismático", "prismatic": "Prismático"}
+        found = []
+        for a in augs:
+            api = str(a.get("apiName", "")).lower()
+            hit_t = next((t for t in traits if t and (t in api or (len(t) > 4 and t.rstrip("s") in api))), None)
+            if hit_t:
+                found.append({"name": a.get("name"), "desc": re.sub(r"<[^>]+>", " ", str(a.get("desc") or "")).strip(),
+                              "tier": tier_pt.get(str(a.get("tier")).lower(), a.get("tier")), "img": a.get("imageUrl"),
+                              "trait": hit_t, "rank": traits.index(hit_t)})
+        found.sort(key=lambda a: (a["rank"], {"Prismático": 0, "Ouro": 1, "Prata": 2}.get(a["tier"], 3)))
+        return {"ok": True, "augments": found[:12]}
+
     def tft_overlay_state(self):
         deck, meta = self._tft_deck()
         st = self._shop.state
@@ -1823,6 +2029,7 @@ class Backend:
             "suggest": self._tft_suggest(),
             "phase": self._phase,
             "level": st.get("level"),
+            "theme": self._cfg.get("theme", "hextech"),
             "shop": {"running": st.get("running"), "error": st.get("error"), "updated": st.get("updated"),
                      "slots": [{**s, "name": names.get(s["unit"]) if s.get("unit") else None} for s in st.get("slots", [])]},
             "options": {"auto": bool(self._cfg.get("tft_auto_overlay", True)),

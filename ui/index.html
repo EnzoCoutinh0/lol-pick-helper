@@ -697,7 +697,8 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
 @keyframes toastIn{from{transform:translate(-50%,40px) scale(.9)}}
 .mode-badge{animation:badgeShine 3s linear infinite;background-size:200% 100%!important;background-image:linear-gradient(90deg,#C8AA6E,#FFF6DD,#C8AA6E)!important;color:#1A1306!important}
 @keyframes badgeShine{to{background-position:-200% 0}}
-.fx-choice{display:flex;gap:8px;margin-top:8px}
+.fx-choice{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#themeSeg button{flex:1 1 30%;min-width:120px}
 @media (prefers-reduced-motion:reduce){#fx,#intro{display:none}.tilt{transform:none!important}}
 body.fx-lite .tilt{transform:none!important}
 body.fx-lite .enter,body.fx-lite .hero.reveal *{animation:none!important}
@@ -987,10 +988,54 @@ body[data-theme="arcane"]{--gold:#E879C9;--gold-dim:#8E3C7E;--good:#7FD8FF;--aby
 body[data-theme="shadow"]{--gold:#5FE3A1;--gold-dim:#2C7A57;--good:#B6F36A;--abyss:#040D0B;--deep:#0B1D19;--deep2:#102722;--line:#1F4239}
 body[data-theme="arcane"] .btn.primary{background:linear-gradient(180deg,#F7A8E2,#E879C9 45%,#A1488E);border-color:#F7A8E2;color:#1A0716}
 body[data-theme="shadow"] .btn.primary{background:linear-gradient(180deg,#A8F5CB,#5FE3A1 45%,#2C9A6B);border-color:#A8F5CB;color:#02140D}
+body[data-theme="noxus"]{--gold:#E8565B;--gold-dim:#7A1E22;--good:#F2B84B;--bad:#FF8A8F;--abyss:#0D0606;--deep:#1A0C0D;--deep2:#241112;--line:#3E1C1E;--parch:#F3E3DF;--muted:#B39A97}
+body[data-theme="noxus"] .btn.primary{background:linear-gradient(180deg,#F59A9D,#E8565B 45%,#A3282D);border-color:#F59A9D;color:#1A0506}
+body[data-theme="freljord"]{--gold:#8FD3FF;--gold-dim:#2F6C8F;--good:#C6F1FF;--bad:#FF8FA3;--abyss:#050C14;--deep:#0C1A28;--deep2:#112436;--line:#23405A;--parch:#E8F4FF;--muted:#93AFC7}
+body[data-theme="freljord"] .btn.primary{background:linear-gradient(180deg,#CDEBFF,#8FD3FF 45%,#4C93BF);border-color:#CDEBFF;color:#031420}
+body[data-theme="piltover"]{--gold:#E9A25F;--gold-dim:#8A5A2B;--good:#4FD1C5;--bad:#F47A7A;--abyss:#0A0C10;--deep:#151A21;--deep2:#1C232C;--line:#2E3945;--parch:#F1E9DD;--muted:#A5ABB5}
+body[data-theme="piltover"] .btn.primary{background:linear-gradient(180deg,#F6C99C,#E9A25F 45%,#A86A2F);border-color:#F6C99C;color:#1A0F04}
+body[data-theme="ionia"]{--gold:#F49AC1;--gold-dim:#9B4C72;--good:#A6E3A1;--bad:#FF8A80;--abyss:#0F0A10;--deep:#1C1320;--deep2:#251A2B;--line:#3D2B45;--parch:#F7E8F0;--muted:#B9A2B3}
+body[data-theme="ionia"] .btn.primary{background:linear-gradient(180deg,#FAC8DD,#F49AC1 45%,#B85C88);border-color:#FAC8DD;color:#1E0814}
+body[data-theme="neon"]{--gold:#A78BFA;--gold-dim:#5B3BB5;--good:#22D3EE;--bad:#F43F5E;--abyss:#0F0F23;--deep:#1E1C35;--deep2:#27273B;--line:#4C1D95;--parch:#E2E8F0;--muted:#94A3B8}
+body[data-theme="neon"] .btn.primary{background:linear-gradient(180deg,#CBBBFD,#A78BFA 45%,#6D4CE0);border-color:#CBBBFD;color:#0F0A24}
 #bgArt{position:fixed;inset:0 0 0 64px;z-index:0;pointer-events:none;background-size:cover;background-position:center 20%;opacity:0;transition:opacity .8s}
 #bgArt.on{opacity:.16}
 #bgArt::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--abyss) 0%,transparent 40%,transparent 70%,var(--abyss) 100%)}
 body.compact #bgArt{left:0}
+
+.pg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.pg b{color:var(--parch)}
+.evo-f{display:flex;gap:10px;margin-bottom:12px;max-width:640px}
+.evo-p{max-width:700px}
+svg.evo{width:100%;height:auto}
+svg.evo .bar{fill:#2A4366;opacity:.8}
+svg.evo .ln{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linejoin:round}
+svg.evo .pt{fill:var(--gold);stroke:var(--abyss);stroke-width:2}
+svg.evo .mid{stroke:#ffffff22;stroke-dasharray:4 4}
+svg.evo .ax{fill:var(--muted);font-size:11px}
+.fr{display:grid;grid-template-columns:30px 140px 1fr 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.fr .face{width:30px;height:30px;border-radius:50%;overflow:hidden}.fr .face img{width:100%;height:100%;object-fit:cover}
+.duos{display:grid;gap:8px}
+.duo{display:flex;align-items:center;gap:8px;font-size:13px}.duo img,.duo .ini{width:30px;height:30px;border-radius:50%}.duo small{color:var(--muted);margin-left:auto}
+.pc{max-width:640px}
+.pc-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}.pc-h img,.pc-h .ini{width:32px;height:32px;border-radius:50%}
+.vd{margin-left:auto;font-size:11.5px;padding:2px 8px;border-radius:10px;background:#1F3350}.vd.buff{background:#0E3A38;color:var(--good)}.vd.nerf{background:#3A1220;color:var(--bad)}
+.pc-r{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px dashed #1F3350}
+
+/* elementos com azul fixo passam a seguir o tema escolhido */
+body[data-theme]:not([data-theme="hextech"]) .seg button[aria-pressed="true"],
+body[data-theme]:not([data-theme="hextech"]) .seg button[aria-selected="true"]{background:var(--deep2);color:var(--parch);box-shadow:inset 0 0 0 1px var(--gold-dim)}
+body[data-theme]:not([data-theme="hextech"]) :is(.panel,.hero-build,.note-box,.comp,.cand,.lastgame,.acct,.card,.cp-box,.counters,.ct,.me-card,.mypick,.arena-pick,.picker,.cp-c,.cp-o,.cp-li,.cw-c,.ban,.alt,.btn:not(.primary),.inp,.seg,.cp-rtabs button,.aug,.slot,.hrow){
+  background-color:var(--deep);background-image:var(--corners),linear-gradient(160deg,var(--deep2),var(--deep) 65%);background-repeat:no-repeat;border-color:var(--line)}
+body[data-theme]:not([data-theme="hextech"]) :is(.btn:not(.primary),.inp,.seg,.cp-c,.cp-o,.cw-c,.ban,.slot,.aug,.cp-rtabs button){background-image:none}
+body[data-theme]:not([data-theme="hextech"]) .rail{background:linear-gradient(180deg,var(--deep2),var(--abyss) 70%)}
+body[data-theme]:not([data-theme="hextech"]) .logo{background:linear-gradient(135deg,var(--gold),var(--gold-dim))}
+body[data-theme]:not([data-theme="hextech"]) main{background-color:var(--abyss)}
+body[data-theme]:not([data-theme="hextech"]) .comp-box{background:linear-gradient(120deg,var(--deep2),var(--deep) 60%)}
+
+body[data-theme]:not([data-theme="hextech"]) main{background:radial-gradient(120% 80% at 70% -10%,var(--deep2),transparent 60%),radial-gradient(90% 70% at -10% 110%,var(--deep),transparent 60%),var(--abyss)}
+body[data-theme]:not([data-theme="hextech"]) main::before{opacity:.25;filter:hue-rotate(0deg)}
+body[data-theme]:not([data-theme="hextech"]) .rail .glider{background:radial-gradient(circle at 50% 40%,var(--deep2),var(--deep) 70%);box-shadow:inset 0 0 0 1px var(--gold-dim),0 0 22px var(--gold-dim)}
 </style>
 </head>
 <body>
@@ -1071,7 +1116,19 @@ body.compact #bgArt{left:0}
     <section class="view" id="v-history" aria-label="Histórico">
       <div class="view-head"><div><h1>Histórico</h1>
         <p>O que o programa recomendou, o que você escolheu e como terminou cada partida.</p></div></div>
-      <div id="histOut"></div>
+      <div class="seg" id="histTabs" role="tablist" style="max-width:640px;margin-bottom:16px">
+        <button role="tab" data-ht="games" aria-pressed="true">Partidas</button><button role="tab" data-ht="evo">Evolução</button>
+        <button role="tab" data-ht="friend">Comparar com amigo</button><button role="tab" data-ht="patch">Notas do patch</button></div>
+      <div id="histOut" data-tab="games"></div>
+      <div id="evoOut" data-tab="evo" hidden></div>
+      <div id="friendOut" data-tab="friend" hidden>
+        <div class="panel" style="max-width:640px"><h2>Comparar com um amigo</h2><p>Digite o Riot ID de outra pessoa para comparar campeões, taxa de vitória e ver duplas que combinam.</p>
+          <div class="two" style="margin-top:10px"><input class="inp" id="friendId" placeholder="Nome#BR1"><button class="btn primary" id="friendGo">Comparar</button></div></div>
+        <div id="friendRes"></div></div>
+      <div id="patchOut" data-tab="patch" hidden>
+        <div class="panel" style="max-width:640px"><h2>O que mudou no patch</h2><p>Compara os números do patch anterior com o atual para os campeões da sua lista: atributos, tempos de recarga, custos e alcances (Data Dragon da Riot). Mudanças de dano das habilidades não aparecem nesses dados.</p>
+          <div class="btns" style="margin-top:10px"><button class="btn primary" id="patchGo">Ver mudanças</button></div></div>
+        <div id="patchRes"></div></div>
     </section>
 
     <!-- ESTATÍSTICAS -->
@@ -1149,7 +1206,7 @@ body.compact #bgArt{left:0}
         <div class="panel">
           <h2>Aparência e sons</h2>
           <p>Tema de cores</p>
-          <div class="seg fx-choice" id="themeSeg"><button data-theme="hextech">Hextech dourado</button><button data-theme="arcane">Arcane roxo</button><button data-theme="shadow">Shadow Isles verde</button></div>
+          <div class="seg fx-choice" id="themeSeg"><button data-theme="hextech">Hextech dourado</button><button data-theme="arcane">Arcane roxo</button><button data-theme="shadow">Shadow Isles verde</button><button data-theme="noxus">Noxus carmesim</button><button data-theme="freljord">Freljord gelo</button><button data-theme="piltover">Piltover cobre</button><button data-theme="ionia">Ionia sakura</button><button data-theme="neon">Neon esports</button></div>
           <p style="margin-top:12px">Arte de fundo: <b id="bgName">nenhuma</b></p>
           <div class="btns" style="margin-top:6px"><button class="btn" id="bgPick">Escolher campeão</button><button class="btn" id="bgClear">Tirar</button></div>
           <p style="margin-top:12px">Volume dos sons: <b id="volV"></b></p>
@@ -1481,6 +1538,51 @@ document.addEventListener("keydown", e=>{
   if(k==="r"){ e.preventDefault(); const b=[...document.querySelectorAll(".view.on .btn")].find(x=>x.textContent.includes("Aplicar runas")); if(b) b.click(); else toast("Nenhuma página de runas na tela agora.", true); }
   else if(k==="t"){ e.preventDefault(); api("open_tft_overlay"); }
   else if(k==="m"){ e.preventDefault(); setCompact(!document.body.classList.contains("compact")); }
+});
+
+/* ---------- histórico: abas ---------- */
+$("histTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-ht]"); if(!b) return;
+  document.querySelectorAll("#histTabs button").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+  document.querySelectorAll("#v-history [data-tab]").forEach(d=>d.hidden = d.dataset.tab!==b.dataset.ht);
+  if(b.dataset.ht==="evo") renderEvo(); });
+S.evo={champ:"",pos:""};
+async function renderEvo(){
+  const box=$("evoOut"); box.innerHTML='<p class="rp-sub"><span class="spin"></span>Montando o gráfico…</p>';
+  let r; try{ r=await api("get_evolution", S.evo.champ||null, S.evo.pos||null); }catch(e){ box.innerHTML=`<p class="rp-sub">${esc(String(e))}</p>`; return; }
+  const W=640,H=220,P=34, n=r.weeks.length, maxG=Math.max(1,...r.weeks.map(w=>w.games));
+  const x=i=>P+(n<=1?(W-2*P)/2:i*(W-2*P)/(n-1)), yW=v=>H-P-(v-0)*(H-2*P), yG=g=>H-P-g/maxG*(H-2*P)*0.6;
+  const line=r.weeks.map((w,i)=>`${i?"L":"M"}${x(i).toFixed(1)} ${yW(w.wins/w.games).toFixed(1)}`).join(" ");
+  const chart = n ? `<svg class="evo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Taxa de vitória por semana">
+      <line x1="${P}" x2="${W-P}" y1="${yW(.5)}" y2="${yW(.5)}" class="mid"/><text x="${W-P+4}" y="${yW(.5)+4}" class="ax">50%</text>
+      ${r.weeks.map((w,i)=>`<rect x="${x(i)-9}" y="${yG(w.games)}" width="18" height="${H-P-yG(w.games)}" rx="3" class="bar"><title>${w.games} partidas</title></rect>`).join("")}
+      <path d="${line}" class="ln"/>${r.weeks.map((w,i)=>`<circle cx="${x(i)}" cy="${yW(w.wins/w.games)}" r="4.5" class="pt"><title>Semana de ${w.week}: ${Math.round(w.wins/w.games*100)}% em ${w.games} partidas</title></circle><text x="${x(i)}" y="${H-P+16}" class="ax" text-anchor="middle">${w.week}</text>`).join("")}
+    </svg>` : '<p class="rp-sub">Ainda não há partidas suficientes para esse filtro.</p>';
+  box.innerHTML=`<div class="evo-f"><select class="inp" id="evoChamp"><option value="">Todos os campeões</option>${r.champions.map(c=>`<option ${c===S.evo.champ?"selected":""}>${esc(c)}</option>`).join("")}</select>
+      <select class="inp" id="evoPos"><option value="">Todas as rotas</option>${POS.map(([p,l])=>`<option value="${p}" ${p===S.evo.pos?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="panel evo-p">${chart}<p class="rp-sub"><span class="lg op" style="background:var(--gold)"></span>taxa de vitória por semana <span class="lg me" style="background:#2A4366"></span>partidas na semana. ${r.total} partidas no total (histórico do programa e últimas partidas do OP.GG).</p></div>`;
+  $("evoChamp").onchange=e=>{ S.evo.champ=e.target.value; renderEvo(); };
+  $("evoPos").onchange=e=>{ S.evo.pos=e.target.value; renderEvo(); };
+}
+$("friendGo").addEventListener("click", async ()=>{
+  const id=$("friendId").value.trim(); const box=$("friendRes"); if(!id) return;
+  box.innerHTML='<p class="rp-sub"><span class="spin"></span>Buscando no OP.GG…</p>';
+  let r; try{ r=await api("friend_compare", id); }catch(e){ r={ok:false,msg:String(e)}; }
+  if(!r.ok){ box.innerHTML=`<p class="rp-sub bad-t">${esc(r.msg)}</p>`; return; }
+  const row=c=>`<div class="fr"><span class="face">${pic(c.name,"icon",c.alias)}</span><b>${esc(c.name)}</b>
+      <span>${esc(r.friend.split("#")[0])}: <b class="${c.fWr>=50?"good-t":"bad-t"}">${c.fWr}%</b> em ${c.fGames}</span>
+      <span>${c.mGames?`você: <b class="${c.mWr>=50?"good-t":"bad-t"}">${c.mWr}%</b> em ${c.mGames}`:'<i class="rp-sub">você não joga</i>'}</span></div>`;
+  box.innerHTML=`${r.duo.length?`<div class="panel"><h2>Duplas que combinam</h2><div class="duos">${r.duo.map(d=>`<div class="duo">${pic(d.me.name,"icon",d.me.alias)}<b>${esc(d.me.name)}</b><span>+</span>${pic(d.friend.name,"icon",d.friend.alias)}<b>${esc(d.friend.name)}</b><small>${esc(d.why)}</small></div>`).join("")}</div></div>`:""}
+    ${r.both.length?`<div class="panel"><h2>Campeões que vocês dois jogam</h2>${r.both.map(row).join("")}</div>`:""}
+    <div class="panel"><h2>Campeões mais jogados de ${esc(r.friend)}</h2>${r.rows.map(row).join("")}</div>`;
+});
+$("patchGo").addEventListener("click", async ()=>{
+  const box=$("patchRes"); box.innerHTML='<p class="rp-sub"><span class="spin"></span>Comparando os dois patches (pode levar alguns segundos)…</p>';
+  let r; try{ r=await api("patch_changes"); }catch(e){ r={ok:false,msg:String(e)}; }
+  if(!r.ok){ box.innerHTML=`<p class="rp-sub bad-t">${esc(r.msg)}</p>`; return; }
+  const v=s=>String(s).replace(/\./g,",");
+  box.innerHTML=`<p class="rp-sub">Do ${esc(r.from)} para o ${esc(r.to)}: ${r.champions.length} de ${r.checked} campeões da sua lista mudaram.</p>
+    ${r.champions.map(c=>`<div class="panel pc"><div class="pc-h">${pic(c.name,"icon",c.alias)}<b>${esc(c.name)}</b><span class="vd ${c.verdict}">${c.verdict==="buff"?"Melhorou":c.verdict==="nerf"?"Piorou":"Ajustes"}</span></div>
+      ${c.changes.map(x=>`<div class="pc-r"><span>${esc(x.what)}</span><span>${esc(v(x.from))} → <b class="${x.buff?"good-t":"bad-t"}">${esc(v(x.to))}</b></span></div>`).join("")}</div>`).join("") || '<p class="rp-sub">Nenhum número mudou nos seus campeões.</p>'}`;
 });
 /* entradas escalonadas logo depois de trocar de tela */
 S.enterUntil = performance.now() + 3200;
@@ -1839,6 +1941,15 @@ async function afterModeRender(L){
 
 function focusOn(champ){ S.focus = champ; S.lastLiveKey=""; renderLive(); }
 
+function postGameHtml(lg){
+  const parts=[];
+  if(lg.kda) parts.push(`<span><b>${lg.kda.join("/")}</b> KDA ${((lg.kda[0]+lg.kda[2])/Math.max(1,lg.kda[1])).toFixed(1).replace(".",",")}${lg.champKda?` <small>(média do ${esc(lg.picked.name)}: ${String(lg.champKda.toFixed?lg.champKda.toFixed(1):lg.champKda).replace(".",",")})</small>`:""}</span>`);
+  if(lg.cs!=null && lg.length) parts.push(`<span><b>${lg.cs}</b> de farm (${(lg.cs/(lg.length/60)).toFixed(1).replace(".",",")} por min)</span>`);
+  if(lg.damage) parts.push(`<span><b>${Number(lg.damage).toLocaleString("pt-BR")}</b> de dano em campeões</span>`);
+  if(lg.build) parts.push(`<span>Build: <b class="${lg.build.hit>=2?"good-t":"bad-t"}">${lg.build.hit} de ${lg.build.of}</b> itens principais recomendados</span>`);
+  if(lg.champWr) parts.push(`<span>${esc(lg.picked.name)} vence ${(lg.champWr*100).toFixed(1).replace(".",",")}% das partidas na média</span>`);
+  return parts.length?`<div class="pg">${parts.join("")}</div>`:"";
+}
 function meHtml(){
   const m=S.state&&S.state.me; if(!m) return "";
   let out="";
@@ -1862,7 +1973,8 @@ function waitingHtml(){
   const lg = S.state && S.state.lastGame;
   const last = lg && lg.picked ? `<div class="lastgame"><div class="face">${pic(lg.picked.name,"icon",lg.picked.alias)}</div>
       <div><b class="${lg.result==="win"?"good-t":lg.result==="loss"?"bad-t":""}">${lg.result==="win"?"Vitória":lg.result==="loss"?"Derrota":"Partida registrada"} com ${esc(lg.picked.name)}</b>
-      <p>${lg.recommended?(lg.followed?"Você seguiu a recomendação.":`A recomendação era ${esc(lg.recommended.name)}.`):""}${lg.lane?` Adversário de rota: ${esc(lg.lane.name)}.`:""} <button class="link" style="color:var(--gold)" onclick="show('history')">Ver histórico</button></p></div></div>` : "";
+      <p>${lg.recommended?(lg.followed?"Você seguiu a recomendação.":`A recomendação era ${esc(lg.recommended.name)}.`):""}${lg.lane?` Adversário de rota: ${esc(lg.lane.name)}.`:""} <button class="link" style="color:var(--gold)" onclick="show('history')">Ver histórico</button></p>
+      ${postGameHtml(lg)}</div></div>` : "";
   return `<div class="view-head"><div></div><div class="status-line">${esc(S.state?S.state.status.text:"")}</div></div>
     <div class="waiting">${last}<div class="orb" aria-hidden="true"><svg viewBox="0 0 170 170">
       <g class="r1"><circle cx="85" cy="85" r="80" fill="none" stroke="#C8AA6E" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="40 10 4 10"/></g>

@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "3.9.0"
+APP_VERSION = "4.0.0"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -485,9 +485,16 @@ def _end_of_game(eog, id2name):
         if my_team is None:
             return None
         cid = local.get("championId")
+        st = local.get("stats") or {}
+        items = [local.get("items")[i] for i in range(len(local.get("items") or []))] if isinstance(local.get("items"), list) \
+            else [st.get(f"ITEM{i}") for i in range(7)]
         return {"game_id": eog.get("gameId"), "champion": id2name.get(cid, ""), "champion_id": cid,
                 "win": bool(my_team.get("isWinningTeam")), "length": eog.get("gameLength", 0),
-                "queue": (eog.get("queueType") or eog.get("gameMode") or ""), "ts": time.time()}
+                "queue": (eog.get("queueType") or eog.get("gameMode") or ""), "ts": time.time(),
+                "kda": [st.get("CHAMPIONS_KILLED", 0), st.get("NUM_DEATHS", 0), st.get("ASSISTS", 0)],
+                "cs": (st.get("MINIONS_KILLED", 0) or 0) + (st.get("NEUTRAL_MINIONS_KILLED", 0) or 0),
+                "damage": st.get("TOTAL_DAMAGE_DEALT_TO_CHAMPIONS", 0),
+                "items": [int(i) for i in items if i]}
     except (AttributeError, TypeError):
         return None
 

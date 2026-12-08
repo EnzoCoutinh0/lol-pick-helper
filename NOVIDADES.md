@@ -1,3 +1,20 @@
+## Novidades da versão 4.0
+
+**TFT**
+- **Itens a montar:** toque nos componentes que você tem (clique direito tira) e veja os itens prontos que dá para montar, com os da sua comp primeiro e para qual unidade eles vão.
+- **Aumentos que combinam com a comp:** no modo Detalhes, os aumentos ligados aos traços da comp (coroas, corações e emblemas), com o nível (Prata, Ouro ou Prismático). Como a Riot não permite mostrar a colocação média de aumentos, a sugestão é pela afinidade com os traços.
+
+**Depois da partida**
+- **Resumo pós-jogo:** KDA (comparado com a média do campeão), farm por minuto, dano em campeões, quantos dos itens principais recomendados você fez e a taxa de vitória média do campeão.
+
+**Histórico**
+- **Evolução:** gráfico da sua taxa de vitória e do número de partidas por semana, com filtro por campeão e por rota.
+- **Comparar com um amigo:** digite o Riot ID de alguém para ver os campeões dele, os que vocês dois jogam e duplas que combinam.
+- **Notas do patch:** o que mudou do patch anterior para o atual nos campeões da sua lista (atributos, tempos de recarga, custos e alcances), marcando o que melhorou e o que piorou.
+
+**Temas**
+- Cinco temas novos, com contraste conferido para leitura: Noxus carmesim, Freljord gelo, Piltover cobre, Ionia sakura e Neon esports. A janela do TFT segue o tema escolhido.
+
 ## Novidades da versão 3.9
 
 **Correções**
