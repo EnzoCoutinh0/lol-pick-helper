@@ -76,6 +76,28 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#C8AA6E,#785A28);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#F2D27C,#A0803F);background-clip:padding-box;border:2px solid transparent}
 ::-webkit-scrollbar-corner,::-webkit-scrollbar-button{display:none;width:0;height:0}
+
+.wide-btn{width:auto;padding:0 8px;font-size:11.5px;color:var(--gold)}
+.wide main{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
+.col-r{min-width:0}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.bd-card{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--deep)}
+.bd-card.cur{border-color:var(--gold);box-shadow:0 0 0 1px #C8AA6E55,0 0 16px #C8AA6E22}
+.bd-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:12.5px}
+.here{font-size:10.5px;color:#1A1306;background:var(--gold);padding:1px 6px;border-radius:8px}
+.bd{--hx:26px;display:grid;gap:2px;justify-content:center}
+.br{display:flex;gap:3px}.br.odd{margin-left:calc(var(--hx) / 2 + 1px)}
+.hx{width:var(--hx);height:calc(var(--hx) * 1.12);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#132842;position:relative;overflow:hidden}
+.hx.on{background:var(--gold-dim)}
+.hx img,.hx .ini{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover;clip-path:inherit;font-size:9px;display:grid;place-items:center}
+.bd-list{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bl{text-align:center;font-size:10px;color:var(--muted)}.bl img,.bl .ini{width:100%;aspect-ratio:1;border-radius:6px;object-fit:cover;display:grid;place-items:center}
+.core-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}
+.ci{display:flex;gap:8px;align-items:center;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--deep)}
+.ci>img,.ci>.ini{width:34px;height:34px;border-radius:6px;object-fit:cover}
+.ci b{font-size:12px}.ci .its{justify-content:flex-start}
+.ci .its img,.ci .its .ini{width:20px;height:20px}
+.lvl{font-size:11.5px;color:var(--gold);margin:-2px 0 6px}
 </style>
 </head>
 <body>
@@ -83,6 +105,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
   <header class="pywebview-drag-region">
     <div class="tierb x" id="tier">?</div>
     <select id="deckSel" aria-label="Comp"></select>
+    <button class="ib wide-btn" id="wideBtn" title="Mostrar posicionamento e detalhes">Detalhes</button>
     <button class="ib" id="collapse" title="Recolher">–</button>
     <button class="ib" id="close" title="Fechar">×</button>
   </header>
@@ -98,7 +121,16 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const api=(n,...a)=>window.pywebview.api[n](...a);
-let S={st:null,phase:"final",key:"",optsFilled:false};
+let S={st:null,phase:"final",key:"",optsFilled:false,wide:false,manualUntil:0,lastLevel:null};
+function autoPhase(d, lv){ if(!lv||!d) return null; const e=(d.early&&d.early.level)||5, m=(d.middle&&d.middle.level)||7;
+  return d.early&&lv<=e ? "early" : d.middle&&lv<=m ? "middle" : "final"; }
+function boardHtml(src, title, cur){
+  const cells={}; for(const u of (src.units||[])) if(u.cell) cells[u.cell.x+","+u.cell.y]=u.characterId;
+  let rows=""; for(let y=4;y>=1;y--){ let r=""; for(let x=1;x<=7;x++){ const k=cells[x+","+y]; r+=`<div class="hx${k?" on":""}" title="${k?esc(nameOf(k)):""}">${k?unitImg(k):""}</div>`; } rows+=`<div class="br${y%2===0?" odd":""}">${r}</div>`; }
+  const noPos=!Object.keys(cells).length;
+  return `<div class="bd-card${cur?" cur":""}"><div class="bd-h"><b>${title}</b>${cur?'<span class="here">seu nível agora</span>':""}</div>
+    ${noPos?`<div class="bd-list">${(src.units||[]).map(u=>`<div class="bl">${unitImg(u.characterId)}<span>${esc(nameOf(u.characterId))}</span></div>`).join("")}</div>`:`<div class="bd">${rows}</div>`}</div>`;
+}
 const tftCore=k=>String(k).replace(/^DA_\d+_/,"").replace(/^DA_|^TFT\d+_/,"").replace(/\d+/g,"").replace(/^_+|_+$/g,"").replace(/__+/g,"_");
 const kebab=x=>x.replace(/_/g,"-").replace(/([a-z0-9])([A-Z])/g,"$1-$2").replace(/([A-Z]+)([A-Z][a-z])/g,"$1-$2").toLowerCase();
 const human=x=>x.replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").trim();
@@ -114,13 +146,15 @@ function itemImg(id){const n=(S.st.items&&S.st.items[id])||human(tftCore(id));
   return `<img src="${IMG()}/tft-item/${id}.png" data-ini="${esc(n.slice(0,2))}" title="${esc(n)}" alt="" onerror="imgFail(this)">`;}
 function render(){
   const st=S.st, d=st.deck;
-  const key=JSON.stringify([d&&d.id,S.phase,st.owned,st.shop,st.inGame,st.decks.length]);
+  if(d && st.level && st.level!==S.lastLevel){ S.lastLevel=st.level; const ap=autoPhase(d, st.level); if(ap && Date.now()>S.manualUntil) S.phase=ap; }
+  const key=JSON.stringify([d&&d.id,S.phase,st.owned,st.ownedNames,st.shop,st.inGame,st.decks.length,st.suggest,S.wide,st.level]);
   if(key===S.key) return; S.key=key;
   $("deckSel").innerHTML=(d?"":`<option value="">Escolha uma comp</option>`)+st.decks.map(x=>`<option value="${esc(x.id)}" ${d&&x.id===d.id?"selected":""}>${esc((x.tier?x.tier+" · ":"")+x.name)}</option>`).join("");
   $("tier").className="tierb "+esc(d&&d.stat&&d.stat.opTier||"x"); $("tier").textContent=d&&d.stat?d.stat.opTier:"?";
   if(!d){ $("main").innerHTML=`<p class="empty">Escolha uma comp aqui em cima ou em <b>Comps de TFT</b>, na janela principal.</p>`; return; }
   const finalByKey=Object.fromEntries((d.units||[]).map(u=>[u.key,u]));
   const phases=[["early","Nível "+((d.early||{}).level||5)],["middle","Nível "+((d.middle||{}).level||7)],["final","Final"]].filter(([k])=>k==="final"||d[k]);
+  const curPh=autoPhase(d, st.level);
   if(!phases.find(p=>p[0]===S.phase)) S.phase="final";
   const list= S.phase==="final" ? (d.units||[]).map(u=>u.key) : ((d[S.phase]||{}).units||[]).map(u=>u.characterId);
   const nrm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -136,7 +170,10 @@ function render(){
     : !st.deck ? "Escolha uma comp para destacar a loja."
     : st.shop.running ? (st.gameFound ? "Lendo a loja do jogo" : "Lendo a loja na tela inteira (janela do jogo não encontrada)") + (ago!=null ? `, atualizado há ${ago}s.` : "…")
     : "Ligando a leitura da loja…";
-  $("main").innerHTML=`<div class="seg">${phases.map(([k,l])=>`<button aria-pressed="${k===S.phase}" data-p="${k}">${l}</button>`).join("")}</div>
+  const finalSrc={units:(d.units||[]).map(u=>({characterId:u.key,cell:u.cell}))};
+  const boards = S.wide ? `<div class="col-r"><h4 style="margin-top:0">Posicionamento por nível</h4><div class="boards">${phases.map(([k,l])=>boardHtml(k==="final"?finalSrc:d[k], k==="final"?"Final"+(d.units?` (${d.units.length} unidades)`:""):l+(k==="early"?" (início)":" (meio)"), k===curPh)).join("")}</div>
+    <h4>Itens das unidades principais</h4><div class="core-items">${(d.units||[]).filter(u=>(u.items||[]).filter(Boolean).length).map(u=>`<div class="ci">${unitImg(u.key)}<div><b>${esc(nameOf(u.key))}</b><div class="its">${(u.items||[]).filter(Boolean).map(itemImg).join("")}</div></div></div>`).join("")}</div></div>` : "";
+  $("main").innerHTML=`${S.wide?'<div class="col-l">':""}${st.level?`<div class="lvl">Nível ${st.level} na sua partida${curPh?`: mostrando ${curPh==="early"?"o início":curPh==="middle"?"o meio":"a comp final"}`:""}</div>`:""}<div class="seg">${phases.map(([k,l])=>`<button aria-pressed="${k===S.phase}" data-p="${k}">${l}${k===curPh?" •":""}</button>`).join("")}</div>
     <div class="count"><span>Toque numa unidade quando já tiver</span><span>faltam <b>${missing}</b> de ${(d.units||[]).length}</span></div>
     <div class="units">${sorted.map(k=>{const f=finalByKey[k]||{};return `<button class="u${f.isCore?" core":""}${owned.has(k)?" own":""}${inShop.has(k)&&!owned.has(k)?" inshop":""}" data-k="${esc(k)}" title="${esc(nameOf(k))}">
       <div class="pt">${unitImg(k)}${f.tier>1?`<span class="st">${"★".repeat(f.tier)}</span>`:""}</div><div class="nm">${esc(nameOf(k))}</div>
@@ -146,16 +183,17 @@ function render(){
     <p class="msg${st.shop.error?" err":""}">${esc(shopMsg)}</p>
     ${sug.length?`<h4>Comps para o que você tem</h4><div class="sug">${sug.map(c=>`<button class="sg${c.id===d.id?" cur":""}" data-deck="${esc(c.id)}" title="${esc(c.haveNames.join(", "))}"><span class="tierb ${esc(c.tier||"x")} sm">${esc(c.tier||"?")}</span><span class="sg-n">${esc(c.name)}</span><b>${c.have}/${c.total}</b></button>`).join("")}</div>
       <p class="msg">Suas unidades: ${esc((st.ownedNames||[]).join(", "))}. As compras na loja entram sozinhas; toque numa unidade acima para marcar ou desmarcar.</p>`:""}
-    <h4>Traços</h4><div class="traits">${(d.traits||[]).filter(t=>t.style>0).sort((a,b)=>b.style-a.style).map(t=>{const c=tftCore(t.key);return `<span class="trait s${t.style}"><img src="${IMG()}/tft-trait/${kebab(c)}.svg" alt="" onerror="this.remove()">${t.numUnits} ${esc(human(c))}</span>`;}).join("")}</div>`;
+    <h4>Traços</h4><div class="traits">${(d.traits||[]).filter(t=>t.style>0).sort((a,b)=>b.style-a.style).map(t=>{const c=tftCore(t.key);return `<span class="trait s${t.style}"><img src="${IMG()}/tft-trait/${kebab(c)}.svg" alt="" onerror="this.remove()">${t.numUnits} ${esc(human(c))}</span>`;}).join("")}</div>${S.wide?"</div>"+boards:""}`;
 }
 document.addEventListener("click",async e=>{
-  const p=e.target.closest(".seg button"); if(p){ S.phase=p.dataset.p; S.key=""; render(); return; }
+  const p=e.target.closest(".seg button"); if(p){ S.phase=p.dataset.p; S.manualUntil=Date.now()+30000; S.key=""; render(); return; }
   const sg=e.target.closest(".sg"); if(sg){ await api("tft_select",sg.dataset.deck); S.key=""; poll(true); return; }
   const u=e.target.closest(".u"); if(u){ await api("tft_toggle_owned",u.dataset.k); S.key=""; poll(true); }
 });
 $("deckSel").addEventListener("change",async e=>{ if(e.target.value){ await api("tft_select",e.target.value); S.key=""; poll(true); } });
 $("close").addEventListener("click",()=>api("close_tft_overlay"));
 $("collapse").addEventListener("click",()=>{ $("app").classList.toggle("collapsed"); });
+$("wideBtn").addEventListener("click",async()=>{ S.wide=!S.wide; $("app").classList.toggle("wide",S.wide); $("wideBtn").textContent=S.wide?"Compacto":"Detalhes"; S.key=""; await api("tft_overlay_size",S.wide); render(); });
 $("optShop").addEventListener("change",e=>api("set_tft_options",{tft_shop_reader:e.target.checked}));
 $("optAuto").addEventListener("change",e=>api("set_tft_options",{tft_auto_overlay:e.target.checked}));
 $("optMark").addEventListener("change",e=>api("set_tft_options",{tft_mark_game:e.target.checked}));

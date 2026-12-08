@@ -22,6 +22,7 @@ import core
 SHOP_LEFT, SHOP_RIGHT = 0.2285, 0.7545     # da borda esquerda da 1ª carta à direita da 5ª
 NAME_TOP, NAME_BOTTOM = 0.962, 0.996       # linha dos nomes (abaixo dos traços)
 CARD_TOP = 0.859                           # topo das cartas (para as molduras)
+LEVEL_BOX = (0.115, 0.818, 0.175, 0.856)   # "Nv. 7", acima de Comprar EXP
 
 
 def _dpi_aware():
@@ -178,6 +179,8 @@ class ShopReader:
             "w": w, "h": h, "x0": x0, "ui_w": ui_w, "window": bool(win),
             "strip": (x0 + int(ui_w * SHOP_LEFT), gy + int(h * NAME_TOP + dy), x0 + int(ui_w * SHOP_RIGHT), gy + int(h * NAME_BOTTOM + dy)),
             "card_top": gy + int(h * CARD_TOP + dy), "card_bottom": gy + int(h * NAME_BOTTOM + dy),
+            "level": (x0 + int(ui_w * LEVEL_BOX[0]), gy + int(h * LEVEL_BOX[1] + dy),
+                      x0 + int(ui_w * LEVEL_BOX[2]), gy + int(h * LEVEL_BOX[3] + dy)),
         }
 
     def _ocr(self, img):
@@ -236,6 +239,15 @@ class ShopReader:
             slots.append({"slot": i, "unit": _match(words, by_norm), "text": raw})
         for s in slots:
             s["wanted"] = s["unit"] in targets.get("wanted", set())
+        try:  # nível do jogador (para mostrar a parte certa da comp)
+            lv = ImageGrab.grab(bbox=reg["level"], all_screens=True)
+            g = ImageOps.invert(ImageOps.autocontrast(ImageOps.grayscale(lv))).resize((lv.width * 3, lv.height * 3))
+            txt = " ".join(w[0] for w in self._ocr(g))
+            m = re.search(r"(?:Nv|Lv|Nivel|Level)\.?\s*(\d{1,2})", txt, re.I) or re.search(r"\b(\d{1,2})\b", txt)
+            if m and 1 <= int(m.group(1)) <= 11:
+                self.state["level"] = int(m.group(1))
+        except Exception:
+            pass
         return slots, reg
 
     def snapshot(self, path):
@@ -333,6 +345,7 @@ class Highlighter:
         self._stop.set()
 
     def _run(self):
+        """Janela pequena, só do tamanho da faixa da loja, e só com o jogo aberto: nunca cobre o cliente."""
         import ctypes
         import tkinter as tk
         try:
@@ -340,48 +353,75 @@ class Highlighter:
         except Exception:
             return
         u32 = ctypes.windll.user32
-        vx, vy = u32.GetSystemMetrics(76), u32.GetSystemMetrics(77)  # tela virtual (vários monitores)
-        w, h = u32.GetSystemMetrics(78) or self.reader._screen()[0], u32.GetSystemMetrics(79) or self.reader._screen()[1]
         key = "#010203"
         root.overrideredirect(True)
         root.attributes("-topmost", True)
-        root.geometry(f"{w}x{h}+{vx}+{vy}")
         root.configure(bg=key)
         root.attributes("-transparentcolor", key)
-        canvas = tk.Canvas(root, bg=key, highlightthickness=0, width=w, height=h)
+        canvas = tk.Canvas(root, bg=key, highlightthickness=0)
         canvas.pack(fill="both", expand=True)
+        root.withdraw()
         root.update_idletasks()
-        try:  # cliques atravessam a camada (WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW)
-            hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
-            style = ctypes.windll.user32.GetWindowLongW(hwnd, -20)
-            ctypes.windll.user32.SetWindowLongW(hwnd, -20, style | 0x80000 | 0x20 | 0x80)
-        except Exception:
-            pass
+        state = {"geo": None, "shown": False, "styled": False}
+
+        def click_through():
+            try:  # WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE na janela de verdade
+                hwnd = int(root.wm_frame(), 16) or u32.GetParent(root.winfo_id())
+                style = u32.GetWindowLongW(hwnd, -20)
+                u32.SetWindowLongW(hwnd, -20, style | 0x80000 | 0x20 | 0x80 | 0x08000000)
+                state["styled"] = bool(u32.GetWindowLongW(hwnd, -20) & 0x20)
+            except Exception:
+                state["styled"] = False
+
+        def hide():
+            if state["shown"]:
+                root.withdraw()
+                state["shown"] = False
 
         def draw():
             if self._stop.is_set():
                 root.destroy()
                 return
-            canvas.delete("all")
             st = self.reader.state
             reg = st.get("region")
-            if reg and st.get("running"):
-                x1, _y1, x2, _y2 = reg["strip"]
-                x1, x2 = x1 - vx, x2 - vx
-                reg = {**reg, "card_top": reg["card_top"] - vy, "card_bottom": reg["card_bottom"] - vy}
-                slot_w = (x2 - x1) / 5
-                for s in st.get("slots", []):
-                    if not s.get("wanted"):
-                        continue
-                    # destaque discreto: cantoneiras douradas e um fio fino, sem cobrir a carta
-                    l = int(x1 + s["slot"] * slot_w) + 1
-                    r = int(x1 + (s["slot"] + 1) * slot_w) - 6
-                    t, b = reg["card_top"], reg["card_bottom"]
-                    canvas.create_rectangle(l, t, r, b, outline="#C8AA6E", width=1)
-                    c = max(12, int((r - l) * 0.12))
-                    for (px, py, dx, dy) in ((l, t, 1, 1), (r, t, -1, 1), (l, b, 1, -1), (r, b, -1, -1)):
-                        canvas.create_line(px, py, px + dx * c, py, fill="#F2D27C", width=3)
-                        canvas.create_line(px, py, px, py + dy * c, fill="#F2D27C", width=3)
+            wanted = [s for s in st.get("slots", []) if s.get("wanted")]
+            # jogo na tela: janela do jogo encontrada ou unidades de verdade lidas na faixa da loja
+            game_visible = bool(reg and (reg.get("window") or sum(1 for x in st.get("slots", []) if x.get("unit")) >= 2))
+            if not (reg and st.get("running") and game_visible and wanted and self.reader.mark_game):
+                hide()
+                root.after(300, draw)
+                return
+            x1, _y1, x2, _y2 = reg["strip"]
+            top, bottom = reg["card_top"], reg["card_bottom"]
+            pad = 4
+            gx, gy, gw, gh = x1 - pad, top - pad, (x2 - x1) + 2 * pad, (bottom - top) + 2 * pad
+            geo = f"{gw}x{gh}+{gx}+{gy}"
+            if geo != state["geo"]:
+                root.geometry(geo)
+                canvas.config(width=gw, height=gh)
+                state["geo"] = geo
+            if not state["shown"]:
+                root.deiconify()
+                root.attributes("-topmost", True)
+                root.update_idletasks()
+                click_through()
+                if not state["styled"]:  # sem garantia de que os cliques passam: não mostra nada
+                    root.withdraw()
+                    root.after(1000, draw)
+                    return
+                state["shown"] = True
+            canvas.delete("all")
+            slot_w = (x2 - x1) / 5
+            for s in wanted:
+                # destaque discreto: cantoneiras douradas e um fio fino, sem cobrir a carta
+                l = int(pad + s["slot"] * slot_w) + 1
+                r = int(pad + (s["slot"] + 1) * slot_w) - 6
+                t, b = pad, gh - pad
+                canvas.create_rectangle(l, t, r, b, outline="#C8AA6E", width=1)
+                c = max(12, int((r - l) * 0.12))
+                for (px, py, dx, dy) in ((l, t, 1, 1), (r, t, -1, 1), (l, b, 1, -1), (r, b, -1, -1)):
+                    canvas.create_line(px, py, px + dx * c, py, fill="#F2D27C", width=3)
+                    canvas.create_line(px, py, px, py + dy * c, fill="#F2D27C", width=3)
             root.after(250, draw)
 
         root.after(250, draw)

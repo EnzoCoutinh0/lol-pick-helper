@@ -1134,9 +1134,9 @@ class Provider:
             "desired_output_fields": ["data.augments[].{id,name,desc,tier,performance,popular}"]})
         rows = [a for a in ((d.get("data") or {}).get("augments") or [])
                 if str(a.get("name") or "").strip() and 0 < (a.get("performance") or 0) <= 100]
-        # nota alta com pouca gente usando é sorte de amostra: os populares vêm primeiro
-        solid = sorted([a for a in rows if (a.get("popular") or 0) >= 0.06], key=lambda a: -(a.get("performance") or 0))
-        rest = sorted([a for a in rows if (a.get("popular") or 0) < 0.06], key=lambda a: -(a.get("performance") or 0))
+        # todos juntos, ranqueados pela nota puxada para a média quando pouca gente escolhe (sorte de amostra)
+        score = lambda a: ((a.get("performance") or 0) * (a.get("popular") or 0) + 60 * 0.04) / ((a.get("popular") or 0) + 0.04)
+        solid, rest = sorted(rows, key=lambda a: -score(a)), []
         def clean(t):
             t = re.sub(r"<font[^>]*>\s*\?\s*</font>", "[valor]", str(t or ""))
             t = re.sub(r"<br\s*/?>", " ", t)
@@ -1145,7 +1145,7 @@ class Provider:
             return re.sub(r"\s+", " ", t).strip()
         result = [{"id": a.get("id"), "name": a.get("name"), "desc": clean(a.get("desc")),
                    "tier": a.get("tier"), "performance": round(a.get("performance") or 0),
-                   "popular": round((a.get("popular") or 0) * 100)} for a in (solid + rest)[:8]]
+                   "popular": round((a.get("popular") or 0) * 100), "rank": i + 1} for i, a in enumerate(solid + rest)]
         self._compare_cache[key] = (time.time(), result)
         return result
 

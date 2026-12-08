@@ -1,3 +1,13 @@
+## Novidades da versão 3.8
+
+- **Fila e cliques:** as marcas do TFT usavam uma camada transparente por cima da tela inteira, inclusive do cliente, e isso podia atrapalhar cliques como o de Encontrar partida. Agora a camada só aparece com o jogo na tela, cobre só a faixa da loja, some quando não há nada para marcar e só é mostrada se o Windows confirmar que os cliques passam por ela.
+- **Janela do TFT detalhada:** o botão Detalhes aumenta a janela e mostra o posicionamento no tabuleiro em cada nível (início, meio e final), além dos itens das unidades principais.
+- **Comp pelo seu nível:** o programa lê o seu nível na tela ("Nv. 6") e mostra sozinho a parte da comp desse momento, para não perder no early game. Dá para trocar à mão.
+- **Aprimoramentos completos:** todos os aprimoramentos do campeão, do melhor para o pior, com filtro por tier.
+- **ARAM: Caos sem runas** também na tela de seleção.
+- **Animação de dodge:** quando a seleção é cancelada e você volta para a fila, a tela racha e avisa "Alguém deu dodge!".
+- **Relógio do menu:** os ponteiros voltam para a posição original no fim da animação.
+
 ## Novidades da versão 3.7
 
 - **Builds corrigidas:** runas, feitiços e itens voltaram a aparecer (o erro "KeyError: 0" vinha do formato do OP.GG). Os feitiços aparecem com nome.

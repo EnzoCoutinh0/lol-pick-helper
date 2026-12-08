@@ -232,6 +232,7 @@ class Backend:
         self._phase = None
         self._game_found = False
         self._ingame = None           # partida em andamento: modo e o seu campeão
+        self._dodge_at, self._dodge_requeue = 0, False
         self._shop = shop.ShopReader(self._shop_targets)
         self._shop.offset_y = float(self._cfg.get("shop_offset", 0.0))
         self._shop.mark_game = bool(self._cfg.get("tft_mark_game", True))
@@ -693,6 +694,9 @@ class Backend:
                             pass
                 elif kind == "phase":
                     self._phase = data
+                elif kind == "dodge":
+                    self._dodge_at = time.time()
+                    self._dodge_requeue = data == "Matchmaking"
                 elif kind == "ingame":
                     self._ingame = data
                     if data and data.get("mode") in ("aram", "mayhem") and data.get("champion_id"):
@@ -958,6 +962,7 @@ class Backend:
                 "matchups": self._cfg["matchups"],
                 "compact": bool(self._cfg.get("compact", False)),
                 "fx": self._cfg.get("fx", "full"),
+                "dodge": {"at": self._dodge_at, "requeue": self._dodge_requeue},
                 "tftDeck": self._cfg.get("tft_deck"),
                 "tftInGame": self._tft_in_game,
                 "settings": {
@@ -1563,6 +1568,7 @@ class Backend:
             "ownedNames": sorted({self.tft_unit_name(k) for k in self._tft_owned}),
             "suggest": self._tft_suggest(),
             "phase": self._phase,
+            "level": st.get("level"),
             "shop": {"running": st.get("running"), "error": st.get("error"), "updated": st.get("updated"),
                      "slots": [{**s, "name": names.get(s["unit"]) if s.get("unit") else None} for s in st.get("slots", [])]},
             "options": {"auto": bool(self._cfg.get("tft_auto_overlay", True)),
@@ -1595,6 +1601,24 @@ class Backend:
             min_size=(300, 360), background_color="#050E1A")
         win.events.closed += lambda: setattr(self, "_overlay_win", None)
         self._overlay_win = win
+        return True
+
+    def tft_overlay_size(self, detailed):
+        """Janela do TFT compacta ou detalhada (com os tabuleiros de cada nível)."""
+        win = self._overlay_win
+        if win is None:
+            return False
+        try:
+            import ctypes
+            sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
+        except Exception:
+            sw = 1920
+        wdt, hgt = (1040, 760) if detailed else (360, 640)
+        try:
+            win.resize(wdt, hgt)
+            win.move(max(0, sw - wdt - 30), 70)
+        except Exception:
+            return False
         return True
 
     def close_tft_overlay(self):

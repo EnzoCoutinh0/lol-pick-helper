@@ -856,7 +856,7 @@ main::before{will-change:transform;animation-duration:40s}
 .nav.play .ic-clock .k-min{animation:spinH .9s cubic-bezier(.4,0,.2,1)}
 .nav.play .ic-clock .k-hour{animation:spinM .9s cubic-bezier(.4,0,.2,1)}
 @keyframes spinH{to{transform:rotate(720deg)}}
-@keyframes spinM{to{transform:rotate(60deg)}}
+@keyframes spinM{to{transform:rotate(360deg)}}
 .ic-hive .h-bee{opacity:0;transform:translate(-6px,16px)}
 .nav.play .ic-hive .h-bee{animation:beeFly 1.4s ease-in-out}
 @keyframes beeFly{0%{opacity:0;transform:translate(-6px,17px)}12%{opacity:1}35%{transform:translate(7px,9px)}55%{transform:translate(14px,14px)}80%{opacity:1;transform:translate(22px,4px)}100%{opacity:0;transform:translate(30px,-2px)}}
@@ -890,6 +890,32 @@ main::before{will-change:transform;animation-duration:40s}
 @keyframes titleInL{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){.nav.play *{animation:none!important}}
 body.fx-lite .nav.play *{animation:none!important}
+
+.aug-tiers{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.aug-tiers button{border:1px solid var(--line);background:#0E2035;color:var(--muted);border-radius:16px;padding:4px 10px;font-size:12px;cursor:pointer}
+.aug-tiers button[aria-selected="true"]{background:linear-gradient(135deg,#F2D27C,var(--gold));color:#1A1306;border-color:var(--gold);font-weight:600}
+.aug-rank{color:var(--gold);font-family:var(--display);margin-right:2px}
+.aug-t{font-style:normal;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:1px;background:#1F3350;color:#BFD0E6}
+.aug-t.t3{background:#3B4656;color:#D9E1EA}.aug-t.t4{background:#5A4A1E;color:#F2D27C}.aug-t.t5{background:#4A2E66;color:#E2C6FF}
+
+/* ---------- animação de dodge ---------- */
+#dodge{position:fixed;inset:0;z-index:90;display:grid;place-items:center;pointer-events:none}
+#dodge[hidden]{display:none}
+#dodge .dg-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#FF4D6A55,#05080F 70%);animation:dgFlash 3s ease forwards}
+@keyframes dgFlash{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
+#dodge .dg-crack{position:absolute;inset:0;width:100%;height:100%}
+#dodge .dg-crack path{fill:none;stroke:#FFD7DE;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;animation:dgCrack .45s .15s cubic-bezier(.2,.9,.2,1) forwards,dgFade 3s forwards}
+@keyframes dgCrack{to{stroke-dashoffset:0}}
+@keyframes dgFade{0%,70%{opacity:1}100%{opacity:0}}
+#dodge .dg-shards{position:absolute;left:50%;top:50%;width:0;height:0}
+#dodge .dg-shards i{position:absolute;width:var(--s);height:var(--s);background:linear-gradient(135deg,#FFE3E8,#E84057);clip-path:polygon(50% 0,100% 40%,70% 100%,0 70%);opacity:0;animation:dgShard 1.4s .2s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes dgShard{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+#dodge .dg-text{position:relative;text-align:center;animation:dgText 3s cubic-bezier(.2,1.4,.4,1) forwards}
+#dodge .dg-text b{display:block;font:800 54px/1 var(--display);color:#FFE3E8;text-shadow:0 0 30px #E84057,0 4px 0 #7A1426;animation:dgShake .5s .15s}
+#dodge .dg-text span{display:block;margin-top:10px;color:#F0E6D2;font-size:15px}
+@keyframes dgText{0%{opacity:0;transform:scale(1.6)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.96)}}
+@keyframes dgShake{20%{transform:translate(-8px,2px) rotate(-2deg)}40%{transform:translate(7px,-3px) rotate(2deg)}60%{transform:translate(-5px,1px)}80%{transform:translate(3px,0)}}
+@media (prefers-reduced-motion:reduce){#dodge *{animation-duration:.01s!important}}
 </style>
 </head>
 <body>
@@ -1081,6 +1107,14 @@ body.fx-lite .nav.play *{animation:none!important}
   <div class="grid" id="pickerGrid"></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div id="dodge" aria-live="assertive" hidden>
+  <div class="dg-flash"></div>
+  <svg class="dg-crack" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M300 200 L250 120 L270 60 L240 0 M300 200 L380 150 L430 160 L520 90 L600 70 M300 200 L360 270 L350 330 L400 400 M300 200 L200 230 L120 210 L60 260 L0 250 M300 200 L280 290 L210 340 L190 400 M300 200 L330 110 L390 40"/>
+  </svg>
+  <div class="dg-shards" aria-hidden="true"></div>
+  <div class="dg-text"><b>Alguém deu dodge!</b><span id="dodgeSub">A seleção foi cancelada.</span></div>
+</div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="intro" aria-hidden="true">
   <div class="emblem">
@@ -1283,6 +1317,18 @@ document.querySelectorAll(".rail .nav").forEach(n => {
   const play = () => { if(n.classList.contains("play")) return; n.classList.add("play"); setTimeout(()=>n.classList.remove("play"), 1450); };
   n.addEventListener("pointerenter", play); n.addEventListener("click", play);
 });
+/* alguém deu dodge: a tela racha, estilhaços voam */
+function playDodge(requeue){
+  const d = $("dodge"); if(!d) return;
+  $("dodgeSub").textContent = requeue ? "A seleção foi cancelada. Você voltou para a fila." : "A seleção foi cancelada.";
+  const sh = d.querySelector(".dg-shards");
+  sh.innerHTML = Array.from({length: FX.lite||reduceMotion ? 0 : 26}, () => {
+    const a = Math.random()*6.28, r = 180 + Math.random()*420;
+    return `<i style="--s:${8+Math.random()*22}px;--x:${(Math.cos(a)*r).toFixed(0)}px;--y:${(Math.sin(a)*r).toFixed(0)}px;--r:${(Math.random()*720-360).toFixed(0)}deg"></i>`; }).join("");
+  d.hidden = false; d.querySelectorAll("*").forEach(el => { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; });
+  const r = d.getBoundingClientRect(); window.fxBurst && fxBurst(r.width/2, r.height/2, 60);
+  clearTimeout(S.dodgeT); S.dodgeT = setTimeout(() => { d.hidden = true; }, 3100);
+}
 /* entradas escalonadas logo depois de trocar de tela */
 S.enterUntil = performance.now() + 3200;
 const ENTER_SEL = ".card,.cand,.comp,.at,.alt,.hrow,.panel,.lastgame,.ready .who,.arena-pick,.metric,.irow,.pick,.ct";
@@ -1371,6 +1417,8 @@ async function poll(){
     if(st.champsRev !== S.champsRev){ S.champsRev = st.champsRev; await loadChamps(); S.lastPoolKey=""; S.lastLiveKey=""; }
     const started = !(S.state && S.state.live) && st.live;
     S.state = st;
+    if(st.dodge){ if(S.dodgeAt===undefined) S.dodgeAt = st.dodge.at;
+      else if(st.dodge.at && st.dodge.at !== S.dodgeAt){ S.dodgeAt = st.dodge.at; if(Date.now()/1000 - st.dodge.at < 15) playDodge(st.dodge.requeue); } }
     if(st.live && st.live.inGame && !S.ingameShown){ S.ingameShown = true; if(!st.live.ingameSR && S.view!=="live") show("live"); }
     if(st.live && st.live.ingameSR){ const k=st.live.ingameSR.name+"|"+st.live.ingameSR.pos;
       if(S.ingameOpened !== k){ S.ingameOpened = k; const nm=st.live.ingameSR.name, ps=st.live.ingameSR.pos; setTimeout(()=>openChamp(nm, ps), 600); } }
@@ -1601,10 +1649,10 @@ function modeHtml(L){
     <div><div class="kicker">${action}</div><h2 class="champ-name">${esc(best.champ)}</h2>
       <div class="verdict"><div class="adv ${tone(best.score)}">${fmt(best.score)}</div><div class="adv-label">vantagem estimada no ${esc(L.modeLabel)}</div></div>
       <div class="breakdown">${rows}</div>
-      ${b&&b.rune_page?`<div class="hero-build"><h4><span>Runas, feitiços e itens de ARAM para ${esc(best.champ)}</span></h4>
-        ${runePageHtml(b.rune_page,true)}
+      ${b&&(b.rune_page||b.spells)?`<div class="hero-build"><h4><span>${L.mode==="mayhem"?"Feitiços e itens":"Runas, feitiços e itens"} de ${esc(L.modeLabel)} para ${esc(best.champ)}</span></h4>
+        ${L.mode==="mayhem"?"":runePageHtml(b.rune_page,true)}
         <div class="hb-row">${spellsHtml(b.spells)}${b.core?`<div class="items">${b.core.items.map(itemPic).join("")}<small>${pctS(b.core.win,b.core.play)} em ${b.core.play.toLocaleString("pt-BR")}</small></div>`:""}</div>
-        ${applyBtns(b.rune_page, b.spells, best.champ)}</div>`:""}
+        ${applyBtns(L.mode==="mayhem"?null:b.rune_page, b.spells, best.champ)}</div>`:""}
       ${L.mode==="mayhem"?`<div class="hero-build" id="augBox" data-champ="${esc(best.champ)}"><h4>Melhores aprimoramentos para ${esc(best.champ)}</h4><p class="rp-sub"><span class="spin"></span>Buscando no OP.GG…</p></div>`:""}
     </div></div>`;
   html+=`<div class="alts-head">Suas opções${res.length>1?": o seu campeão e os do banco":""}</div><div class="cands">${res.map((r,i)=>candRow(r,i,true)).join("")}</div>`;
@@ -1617,7 +1665,12 @@ async function afterModeRender(L){
   const champ=box.dataset.champ;
   let r=S.augs[champ]; if(!r){ try{ r=await api("mayhem_augments", champ); }catch(e){ r={ok:false,msg:String(e)}; } S.augs[champ]=r; }
   const b2=$("augBox"); if(!b2 || b2.dataset.champ!==champ) return;
-  b2.innerHTML=`<h4>Melhores aprimoramentos para ${esc(champ)}</h4>`+(r.ok&&r.augments.length?`<div class="augs">${r.augments.map((a,i)=>`<div class="aug${i<3?" top":""}"><span class="perf" title="Nota de desempenho com esse campeão">${a.performance}</span><b>${esc(a.name)}</b><p>${esc(a.desc)}</p>${a.popular?`<small>escolhido em ${a.popular}% das vezes</small>`:""}</div>`).join("")}</div><p class="rp-sub" style="margin-top:6px">Nota de 0 a 100 = desempenho do aprimoramento com esse campeão, pelo OP.GG. Os mais escolhidos vêm primeiro. "[valor]" é um número que o OP.GG não informa.</p>`:`<p class="rp-sub">${esc(r.msg||"Sem aprimoramentos para esse campeão.")}</p>`);
+  S.augTier = S.augTier || "all";
+  const tiers=[...new Set((r.augments||[]).map(a=>a.tier).filter(t=>t!=null))].sort((a,b)=>a-b);
+  const list=(r.augments||[]).filter(a=>S.augTier==="all"||String(a.tier)===String(S.augTier));
+  const chips=tiers.length>1?`<div class="aug-tiers" role="tablist">${[["all",`Todos (${r.augments.length})`],...tiers.map(t=>[String(t),`Tier ${t} (${r.augments.filter(a=>a.tier===t).length})`])].map(([k,l])=>`<button role="tab" aria-selected="${String(S.augTier)===k}" onclick="S.augTier='${k}';afterModeRender(S.state.live)">${l}</button>`).join("")}</div>`:"";
+  r={...r, augments:list};
+  b2.innerHTML=`<h4>Aprimoramentos para ${esc(champ)}, do melhor para o pior</h4>${chips}`+(r.ok&&r.augments.length?`<div class="augs">${r.augments.map((a,i)=>`<div class="aug${a.rank<=3?" top":""}"><span class="perf" title="Nota de desempenho com esse campeão">${a.performance}</span><b><span class="aug-rank">${a.rank}º</span> ${esc(a.name)}${a.tier!=null?` <em class="aug-t t${a.tier}">tier ${a.tier}</em>`:""}</b><p>${esc(a.desc)}</p>${a.popular?`<small>escolhido em ${a.popular}% das vezes</small>`:""}</div>`).join("")}</div><p class="rp-sub" style="margin-top:6px">A posição junta a nota de desempenho (0 a 100, pelo OP.GG) com quantas vezes ele é escolhido, para uma nota alta com poucas partidas não passar na frente. "[valor]" é um número que o OP.GG não informa.</p>`:`<p class="rp-sub">${esc(r.msg||"Sem aprimoramentos para esse campeão.")}</p>`);
 }
 
 function focusOn(champ){ S.focus = champ; S.lastLiveKey=""; renderLive(); }
