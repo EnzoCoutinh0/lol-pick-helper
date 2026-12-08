@@ -24,6 +24,8 @@ import core
 import opgg
 import profiles
 import mymatches
+import analysis
+import livegame
 import shop
 import stats
 
@@ -1059,6 +1061,8 @@ class Backend:
                             self._arena_opened = champ
                             threading.Thread(target=self.open_arena_build, args=(champ,), daemon=True).start()
                 elif kind == "game_start":
+                    if data == "sr" and self._cfg.get("assist_auto", True):
+                        threading.Thread(target=self._assist_on_start, daemon=True).start()
                     if data == "tft":
                         self._tft_in_game = True
                         self._tft_owned = set()
@@ -1369,6 +1373,7 @@ class Backend:
                     "weights": self._cfg.get("weights", {}),
                     "install_dir": self._cfg.get("install_dir", ""),
                     "always_on_top": bool(self._cfg.get("always_on_top", True)),
+                    "assist_auto": bool(self._cfg.get("assist_auto", True)),
                 },
                 "account": {k: self._cfg.get(k) for k in ("api_key", "region", "riot_id", "sample", "collect_target")},
                 "stats": {**summary, **self._stats_state},
@@ -1880,6 +1885,63 @@ class Backend:
         r["syncing"] = self._mm.busy
         r["hasClient"] = bool(core.find_credentials(self._cfg.get("install_dir", ""), scan_process=False))
         return r
+
+    def match_list(self, limit=30):
+        """Suas últimas partidas (do cliente do LoL), para escolher uma e ver a análise."""
+        games = self._mm.games()
+        if not games or time.time() - self._mm.data.get("t", 0) > 1800:
+            self._sync_matches()
+        name = lambda cid: (self._champs.get(cid) or {}).get("name") or ""
+        out = []
+        for g in games[:limit]:
+            out.append({"id": g["id"], "ts": g["ts"], "win": g["win"], "pos": g["pos"], "posLabel": core.POS_LABEL.get(g["pos"], ""),
+                        "champ": self._champ_obj(name(g["champ"])), "opp": self._champ_obj(name(g["opp"])) if g.get("opp") else None,
+                        "k": g["k"], "d": g["d"], "a": g["a"], "cs": g["cs"], "dur": g["dur"],
+                        "analyzed": str(g["id"]) in self._mm.data.get("timelines", {})})
+        return {"ok": True, "games": out, "syncing": self._mm.busy,
+                "hasClient": bool(core.find_credentials(self._cfg.get("install_dir", ""), scan_process=False))}
+
+    def match_analysis(self, gid):
+        """Momentos importantes de uma partida sua (linha do tempo do cliente do LoL)."""
+        g = (self._mm.data.get("games") or {}).get(str(gid))
+        if not g:
+            return {"ok": False, "msg": "Partida não encontrada."}
+        tl = self._mm.timeline(self._lcu(), gid)
+        if not tl:
+            return {"ok": False, "msg": "Não consegui a linha do tempo dessa partida. Abra o cliente do LoL e tente de novo."}
+        a = analysis.analyze(g, tl)
+        if not a:
+            return {"ok": False, "msg": "A partida é curta demais para analisar."}
+        name = lambda cid: (self._champs.get(cid) or {}).get("name") or ""
+        return {"ok": True, "win": g["win"], "champ": self._champ_obj(name(g["champ"])),
+                "opp": self._champ_obj(name(g["opp"])) if g.get("opp") else None, "dur": g["dur"], **a}
+
+    def loss_patterns(self):
+        """O que se repete nas suas últimas derrotas. Busca as linhas do tempo em segundo plano."""
+        st = getattr(self, "_lp", None)
+        if st is None:
+            st = self._lp = {"running": False, "done": 0, "total": 0, "result": None, "key": None}
+        losses = [g for g in self._mm.games() if not g["win"]][:15]
+        key = tuple(g["id"] for g in losses)
+        if st["key"] != key and not st["running"]:
+            st.update(running=True, done=0, total=len(losses), key=key)
+
+            def run():
+                try:
+                    lcu = self._lcu()
+                    out = []
+                    for g in losses:
+                        tl = self._mm.timeline(lcu, g["id"])
+                        a = analysis.analyze(g, tl) if tl else None
+                        if a:
+                            out.append({**a, "win": False})
+                        st["done"] += 1
+                    st["result"] = analysis.loss_patterns(out)
+                finally:
+                    st["running"] = False
+            threading.Thread(target=run, daemon=True).start()
+        return {"ok": True, "running": st["running"], "done": st["done"], "total": st["total"],
+                **(st["result"] or {"of": 0, "patterns": []})}
 
     def get_evolution(self, champ=None, pos=None):
         """Desempenho por semana (histórico do programa + últimas partidas do OP.GG)."""
@@ -2660,6 +2722,106 @@ class Backend:
                         "markGame": bool(self._cfg.get("tft_mark_game", True)),
                         "offset": float(self._cfg.get("shop_offset", 0.0))},
         }
+
+    # ---- assistente durante a partida (Summoner's Rift) -----------------------------
+    def _assist_on_start(self):
+        for _ in range(60):  # a API do jogo só responde quando a partida carrega
+            if livegame.fetch():
+                self.open_assist()
+                return
+            time.sleep(3)
+
+    def _assist_build(self, champ_name, position):
+        cid = self._id(champ_name)
+        pos = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "UTILITY": "utility"}.get(str(position).upper())
+        key = (cid, pos)
+        cache = getattr(self, "_assist_bcache", {})
+        self._assist_bcache = cache
+        if key in cache:
+            return cache[key]
+        build = None
+        if cid is not None and pos:
+            try:
+                d = self._opgg.champion_page(cid, pos)
+                core_ = (d.get("core_list") or [{}])[0].get("items") or []
+                nxt = [[i["id"] for i in (e.get("items") or [])] for k in ("fourth_list", "fifth_list", "sixth_list") for e in (d.get(k) or [])[:2]]
+                names = {i["id"]: i["name"] for k in ("core_list", "fourth_list", "fifth_list", "sixth_list") for e in (d.get(k) or []) for i in e.get("items") or []}
+                build = {"core": [i["id"] for i in core_], "next": nxt, "names": names}
+            except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError, KeyError, IndexError):
+                build = None
+        cache[key] = build
+        return build
+
+    def assist_state(self):
+        """Estado do assistente da partida (chamado pela janelinha a cada 2 s)."""
+        d = livegame.fetch()
+        if not d:
+            return {"ok": False, "msg": "Esperando uma partida de Summoner's Rift começar."}
+        act = d.get("activePlayer") or {}
+        me = next((p for p in d.get("allPlayers") or [] if livegame._name(p) == livegame._name(act)), {})
+        build = self._assist_build(me.get("championName"), me.get("position"))
+        cid = self._id(me.get("championName") or "")
+        tags = (self._champs.get(cid) or {}).get("tags") or ["Fighter"]
+        cls = next((t for t in tags if t in self.COUNTER_ITEMS["AP"]), "Fighter")
+        names = self._items_info()
+        counter = {"AP": self.COUNTER_ITEMS["AP"][cls], "AD": self.COUNTER_ITEMS["AD"][cls], "names": names,
+                   "dmg_of": {p.get("championName"): self._dmg(self._id(p.get("championName") or "")) for p in d.get("allPlayers") or []}}
+        st = livegame.compute(d, build, counter)
+        if not st:
+            return {"ok": False, "msg": "Lendo a partida…"}
+        for side in ("allies", "enemies"):
+            for p in st[side]:
+                p["alias"] = self._alias(p["champ"]) or ""
+        return {"ok": True, **st, "theme": self._cfg.get("theme", "hextech"),
+                "palette": {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if k.startswith("--")}
+                if self._cfg.get("theme") == "skin" else None, "imgBase": self._images.base,
+                "auto": bool(self._cfg.get("assist_auto", True))}
+
+    def set_assist_auto(self, on):
+        with self._lock:
+            self._cfg["assist_auto"] = bool(on)
+            self._save()
+        return True
+
+    def open_assist(self):
+        """Janelinha do assistente, por cima do jogo."""
+        win = getattr(self, "_assist_win", None)
+        if win is not None:
+            try:
+                win.show(); win.restore()
+                return True
+            except Exception:
+                self._assist_win = None
+        try:
+            import ctypes
+            sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
+        except Exception:
+            sw = 1920
+        win = webview.create_window("LoL Pick Helper - Partida", url=core.resource_path(os.path.join("ui", "assist.html")), js_api=self,
+                                    width=330, height=560, x=max(0, sw - 360), y=90, on_top=True, frameless=True, easy_drag=True,
+                                    min_size=(280, 300), background_color="#050E1A")
+        win.events.closed += lambda: setattr(self, "_assist_win", None)
+        self._assist_win = win
+        return True
+
+    def close_assist(self):
+        win = getattr(self, "_assist_win", None)
+        if win is not None:
+            try:
+                win.destroy()
+            except Exception:
+                pass
+            self._assist_win = None
+        return True
+
+    def minimize_assist(self):
+        win = getattr(self, "_assist_win", None)
+        if win is not None:
+            try:
+                win.minimize()
+            except Exception:
+                pass
+        return True
 
     def open_tft_overlay(self):
         """Abre a janela pequena da comp, sempre por cima do jogo."""

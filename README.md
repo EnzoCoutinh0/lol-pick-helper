@@ -20,6 +20,8 @@ O programa **só sugere**: não clica, não escolhe e não trava campeões por v
 - **TFT:** itens a montar a partir dos componentes que você tem e aumentos que combinam com a comp.
 - **Histórico:** resumo pós-jogo, sua análise individual (melhores campeões, piores confrontos, vitória por rota, KDA e farm por semana), comparação com um amigo e o histórico de patches de todos os campeões.
 - **Seleção de campeões:** análise das duas composições, guia de como jogar contra o adversário e duplas que combinam com o seu parceiro.
+- **Análise das partidas:** momentos importantes de cada partida e padrões que se repetem nas derrotas.
+- **Assistente na partida:** objetivos, ouro pelos itens, farm e opções de itens, só com o que o jogo já mostra.
 - **Página do campeão:** clique num campeão para ver as melhores runas (com aplicar no cliente), feitiços, ordem de habilidades, itens e contra quem ele é forte ou fraco, pelos dados do OP.GG.
 - **Counters do oponente de rota:** quando o provável inimigo da sua rota é escolhido, o programa lista os campeões que mais vencem ele nessa rota (dados do OP.GG), marcando os que estão na sua lista.
 - **Arena:** os campeões mais fortes agora (MetaBot.GG) combinados com a sua lista e o seu duo.

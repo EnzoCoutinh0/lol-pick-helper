@@ -1,3 +1,19 @@
+## Novidades da versão 4.7
+
+**Análise das partidas (Histórico → Análise)**
+- Escolha uma partida sua e veja os momentos que pesaram, lidos da linha do tempo do jogo no cliente do LoL: farm e ouro contra o adversário aos 10 e 14 minutos, saídas da rota (gank ou roam) que não deram abate e custaram tropas, mortes logo antes de o inimigo pegar dragão, Barão ou torre, mortes fora da rota, pouca visão, baixa participação nas lutas e vantagens de ouro perdidas.
+- Gráfico da diferença de ouro do time minuto a minuto, com os momentos marcados.
+- **Padrões nas suas derrotas:** o que mais se repete nas suas últimas derrotas (por exemplo, "morrer antes de objetivos em 5 de 8 derrotas").
+- É uma análise por regras, que aponta possíveis motivos para você revisar.
+
+**Assistente durante a partida**
+- Janelinha por cima do jogo nas partidas de Summoner's Rift (abre sozinha; dá para desligar em Ajustes): tempo do próximo dragão e do Barão, dragões de cada time, diferença de ouro do time e contra o adversário de rota (pelo valor dos itens, como no placar), seu farm por minuto comparado ao esperado, opções de próximos itens da build e de defesa contra o inimigo mais forte, e o placar com nível, KDA e quem está morto.
+- Usa a API oficial do jogo no seu PC e só mostra o que o jogo já mostra. Não faz nada sozinho.
+
+**Site**
+- Página do programa com Termos de Uso e Política de Privacidade (também em inglês), pronta para o GitHub Pages.
+- O aviso legal da Riot agora aparece em Ajustes.
+
 ## Novidades da versão 4.6
 
 **Notas do patch de todos os campeões**

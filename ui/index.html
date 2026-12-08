@@ -1193,6 +1193,28 @@ button.dl{cursor:pointer}button.dl:hover{border-color:var(--gold-dim)}
 .ev-trend h3{margin:0 0 8px}.sparks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .spark-h{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:2px}.spark svg{width:100%;height:auto}
 .spark .ln{fill:none;stroke:var(--gold);stroke-width:2}.spark .pt{fill:var(--gold)}.spark small{font-size:10.5px;color:var(--muted)}
+
+/* análise das partidas */
+.lp{margin-bottom:12px}.lp h2{margin:0 0 2px}
+.lp-r{display:grid;grid-template-columns:120px 56px 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);font-size:13px}.lp-r:first-of-type{border-top:0}
+.lp-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lp-bar i{display:block;height:100%;width:var(--w);background:var(--bad)}
+.an-grid{display:grid;grid-template-columns:300px 1fr;gap:12px;align-items:start}
+body.compact .an-grid{grid-template-columns:1fr}
+.an-list{display:grid;gap:5px;max-height:640px;overflow:auto;padding-right:4px}
+.an-g{display:grid;grid-template-columns:34px 1fr auto;gap:9px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--deep);color:inherit;text-align:left;cursor:pointer}
+.an-g.w{box-shadow:inset 3px 0 0 var(--good)}.an-g.l{box-shadow:inset 3px 0 0 var(--bad)}.an-g:hover{border-color:var(--gold-dim)}.an-g.on{border-color:var(--gold);background:var(--deep2)}
+.an-g .face{width:34px;height:34px;border-radius:8px;overflow:hidden}.an-g .face img{width:100%;height:100%}
+.an-m b{display:block;font-size:13px}.an-m small,.an-kda small{font-size:10.5px;color:var(--muted)}.an-kda{text-align:right;font:600 13px var(--display)}.an-kda small{display:block}
+.an-detail{border:1px solid var(--line);border-radius:12px;background:var(--deep);padding:14px 16px;min-height:200px}
+.an-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.an-h b{font:700 20px var(--display)}
+.an-lane{display:flex;gap:16px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.an-lane div{display:flex;flex-direction:column}.an-lane small{font-size:10.5px;color:var(--muted)}
+svg.gold{width:100%;height:auto}svg.gold .mid{stroke:var(--line)}svg.gold .ar.up{fill:color-mix(in srgb,var(--good) 30%,transparent);stroke:var(--good);stroke-width:1.5}svg.gold .ar.dn{fill:color-mix(in srgb,var(--bad) 30%,transparent);stroke:var(--bad);stroke-width:1.5}
+svg.gold .ax{fill:var(--muted);font-size:10px}svg.gold .mk{stroke:var(--deep);stroke-width:2}svg.gold .mk.s0{fill:var(--good)}svg.gold .mk.s1{fill:var(--muted)}svg.gold .mk.s2{fill:#F2B84B}svg.gold .mk.s3{fill:var(--bad)}
+.an-notes{display:grid;gap:5px;margin:8px 0}.an-n{font-size:12.5px;padding:6px 10px;border-radius:8px;border-left:3px solid var(--muted);background:var(--deep2)}
+.an-n.s0{border-color:var(--good)}.an-n.s2{border-color:#F2B84B}.an-n.s3{border-color:var(--bad)}
+.an-tl{display:grid;gap:4px}.an-mo{display:grid;grid-template-columns:52px 1fr;gap:8px;font-size:12.5px;padding:5px 8px;border-radius:7px;background:var(--deep2);border-left:3px solid var(--muted)}
+.an-mo .t{font:600 12px var(--display);color:var(--gold)}.an-mo.s0{border-color:var(--good)}.an-mo.s2{border-color:#F2B84B}.an-mo.s3{border-color:var(--bad)}
+.hint.legal{font-size:11px;opacity:.75;max-width:760px}
 </style>
 </head>
 <body>
@@ -1287,9 +1309,10 @@ button.dl{cursor:pointer}button.dl:hover{border-color:var(--gold-dim)}
       <div class="view-head"><div><h1>Histórico</h1>
         <p>O que o programa recomendou, o que você escolheu e como terminou cada partida.</p></div></div>
       <div class="seg" id="histTabs" role="tablist" style="max-width:640px;margin-bottom:16px">
-        <button role="tab" data-ht="games" aria-pressed="true">Partidas</button><button role="tab" data-ht="evo">Evolução</button>
+        <button role="tab" data-ht="games" aria-pressed="true">Partidas</button><button role="tab" data-ht="an">Análise</button><button role="tab" data-ht="evo">Evolução</button>
         <button role="tab" data-ht="friend">Comparar com amigo</button><button role="tab" data-ht="patch">Notas do patch</button></div>
       <div id="histOut" data-tab="games"></div>
+      <div id="anOut" data-tab="an" hidden></div>
       <div id="evoOut" data-tab="evo" hidden></div>
       <div id="friendOut" data-tab="friend" hidden>
         <div class="panel" style="max-width:640px"><h2>Comparar com um amigo</h2><p>Digite o Riot ID de outra pessoa para comparar campeões, taxa de vitória e ver duplas que combinam.</p>
@@ -1405,10 +1428,13 @@ button.dl{cursor:pointer}button.dl:hover{border-color:var(--gold-dim)}
           <label class="f" for="installDir">Pasta de instalação</label>
           <div class="inline"><input class="inp" id="installDir" placeholder="C:\Riot Games\League of Legends"><button class="btn" id="browse">Procurar</button></div>
           <label class="toggle"><input type="checkbox" id="onTop"> Manter a janela por cima do jogo</label>
-          <div class="btns"><button class="btn" id="openData">Abrir pasta de dados</button></div>
+          <label class="toggle"><input type="checkbox" id="assistAuto"> Abrir o assistente nas partidas de Summoner's Rift</label>
+          <p class="hint" style="margin:2px 0 6px">Janelinha com objetivos, ouro pelos itens, seu farm, opções de itens e o placar. Só usa o que o jogo já mostra.</p>
+          <div class="btns"><button class="btn" id="openAssist">Abrir assistente agora</button><button class="btn" id="openData">Abrir pasta de dados</button></div>
         </div>
       </div>
       <p class="hint" id="versionLine"></p>
+      <p class="hint legal">LoL Pick Helper isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
     </section>
   </main>
 </div>
@@ -1777,7 +1803,8 @@ $("histTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-ht]
   document.querySelectorAll("#v-history [data-tab]").forEach(d=>d.hidden = d.dataset.tab!==b.dataset.ht);
   S.histTab=b.dataset.ht;
   if(b.dataset.ht==="evo") renderEvo();
-  if(b.dataset.ht==="patch") loadPatches(); });
+  if(b.dataset.ht==="patch") loadPatches();
+  if(b.dataset.ht==="an") renderAnalysis(); });
 S.evo={champ:"",pos:""};
 async function renderEvo(){
   const box=$("evoOut"); box.innerHTML='<p class="rp-sub"><span class="spin"></span>Montando o gráfico…</p>';
@@ -1837,6 +1864,48 @@ $("friendGo").addEventListener("click", async ()=>{
     ${r.both.length?`<div class="panel"><h2>Campeões que vocês dois jogam</h2>${r.both.map(row).join("")}</div>`:""}
     <div class="panel"><h2>Campeões mais jogados de ${esc(r.friend)}</h2>${r.rows.map(row).join("")}</div>`;
 });
+/* ---------- análise das partidas ---------- */
+S.an={sel:null,cache:{}};
+async function renderAnalysis(){
+  const box=$("anOut"); if(!box) return;
+  const [L,P]=await Promise.all([api("match_list"),api("loss_patterns")]);
+  if(!L.games.length){ box.innerHTML=`<div class="panel"><h2>Análise das partidas</h2><p class="rp-sub">${L.syncing?'<span class="spin"></span> Lendo as suas partidas no cliente do LoL…':!L.hasClient?"Abra o cliente do LoL: a análise usa o histórico e a linha do tempo das suas partidas guardadas nele.":"Nenhuma partida de Summoner's Rift sua ainda."}</p></div>`; if(L.syncing) setTimeout(()=>{ if(S.histTab==="an") renderAnalysis(); },3000); return; }
+  const pat=P.of?`<div class="panel lp"><h2>Padrões nas suas derrotas</h2><p class="rp-sub">O que mais se repete nas suas últimas ${P.of} derrotas${P.running?` (analisando ${P.done} de ${P.total}…)`:""}.</p>
+      ${P.patterns.length?P.patterns.map(x=>`<div class="lp-r"><div class="lp-bar"><i style="--w:${Math.round(x.count/x.of*100)}%"></i></div><b>${x.count} de ${x.of}</b><span>${esc(x.text)}</span></div>`).join(""):'<p class="rp-sub">Nenhum padrão se repetiu.</p>'}</div>`
+    : P.running?`<div class="panel lp"><h2>Padrões nas suas derrotas</h2><p class="rp-sub"><span class="spin"></span> Analisando as derrotas (${P.done} de ${P.total})…</p></div>`:"";
+  const dur=s=>`${Math.floor(s/60)}min`;
+  box.innerHTML=`${pat}<div class="an-grid"><div class="an-list">${L.games.map(g=>`<button class="an-g ${g.win?"w":"l"}${String(S.an.sel)===String(g.id)?" on":""}" data-gid="${g.id}">
+      <span class="face">${pic(g.champ.name,"icon",g.champ.alias)}</span><span class="an-m"><b>${esc(g.champ.name)}</b><small>${g.win?"Vitória":"Derrota"} · ${esc(g.posLabel||"")} · ${dur(g.dur)}${g.opp?` · vs ${esc(g.opp.name)}`:""}</small></span>
+      <span class="an-kda">${g.k}/${g.d}/${g.a}<small>${g.cs} cs</small></span></button>`).join("")}</div>
+    <div class="an-detail" id="anDetail"><p class="rp-sub">Escolha uma partida para ver os momentos importantes dela.</p></div></div>`;
+  if(S.an.sel) showMatch(S.an.sel);
+  if(P.running) setTimeout(()=>{ if(S.histTab==="an") refreshPatterns(); },2500);
+}
+async function refreshPatterns(){ const P=await api("loss_patterns"); const el=document.querySelector("#anOut .lp"); if(!el){ return; }
+  if(!P.running){ renderAnalysis(); return; } el.querySelector(".rp-sub").innerHTML=`<span class="spin"></span> Analisando as derrotas (${P.done} de ${P.total})…`; setTimeout(()=>{ if(S.histTab==="an") refreshPatterns(); },2500); }
+async function showMatch(gid){
+  S.an.sel=gid; document.querySelectorAll(".an-g").forEach(b=>b.classList.toggle("on",b.dataset.gid===String(gid)));
+  const box=$("anDetail"); box.innerHTML='<p class="rp-sub"><span class="spin"></span> Lendo a linha do tempo da partida…</p>';
+  let r=S.an.cache[gid]; if(!r){ r=await api("match_analysis",gid); if(r.ok) S.an.cache[gid]=r; }
+  if(String(S.an.sel)!==String(gid)) return;
+  if(!r.ok){ box.innerHTML=`<p class="rp-sub bad-t">${esc(r.msg)}</p>`; return; }
+  const W=560,H=140,P=20, n=r.gold.length, mx=Math.max(1000,...r.gold.map(Math.abs));
+  const x=i=>P+i*(W-2*P)/Math.max(1,n-1), y=v=>H/2-v/mx*(H/2-P);
+  const area=`M${x(0)} ${H/2} `+r.gold.map((v,i)=>`L${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ")+` L${x(n-1)} ${H/2} Z`;
+  const marks=r.moments.map(m=>{ const i=Math.min(n-1,Math.round(m.t/60000)); return `<circle cx="${x(i)}" cy="${y(r.gold[i])}" r="4.5" class="mk s${m.sev}"><title>${m.time} · ${esc(m.text)}</title></circle>`; }).join("");
+  const lane=r.lane&&r.lane["10"]?`<div class="an-lane">${["10","14"].filter(k=>r.lane[k]).map(k=>`<div><small>Aos ${k} min</small><b class="${r.lane[k].cs>=0?"good-t":"bad-t"}">${r.lane[k].cs>=0?"+":""}${r.lane[k].cs} cs</b><b class="${r.lane[k].g>=0?"good-t":"bad-t"}">${r.lane[k].g>=0?"+":""}${r.lane[k].g} ouro</b></div>`).join("")}<span class="rp-sub">contra ${r.opp?esc(r.opp.name):"o adversário"}</span></div>`:"";
+  const sev=["ok","leve","médio","grave"];
+  box.innerHTML=`<div class="an-h"><b>${esc(r.champ.name)}</b> <span class="vd ${r.win?"buff":"nerf"}">${r.win?"Vitória":"Derrota"}</span></div>${lane}
+    <svg class="gold" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diferença de ouro do seu time"><defs><clipPath id="gUp"><rect x="0" y="0" width="${W}" height="${H/2}"/></clipPath><clipPath id="gDn"><rect x="0" y="${H/2}" width="${W}" height="${H/2}"/></clipPath></defs>
+      <line x1="${P}" x2="${W-P}" y1="${H/2}" y2="${H/2}" class="mid"/><path d="${area}" class="ar up" clip-path="url(#gUp)"/><path d="${area}" class="ar dn" clip-path="url(#gDn)"/>${marks}
+      <text x="${P}" y="12" class="ax">+${mx}</text><text x="${P}" y="${H-4}" class="ax">-${mx}</text><text x="${W-P}" y="${H-4}" class="ax" text-anchor="end">${n-1} min</text></svg>
+    <p class="rp-sub">Diferença de ouro do seu time por minuto. Os pontos são os momentos abaixo.</p>
+    ${r.notes.length?`<div class="an-notes">${r.notes.map(nt=>`<div class="an-n s${nt.sev}">${esc(nt.text)}</div>`).join("")}</div>`:""}
+    <h4>Momentos</h4>${r.moments.length?`<div class="an-tl">${r.moments.map(m=>`<div class="an-mo s${m.sev}"><span class="t">${m.time}</span><span>${esc(m.text)}</span></div>`).join("")}</div>`:'<p class="rp-sub">Nenhum momento crítico encontrado.</p>'}
+    <p class="rp-sub" style="margin-top:10px">Análise por regras a partir da linha do tempo da partida: aponta possíveis motivos para você revisar, não é uma certeza.</p>`;
+}
+document.addEventListener("click",e=>{ const g=e.target.closest(".an-g"); if(g) showMatch(g.dataset.gid); });
+
 /* ---------- histórico de patches ---------- */
 S.ph={sel:null,f:"all",q:"",data:null,open:{}};
 const KLBL={buff:"Melhorou",nerf:"Piorou",ajuste:"Ajustes",novo:"Novo"};
@@ -3033,7 +3102,7 @@ function fillForms(){
   $("apiKey").value=a.api_key||""; $("region").value=(a.region||"br1").toUpperCase(); $("riotId").value=a.riot_id||"";
   $("sample").value=a.sample; $("target").value=a.collect_target;
   $("wComfort").value=st.weights.comfort??1; $("wMatchup").value=st.weights.matchup??1;
-  $("installDir").value=st.install_dir||""; $("onTop").checked=st.always_on_top;
+  $("installDir").value=st.install_dir||""; $("onTop").checked=st.always_on_top; $("assistAuto").checked=st.assist_auto!==false;
   showRange(); $("versionLine").textContent=`LoL Pick Helper ${S.state.version}. Só sugere: quem escolhe e trava o campeão é você.`;
 }
 function renderSource(){
@@ -3073,6 +3142,8 @@ function settings(){ return {weights:{comfort:+$("wComfort").value, matchup:+$("
 ["apiKey","region","riotId","sample","target"].forEach(id=>$(id).addEventListener("change", ()=>api("save_account", account())));
 ["wComfort","wMatchup"].forEach(id=>{ $(id).addEventListener("input", showRange); $(id).addEventListener("change", saveSettings); });
 ["installDir","onTop"].forEach(id=>$(id).addEventListener("change", saveSettings));
+$("assistAuto").addEventListener("change", e=>api("set_assist_auto", e.target.checked));
+$("openAssist").addEventListener("click", ()=>api("open_assist"));
 function showRange(){ $("wComfortV").textContent=(+$("wComfort").value).toFixed(2).replace(/\.?0+$/,"")||"0"; $("wMatchupV").textContent=(+$("wMatchup").value).toFixed(2).replace(/\.?0+$/,"")||"0"; }
 async function saveSettings(){ await api("save_settings", settings()); refreshSoon(); toast("Ajustes salvos."); }
 $("eye").addEventListener("click", ()=>{ const k=$("apiKey"); const show=k.type==="password"; k.type=show?"text":"password"; $("eye").textContent=show?"Ocultar":"Mostrar"; });
