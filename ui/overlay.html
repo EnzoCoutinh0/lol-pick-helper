@@ -157,6 +157,9 @@ html[data-theme] body{background:var(--abyss)}
 .ag p{margin:2px 0 0;font-size:11px;color:var(--muted);line-height:1.35}
 html[data-theme] .hx{background:color-mix(in srgb,var(--line) 75%,var(--deep))}
 html[data-theme] .hx.on{background:var(--gold-dim)}
+.btn.exp{width:100%;margin:0 0 10px;padding:7px;font-weight:600;background:var(--deep2);border-color:var(--gold-dim);color:var(--gold)}
+.btn.exp:hover{border-color:var(--gold)}
+html[data-theme] .btn.exp{background:var(--deep2);color:var(--gold);border-color:var(--gold-dim)}
 </style>
 </head>
 <body>
@@ -165,7 +168,7 @@ html[data-theme] .hx.on{background:var(--gold-dim)}
     <div class="tierb x" id="tier">?</div>
     <select id="deckSel" aria-label="Comp"></select>
     <button class="ib wide-btn" id="wideBtn" title="Mostrar posicionamento e detalhes">Detalhes</button>
-    <button class="ib" id="collapse" title="Recolher">–</button>
+    <button class="ib" id="collapse" title="Minimizar (volta pela barra de tarefas ou por Abrir janela no jogo)">–</button>
     <button class="ib" id="close" title="Fechar">×</button>
   </header>
   <main id="main"><p class="empty">Carregando…</p></main>
@@ -258,11 +261,17 @@ const IMG=()=>`https://c-tft-api.op.gg/img/set/${(S.st&&S.st.set)||19}`;
 const initials=n=>String(n||"?").replace(/[^A-Za-zÀ-ÿ ]/g," ").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
 function imgFail(img){const t=+(img.dataset.tries||0);img.dataset.tries=t+1;
   const alts=(img.dataset.alt||"").split("|").filter(Boolean); if(t<alts.length){img.src=alts[t];return;}
+  if(img.dataset.k) S.imgBad[img.dataset.k]=true;
   img.replaceWith(Object.assign(document.createElement("div"),{className:"ini",textContent:img.dataset.ini||"?"}));}
 const nameOf=k=>(S.st.names&&S.st.names[k])||human(tftCore(k));
-function unitImg(k){const c=tftCore(k),T=`${IMG()}/tft-champion/tiles/`,main=`${T}${kebab(c)}.jpg`,
+S.imgOk={}; S.imgBad={};
+function imgOk(img){ if(img.dataset.k) S.imgOk[img.dataset.k]=img.src; }
+function unitImg(k){const c=tftCore(k),T=`${IMG()}/tft-champion/tiles/`;
+  if(S.imgBad[c]) return `<div class="ini">${esc(initials(nameOf(k)))}</div>`;
+  if(S.imgOk[c]) return `<img src="${S.imgOk[c]}" alt="">`;
+  const main=`${T}${kebab(c)}.jpg`,
   alt=[...new Set([c.split("_")[0].toLowerCase(), kebab(c).split("-")[0], c.toLowerCase().replace(/_/g,"")])].filter(n=>n!==kebab(c)).map(n=>T+n+".jpg").join("|");
-  return `<img src="${main}" data-alt="${alt}" data-ini="${esc(initials(nameOf(k)))}" alt="" onerror="imgFail(this)">`;}
+  return `<img src="${main}" data-k="${esc(c)}" data-alt="${alt}" data-ini="${esc(initials(nameOf(k)))}" alt="" onload="imgOk(this)" onerror="imgFail(this)">`;}
 function itemImg(id){const n=(S.st.items&&S.st.items[id])||human(tftCore(id));
   return `<img src="${IMG()}/tft-item/${id}.png" data-ini="${esc(n.slice(0,2))}" title="${esc(n)}" alt="" onerror="imgFail(this)">`;}
 function render(){
@@ -270,8 +279,10 @@ function render(){
   if(d && st.level && st.level!==S.lastLevel){ S.lastLevel=st.level; const ap=autoPhase(d, st.level); if(ap && Date.now()>S.manualUntil) S.phase=ap; }
   if(S.wide && d && S.augDeck!==d.id){ S.augDeck=d.id; S.augs=null; api("tft_comp_augments", d.id).then(r=>{ S.augs=r; S.key=""; render(); }); }
   if(!S.craft){ S.craft={components:[],items:[]}; refreshCraft(); }
-  const key=JSON.stringify([d&&d.id,S.phase,st.owned,st.ownedNames,st.shop,st.inGame,st.decks.length,st.suggest,S.wide,st.level,S.comps,S.craft&&S.craft.items.length,!!S.augs]);
-  if(key===S.key) return; S.key=key;
+  const shopKey=[st.shop.running,st.shop.error,(st.shop.slots||[]).map(s=>[s.slot,s.unit,s.text,s.wanted])];
+  const key=JSON.stringify([d&&d.id,S.phase,st.owned,st.ownedNames,shopKey,st.gameFound,st.options.shop,st.inGame,st.decks.length,st.suggest,S.wide,st.level,S.comps,S.craft&&S.craft.items.length,!!S.augs]);
+  if(key===S.key){ const lv=document.querySelector(".live"); if(lv&&st.shop.running&&!st.shop.error&&st.shop.updated) lv.lastChild.textContent=`há ${Math.max(0,Math.round(Date.now()/1000-st.shop.updated))}s`; return; }
+  S.key=key;
   $("deckSel").innerHTML=(d?"":`<option value="">Escolha uma comp</option>`)+st.decks.map(x=>`<option value="${esc(x.id)}" ${d&&x.id===d.id?"selected":""}>${esc((x.tier?x.tier+" · ":"")+x.name)}</option>`).join("");
   $("tier").className="tierb "+esc(d&&d.stat&&d.stat.opTier||"x"); $("tier").textContent=d&&d.stat?d.stat.opTier:"?";
   if(!d){ $("main").innerHTML=`<p class="empty">Escolha uma comp aqui em cima ou em <b>Comps de TFT</b>, na janela principal.</p>`; return; }
@@ -294,7 +305,7 @@ function render(){
   let shopMsg = !st.options.shop ? "Leitura da loja desligada."
     : st.shop.error ? st.shop.error
     : !st.deck ? "Escolha uma comp para destacar a loja."
-    : st.shop.running ? (st.gameFound ? "Lendo a loja do jogo" : "Lendo a loja na tela inteira (janela do jogo não encontrada)") + (ago!=null ? `, atualizado há ${ago}s.` : "…")
+    : st.shop.running ? (st.gameFound ? "Lendo a loja do jogo." : "Lendo a loja na tela inteira (janela do jogo não encontrada).")
     : "Ligando a leitura da loja…";
   const finalSrc={units:(d.units||[]).map(u=>({characterId:u.key,cell:u.cell}))};
   const boards = S.wide ? `<div class="col-r"><h4 style="margin-top:0">Posicionamento por nível</h4><div class="boards">${phases.map(([k,l,b])=>boardHtml(b.final?finalSrc:b, b.final?"Final"+(d.units?` (${d.units.length} unidades)`:""):"Nível "+b.lv, k===curPh, b.est)).join("")}</div>
@@ -302,11 +313,12 @@ function render(){
     <h4>Aumentos que combinam com a comp</h4>${augHtml()}
     <h4>Itens das unidades principais</h4><div class="core-items">${(d.units||[]).filter(u=>(u.items||[]).filter(Boolean).length).map(u=>`<div class="ci">${unitImg(u.key)}<div><b>${esc(nameOf(u.key))}</b><div class="its">${(u.items||[]).filter(Boolean).map(itemImg).join("")}</div></div></div>`).join("")}</div></div>` : "";
   $("main").innerHTML=`${S.wide?'<div class="col-l">':""}${st.level?`<div class="lvl">Nível ${st.level} na sua partida${curPh?`: mostrando ${curPh==="final"?"a comp final":"o nível "+curPh.slice(2)}`:""}</div>`:""}<div class="seg">${phases.map(([k,l])=>`<button aria-pressed="${k===S.phase}" data-p="${k}">${l}${k===curPh?" •":""}</button>`).join("")}</div>
+    ${d.teamCode?`<button class="btn exp" id="exportComp" title="Copia o código do Planejador de Time">Passar comp para o jogo</button>`:""}
     <div class="count"><span>Toque numa unidade quando já tiver</span><span>faltam <b>${missing}</b> de ${(d.units||[]).length}</span></div>
     <div class="units">${sorted.map(k=>{const f=fb(k);return `<button class="u${f.isCore?" core":""}${owned.has(k)?" own":""}${inShop.has(k)&&!owned.has(k)?" inshop":""}" data-k="${esc(k)}" title="${esc(nameOf(k))}">
       <div class="pt">${unitImg(k)}${f.tier>1?`<span class="st">${"★".repeat(f.tier)}</span>`:""}</div><div class="nm">${esc(nameOf(k))}</div>
       <div class="its">${(f.items||[]).filter(Boolean).map(itemImg).join("")}</div></button>`;}).join("")}</div>
-    <div class="shop-h"><h4>Na loja agora</h4><span class="live${st.shop.running&&!st.shop.error?" on":""}${st.shop.error?" err":""}" title="${esc(shopMsg)}"><i></i>${st.shop.error?"erro":st.shop.running?(ago!=null?`há ${ago}s`:"lendo"):"parada"}</span></div>
+    <div class="shop-h"><h4>Na loja agora</h4><span class="live${st.shop.running&&!st.shop.error?" on":""}${st.shop.error?" err":""}" title="${esc(shopMsg)}"><i></i><span>${st.shop.error?"erro":st.shop.running?(ago!=null?`há ${ago}s`:"lendo"):"parada"}</span></span></div>
     <div class="shop">${[0,1,2,3,4].map(i=>{const s=slots.find(x=>x.slot===i)||{};const nm=s.name||(s.unit?nameOf(s.unit):s.text)||"";
       return `<div class="slot${s.unit?" hit":""}${s.wanted?" want":""}${!nm?" none":""}" title="${esc(nm)}${s.wanted?": da sua comp, vale comprar":""}">
         ${s.unit?`<div class="sl-img">${unitImg(s.unit)}</div>`:`<div class="sl-img sl-q">${nm?esc(initials(nm)):"?"}</div>`}
@@ -320,6 +332,7 @@ function render(){
 }
 document.addEventListener("click",async e=>{
   const p=e.target.closest(".seg button"); if(p){ S.phase=p.dataset.p; S.manualUntil=Date.now()+30000; S.key=""; render(); return; }
+  if(e.target.closest("#exportComp")){ const r=await api("tft_team_code"); alertMsg(r.ok?"Código copiado! No TFT, abra o Planejador de Time, clique em Importar e cole com Ctrl+V.":(r.msg||"Não consegui copiar."), !r.ok); return; }
   const cb=e.target.closest(".cmpb"); if(cb){ S.comps.push(cb.dataset.comp); refreshCraft(); return; }
   if(e.target.closest("[data-clear]")){ S.comps=[]; refreshCraft(); return; }
   const sg=e.target.closest(".sg"); if(sg){ await api("tft_select",sg.dataset.deck); S.key=""; poll(true); return; }
@@ -328,7 +341,7 @@ document.addEventListener("click",async e=>{
 document.addEventListener("contextmenu",e=>{ const cb=e.target.closest(".cmpb"); if(!cb) return; e.preventDefault(); const i=S.comps.indexOf(cb.dataset.comp); if(i>=0){ S.comps.splice(i,1); refreshCraft(); } });
 $("deckSel").addEventListener("change",async e=>{ if(e.target.value){ await api("tft_select",e.target.value); S.key=""; poll(true); } });
 $("close").addEventListener("click",()=>api("close_tft_overlay"));
-$("collapse").addEventListener("click",()=>{ $("app").classList.toggle("collapsed"); });
+$("collapse").addEventListener("click",()=>api("minimize_tft_overlay"));
 window.__relayout=()=>{ $("main").scrollTop=0; S.key=""; if(S.st) render(); document.body.style.transform="translateZ(0)"; requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.style.transform="";})); };
 $("wideBtn").addEventListener("click",async()=>{ S.wide=!S.wide; $("app").classList.toggle("wide",S.wide); $("wideBtn").textContent=S.wide?"Compacto":"Detalhes"; window.__relayout(); await api("tft_overlay_size",S.wide); window.__relayout(); setTimeout(window.__relayout,250); });
 window.addEventListener("resize",()=>{ clearTimeout(S._rz); S._rz=setTimeout(window.__relayout,80); });

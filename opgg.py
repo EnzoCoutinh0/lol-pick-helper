@@ -1193,6 +1193,68 @@ class Provider:
     def arena_meta(self):
         return self.mode_meta("arena")
 
+    ARAM_TIER = {1: "S+", 2: "S", 3: "A", 4: "B", 5: "C"}
+
+    def aram_tiers_state(self):
+        """Ranking completo do ARAM pelo OP.GG: {"rows", "t", "running", "done", "total"}."""
+        st = getattr(self, "_aram_tiers", None)
+        if st is None:
+            saved = self.cache.get("aram_tiers") or {}
+            st = self._aram_tiers = {"rows": saved.get("rows") or [], "t": saved.get("t", 0),
+                                     "running": False, "done": 0, "total": 0}
+        if not st["running"] and time.time() - st["t"] > 12 * 3600:
+            st["running"], st["done"] = True, 0
+            threading.Thread(target=self._build_aram_tiers, daemon=True).start()
+        return {k: st[k] for k in ("rows", "t", "running", "done", "total")}
+
+    def _build_aram_tiers(self):
+        st = self._aram_tiers
+        try:
+            if not self.cache["champions"]["data"]:
+                self._fetch_champions()
+            champs = list(self.cache["champions"]["data"].items())
+            st["total"] = len(champs)
+            rows, lock = [], threading.Lock()
+            todo = list(champs)
+
+            def worker():
+                cl = Client(endpoint=self.client.endpoint)
+                while True:
+                    with lock:
+                        if not todo:
+                            return
+                        cid, info = todo.pop(0)
+                    try:
+                        d = cl.call("lol_get_champion_analysis", {
+                            "game_mode": "aram", "champion": opgg_name(info["name"]), "position": "mid", "lang": "pt_BR",
+                            "desired_output_fields": ["data.summary.average_stats.{play,win_rate,pick_rate,tier,rank}"]})
+                        s = ((d.get("data") or {}).get("summary") or {}).get("average_stats") or {}
+                        if s.get("tier") and s.get("play"):
+                            with lock:
+                                rows.append({"id": int(cid), "name": info["name"], "tier_n": int(s["tier"]),
+                                             "rank": s.get("rank") or 999, "win_rate": s.get("win_rate"),
+                                             "pick_rate": s.get("pick_rate"), "play": s.get("play")})
+                    except Exception:
+                        pass
+                    with lock:
+                        st["done"] += 1
+
+            ths = [threading.Thread(target=worker, daemon=True) for _ in range(6)]
+            for t in ths:
+                t.start()
+            for t in ths:
+                t.join()
+            if len(rows) >= 20:
+                rows.sort(key=lambda r: (r["tier_n"], r["rank"]))
+                st["rows"], st["t"] = rows, time.time()
+                with self._lock:
+                    self.cache["aram_tiers"] = {"t": st["t"], "rows": rows}
+                    self._save()
+            else:
+                st["t"] = time.time() - 11 * 3600  # tenta de novo em 1 h
+        finally:
+            st["running"] = False
+
     def mode_meta(self, mode):
         """Ranking de campeões da Arena ou do ARAM agora (MetaBot.GG, que pede crédito com link)."""
         hit = self._compare_cache.get((mode,))

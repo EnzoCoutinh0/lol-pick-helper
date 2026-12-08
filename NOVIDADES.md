@@ -1,3 +1,14 @@
+## Novidades da versão 4.2
+
+**TFT**
+- **Passar comp para o jogo:** botão que copia o código do Planejador de Time da comp. No TFT, abra o Planejador de Time, clique em Importar e cole com Ctrl+V. Fica na janela do TFT e em cada comp da tela Comps de TFT.
+- O botão "–" da janela do TFT agora minimiza a janela de verdade. Ela volta pela barra de tarefas ou por "Abrir janela no jogo".
+- Corrigidas as imagens que não carregavam (K'Sante, Sett, Seraphine e outras): a janela redesenhava tudo a cada leitura da loja e cortava a busca pela imagem certa. Agora ela só redesenha quando algo muda e lembra qual imagem funcionou.
+
+**ARAM e Arena**
+- O ranking do ARAM agora tem todos os campeões, por tier, montado pelo OP.GG em segundo plano (cerca de um minuto na primeira vez, depois fica guardado por 12 horas). Enquanto monta, aparece o topo do MetaBot.GG e uma barra de progresso.
+- A animação da lista não reinicia mais sozinha.
+
 ## Novidades da versão 4.1
 
 **TFT**

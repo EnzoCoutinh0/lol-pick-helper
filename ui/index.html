@@ -1071,6 +1071,11 @@ body[data-theme]:not([data-theme="hextech"]) ::-webkit-scrollbar-thumb{backgroun
 @keyframes cupLift{40%{transform:translateY(-2px) rotate(-6deg)}}@keyframes sparkle{0%,100%{opacity:1}50%{opacity:.2}}
 .ic-modes .md-cup,.ic-modes .md-spark{transform-box:fill-box;transform-origin:center}
 @media (prefers-reduced-motion:reduce){.mc,.mc-x{animation:none}}
+
+.mprog{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--deep)}
+.mprog-t{font-size:12px;color:var(--muted);margin-bottom:6px}.mprog-t b{color:var(--parch)}
+.mprog i{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--gold) var(--p),var(--line) var(--p));transition:background .4s}
+.mt-tier.tb-C{background:#6E7E96}
 </style>
 </head>
 <body>
@@ -1406,7 +1411,7 @@ function renderView(){
   if(!S.state) return;
   if(S.view==="history") renderHistory();
   if(S.view==="tft" && !S.tft) loadTft();
-  if(S.view==="modes") renderModes();
+  if(S.view==="modes" && !S.modes.shown){ S.modes.shown=true; renderModes(); }
   if(S.view==="live") renderLive();
   else if(S.view==="pool") renderPool();
   else if(S.view==="stats"){ renderSource(); renderStatsLive(); }
@@ -1988,6 +1993,12 @@ async function afterModeRender(L){
   b2.innerHTML=`<div class="aug-head"><h4>Aprimoramentos para ${esc(champ)}</h4><button class="btn" onclick="api('open_mayhem_page','${esc(champ)}')">Lista mais atual no OP.GG</button></div>${chips}`+(r.ok&&r.augments.length?`<div class="augs">${r.augments.map((a,i)=>`<div class="aug${a.rank<=3?" top":""}"><span class="perf" title="Nota de desempenho com esse campeão">${a.performance}</span><b><span class="aug-rank">${a.rank}º</span> ${esc(a.name)}${a.tier!=null?` <em class="aug-t t${a.tier}">tier ${a.tier}</em>`:""}</b><p>${esc(a.desc)}</p>${a.popular?`<small>escolhido em ${a.popular}% das vezes</small>`:""}</div>`).join("")}</div><p class="rp-sub" style="margin-top:6px">Na mesma ordem do OP.GG: os mais escolhidos com ${esc(champ)} primeiro.${r.hidden?` Escondi ${r.hidden} de ${r.style==="ap"?"dano físico/ataque, que não combinam com um campeão de poder de habilidade":"poder de habilidade, que não combinam com um campeão de dano físico"}.`:""} "[valor]" é um número que o OP.GG não informa.</p>`:`<p class="rp-sub">${esc(r.msg||"Sem aprimoramentos para esse campeão.")}</p>`);
 }
 
+async function copyComp(id, btn){
+  const r=await api("tft_team_code", id);
+  if(r.ok){ const t=btn.textContent; btn.textContent="Código copiado!"; setTimeout(()=>btn.textContent=t,2500);
+    toast("Código copiado. No TFT, abra o Planejador de Time, clique em Importar e cole com Ctrl+V."); }
+  else toast(r.msg||"Não consegui copiar o código.");
+}
 /* ---------- ARAM e Arena ---------- */
 S.modes={m:"aram",cls:"all",q:"",data:{},items:null,open:null,builds:{}};
 const MCLS=[["all","Todos"],["Mage","Magos"],["Marksman","Atiradores"],["Fighter","Lutadores"],["Tank","Tanques"],["Assassin","Assassinos"],["Support","Suportes"]];
@@ -1999,9 +2010,12 @@ async function renderModes(force){
   let d=M.data[M.m];
   if(!d||force){ out.innerHTML=`<div class="modes-load"><span class="spin"></span> Buscando o ranking de ${M.m==="aram"?"ARAM":"Arena"}…</div>`;
     d=M.data[M.m]=await api("modes_meta",M.m); }
+  clearTimeout(M._poll);
+  if(d.progress&&d.progress.running) M._poll=setTimeout(modesPoll,3000);
   if(M.m==="aram" && (!M.items||force) && !M.itemsLoading){ M.itemsLoading=true; api("aram_strong_items").then(r=>{M.items=r;M.itemsLoading=false; const sd=$("modesSide"); if(sd&&S.modes.m==="aram") sd.innerHTML=modesSide();}); }
   if(!d.ok){ out.innerHTML=`<p class="cmp-empty">${esc(d.msg)}</p>`; return; }
-  $("modesSub").textContent=M.m==="aram"?`Campeões mais fortes no ARAM${d.patch?` (patch ${d.patch})`:""}, ordenados por tier e taxa de vitória.`:`Campeões mais fortes na Arena${d.patch?` (patch ${d.patch})`:""}. Na Arena, a taxa é de partidas em 1º lugar.`;
+  const pr=d.progress, prog=pr&&pr.running?`<div class="mprog"><div class="mprog-t">Montando o ranking completo do ARAM pelo OP.GG: <b id="mprogN">${pr.done} de ${pr.total||"…"}</b> campeões. Enquanto isso, o topo do MetaBot.GG.</div><i style="--p:${pr.total?Math.round(pr.done/pr.total*100):0}%" id="mprogBar"></i></div>`:"";
+  $("modesSub").textContent=M.m==="aram"?`${d.source==="opgg"?"Todos os campeões do ARAM, pelo OP.GG":"Campeões mais fortes no ARAM"}${d.patch?` (patch ${d.patch})`:""}, por tier.`:`Campeões mais fortes na Arena${d.patch?` (patch ${d.patch})`:""}. Na Arena, a taxa é de partidas em 1º lugar.`;
   const nq=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
   const rows=d.rows.filter(r=>(M.cls==="all"||r.tags.includes(M.cls))&&(!M.q||nq(r.name).includes(nq(M.q))));
   const tiers=[...new Set(rows.map(r=>r.tier||"?"))];
@@ -2009,9 +2023,19 @@ async function renderModes(force){
       <div class="mc-pic">${pic(r.name,"tiles",r.alias)}</div><div class="mc-b"><b>${esc(r.name)}</b>
       <small title="${M.m==="arena"?"Partidas em 1º lugar":"Taxa de vitória"} e taxa de escolha">${mpct(r.win_rate)} ${M.m==="arena"?"em 1º":"vitória"} · ${mpct(r.pick_rate)} esc.</small></div></button>`;
   const list=tiers.map(t=>{const rs=rows.filter(r=>(r.tier||"?")===t);return `<div class="mt-row"><div class="mt-tier tb-${esc(t)}">${esc(t)}</div><div class="mt-cards">${rs.map(card).join("")}</div></div>`;}).join("")||`<p class="cmp-empty">Nenhum campeão com esse filtro.</p>`;
-  out.innerHTML=`<div class="modes-grid"><div>${list}</div><div id="modesSide">${modesSide()}</div></div>
-    <p class="credit">Ranking: <button class="link" style="color:var(--gold)" onclick="api('open_url','${esc(d.url||"https://metabot.gg")}')">MetaBot.GG</button>${M.m==="aram"?" · builds: OP.GG":""}</p>`;
+  M.drawn=modesKey(d);
+  out.innerHTML=`${prog}<div class="modes-grid"><div>${list}</div><div id="modesSide">${modesSide()}</div></div>
+    <p class="credit">Ranking: <button class="link" style="color:var(--gold)" onclick="api('open_url','${esc(d.url||"https://metabot.gg")}')">${d.source==="opgg"?"OP.GG":"MetaBot.GG"}</button>${M.m==="aram"?" · builds: OP.GG":""}${M.m==="arena"?" · o MetaBot.GG mostra só os 8 primeiros da Arena":""}</p>`;
   if(M.m==="aram" && M.open) openAramCard(M.open);
+}
+const modesKey=d=>[d.source,d.rows.length,d.stamp||0,S.modes.m,S.modes.cls,S.modes.q].join("|");
+async function modesPoll(){
+  const M=S.modes; if(S.view!=="modes"||M.m!=="aram") return;
+  const d=await api("modes_meta","aram"); M.data.aram=d;
+  if(modesKey(d)!==M.drawn) { renderModes(); return; }
+  const pr=d.progress||{}; if($("mprogN")) $("mprogN").textContent=`${pr.done} de ${pr.total||"…"}`;
+  if($("mprogBar")) $("mprogBar").style.setProperty("--p",(pr.total?Math.round(pr.done/pr.total*100):0)+"%");
+  if(pr.running) M._poll=setTimeout(modesPoll,3000); else renderModes();
 }
 function modesSide(){
   const M=S.modes; let side="";
@@ -2423,6 +2447,7 @@ function compHtml(d){
       <div class="nm">${esc(unitName(u.key))}</div><div class="its">${(u.items||[]).filter(Boolean).map(tftItem).join("")}</div></button>`).join("")}</div>
     <div class="traits">${(d.traits||[]).filter(t=>t.style>0).sort((a,b)=>b.style-a.style||b.numUnits-a.numUnits).map(traitChip).join("")}</div>
     <div class="comp-more"><button class="btn ${S.state&&S.state.tftDeck===d.id?"":"primary"}" onclick="useComp('${esc(d.id)}')">${S.state&&S.state.tftDeck===d.id?"Em uso: abrir janela":"Usar no jogo"}</button>
+      <button class="btn" style="margin-left:8px" onclick="copyComp('${esc(d.id)}',this)" title="Copia o código do Planejador de Time para colar no TFT">Passar para o jogo</button>
       <button class="link" style="color:var(--gold);margin-left:12px" onclick="toggleComp('${esc(d.id)}')">${open?"Esconder posicionamento":"Ver posicionamento e itens"}</button></div>
     ${open?boardHtml(d):""}</div>`;
 }

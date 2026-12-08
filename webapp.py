@@ -1838,6 +1838,20 @@ class Backend:
         """Ranking de campeões do ARAM ou da Arena (MetaBot.GG)."""
         if mode not in ("aram", "arena"):
             return {"ok": False, "msg": "Modo desconhecido."}
+        full = self._opgg.aram_tiers_state() if mode == "aram" else None
+        if full and full["rows"]:
+            rows = []
+            for r in full["rows"]:
+                cid = r["id"]
+                if cid not in self._champs:
+                    continue
+                name = self._champs[cid]["name"]
+                rows.append({**self._champ_obj(name), "tier": self._opgg.ARAM_TIER.get(r["tier_n"], "C"),
+                             "win_rate": r.get("win_rate"), "pick_rate": r.get("pick_rate"),
+                             "style": self._damage_style(cid), "tags": self._champs[cid].get("tags") or []})
+            return {"ok": True, "mode": mode, "rows": rows, "source": "opgg", "url": "https://op.gg/pt/lol/modes/aram",
+                    "progress": {"running": full["running"], "done": full["done"], "total": full["total"]},
+                    "stamp": full["t"]}
         try:
             m = self._opgg.mode_meta(mode)
         except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
@@ -1850,7 +1864,8 @@ class Backend:
             rows.append({**self._champ_obj(r["name"]), "tier": r.get("tier"), "win_rate": r.get("win_rate"),
                          "pick_rate": r.get("pick_rate"), "style": self._damage_style(cid),
                          "tags": (self._champs.get(cid) or {}).get("tags") or []})
-        return {"ok": True, "mode": mode, "rows": rows, "patch": m.get("patch"), "url": m.get("url")}
+        return {"ok": True, "mode": mode, "rows": rows, "patch": m.get("patch"), "url": m.get("url"), "source": "metabot",
+                "progress": {"running": full["running"], "done": full["done"], "total": full["total"]} if full else None}
 
     def aram_build(self, champ):
         """Build principal do campeão no ARAM (OP.GG)."""
@@ -2202,6 +2217,15 @@ class Backend:
         threading.Thread(target=nudge, daemon=True).start()
         return True
 
+    def minimize_tft_overlay(self):
+        if self._overlay_win is not None:
+            try:
+                self._overlay_win.minimize()
+                return True
+            except Exception:
+                return False
+        return False
+
     def close_tft_overlay(self):
         if self._overlay_win is not None:
             try:
@@ -2257,6 +2281,30 @@ class Backend:
             return None
         result = self._window.create_file_dialog(webview.FOLDER_DIALOG)
         return os.path.normpath(result[0]) if result else None
+
+    def copy_text(self, text):
+        """Copia um texto para a área de transferência do Windows."""
+        text = str(text or "")
+        try:
+            if os.name == "nt":
+                subprocess.run(["clip"], input=text.encode("utf-16le"), check=True,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                return True
+            import tkinter
+            r = tkinter.Tk(); r.withdraw(); r.clipboard_clear(); r.clipboard_append(text); r.update(); r.destroy()
+            return True
+        except Exception:
+            return False
+
+    def tft_team_code(self, deck_id=None):
+        """Código do Planejador de Time do TFT para a comp (para colar no jogo)."""
+        deck, meta = self._tft_deck()
+        if deck_id:
+            deck = next((d for d in (meta or {}).get("decks", []) if d.get("id") == deck_id), deck)
+        code = (deck or {}).get("teamCode")
+        if not code:
+            return {"ok": False, "msg": "O OP.GG não mandou o código dessa comp."}
+        return {"ok": self.copy_text(code), "code": code}
 
     def open_url(self, url):
         if str(url).startswith("https://"):
