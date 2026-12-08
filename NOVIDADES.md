@@ -1,3 +1,8 @@
+## Novidades da versão 3.6
+
+- **Tela durante a partida de ARAM e ARAM: Caos:** quando a partida começa, o programa detecta pelo cliente que você está em jogo, descobre o seu campeão e mostra a build de ARAM dele: taxa de vitória, tier, itens iniciais, botas, itens principais, runas, feitiços e os melhores aprimoramentos. A tela volta ao normal quando a partida acaba.
+- **Tela durante a partida de Arena:** mostra o seu campeão e a sua dupla, e abre sozinha (se a opção estiver ligada) a página de Arena do OP.GG desse campeão, com aprimoramentos, itens prismáticos e build. Isso vale também quando você abre o programa com a partida já rolando.
+
 ## Novidades da versão 3.5.3
 
 - **Página do campeão:** runas, feitiços, habilidades e itens voltaram a aparecer. A página agora usa a análise geral do campeão no OP.GG, que traz a build completa da rota. Antes ela usava o confronto do campeão contra ele mesmo, que o OP.GG devolve sem build.

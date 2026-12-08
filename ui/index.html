@@ -1457,6 +1457,32 @@ function modeHtml(L){
   let html=`<div class="view-head"><div><h1>${L.inGame?"Partida em andamento":"Seleção de campeões"}<span class="mode-badge">${esc(L.modeLabel)}</span></h1>
     <p>${L.inGame?"A tela volta ao normal quando a partida acabar.":L.mode==="arena"?"Arena: duplas, sem rotas.":L.mode==="mayhem"?"ARAM: Caos, com aprimoramentos.":"ARAM: um campeão aleatório, com troca pelo banco."}</p></div>
     <div class="status-line">${esc(S.state.status.text)}</div></div>`;
+  if(L.ingameChamp){
+    const ic=L.ingameChamp, b=ic.build;
+    const pctv=v=>v==null?"–":(v*100).toFixed(1).replace(".",",")+"%";
+    html+=`<div class="arena-pick ingame">
+      <div class="ap-art">${pic(ic.name,"splash",ic.alias)}</div>
+      <div class="ap-body"><span class="ap-kicker">Você está jogando com</span><h2>${esc(ic.name)}</h2>
+        ${(L.allies||[]).length?`<p class="rp-sub">Time: ${L.allies.map(a=>esc(a.name)).join(", ")}</p>`:""}
+        ${b?`<div class="cp-stats" style="margin-top:8px"><div class="cp-stat"><b data-count>${pctv(b.win_rate)}</b><span>vitória no ${esc(L.modeLabel)}</span></div>${b.tier?`<div class="cp-stat"><b>${b.tier}</b><span>tier</span></div>`:""}<div class="cp-stat"><b>${Number(b.play||0).toLocaleString("pt-BR")}</b><span>partidas</span></div></div>`
+           :`<p class="rp-sub">${ic.missing?"O OP.GG não tem build de ARAM para esse campeão.":'<span class="spin"></span>Buscando a build de ARAM no OP.GG…'}</p>`}
+      </div></div>`;
+    if(b){
+      html+=`<div class="cp-grid">
+        <section class="cp-box cp-items"><h3>Itens</h3>
+          ${b.starter&&b.starter.length?itemRow({items:b.starter},"Iniciais"):""}
+          ${b.boots&&b.boots.length?itemRow({items:b.boots},"Botas"):""}
+          ${b.core?`<div class="cp-sub">Itens principais</div>${itemRow(b.core,"")}`:""}
+        </section>
+        <section class="cp-box"><h3>Runas</h3>${runePageHtml(b.rune_page,true)}
+          ${b.spells?`<h3 style="margin-top:16px">Feitiços</h3><div class="cp-spell best">${spellsHtml(b.spells)}<span class="cp-wr">${pct1(b.spells.win,b.spells.play)}</span></div>`:""}
+          <p class="rp-sub" style="margin-top:10px">Runas e feitiços valem para a próxima partida; no meio do jogo não dá para trocar.</p>
+        </section>
+      </div>`;
+    }
+    html+=`<div class="hero-build" id="augBox" data-champ="${esc(ic.name)}" style="margin-top:16px"><h4>Melhores aprimoramentos para ${esc(ic.name)}</h4><p class="rp-sub"><span class="spin"></span>Buscando no OP.GG…</p></div>`;
+    return html;
+  }
   if(L.mode==="arena"){
     const am=L.arenaMeta||[], ap=L.arenaPicked;
     if(ap){
@@ -1466,7 +1492,7 @@ function modeHtml(L){
           <h2>${esc(ap.name)}</h2>${ap.duo?`<p class="rp-sub">Dupla com ${esc(ap.duo.name)}</p>`:""}
           <p>Aprimoramentos, itens prismáticos, itens e ordem de habilidades da Arena para ${esc(ap.name)}, direto do OP.GG.</p>
           <div class="btns"><button class="btn primary" onclick="api('open_arena_build','${esc(ap.name)}')">Ver aprimoramentos e itens prismáticos</button></div>
-          <label class="tg-line"><input type="checkbox" ${ap.auto?"checked":""} onchange="api('set_arena_auto',this.checked)"> Abrir sozinho quando eu travar o campeão</label>
+          <label class="tg-line"><input type="checkbox" ${ap.auto?"checked":""} onchange="api('set_arena_auto',this.checked)"> Abrir sozinho quando eu travar o campeão ou a partida começar</label>
         </div></div>`;
       if(L.inGame) return html;
     }
@@ -1903,7 +1929,7 @@ const pct1 = (w,p) => p ? (w/p*100).toFixed(1).replace(".",",")+"%" : "–";
 function itemRow(set, label){
   if(!set || !set.items || !set.items.length) return "";
   return `<div class="cp-irow">${label?`<span class="cp-ilabel">${label}</span>`:""}<div class="items">${set.items.map((it,i)=>(i?'<span class="arrow">›</span>':"")+itemPic(it)).join("")}</div>
-    <span class="cp-wr">${pct1(set.win,set.play)}</span><small>${(set.play||0).toLocaleString("pt-BR")} jogos</small></div>`;
+    ${set.play?`<span class="cp-wr">${pct1(set.win,set.play)}</span><small>${set.play.toLocaleString("pt-BR")} jogos</small>`:""}</div>`;
 }
 function skillGrid(order){
   if(!order || !order.length) return "";

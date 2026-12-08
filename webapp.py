@@ -231,6 +231,7 @@ class Backend:
         self._tft_in_game = False
         self._phase = None
         self._game_found = False
+        self._ingame = None           # partida em andamento: modo e o seu campeão
         self._shop = shop.ShopReader(self._shop_targets)
         self._shop.offset_y = float(self._cfg.get("shop_offset", 0.0))
         threading.Thread(target=self._tft_watch, daemon=True).start()
@@ -690,13 +691,24 @@ class Backend:
                             pass
                 elif kind == "phase":
                     self._phase = data
+                elif kind == "ingame":
+                    self._ingame = data
+                    if data and data.get("mode") in ("aram", "mayhem") and data.get("champion_id"):
+                        self._opgg.want_aram([data["champion_id"]])
+                    if data and data.get("mode") == "arena" and data.get("champion"):
+                        champ = self._canon(data["champion"])
+                        self._arena_last = {"champ": champ, "allies": [self._canon(a) for a in data.get("allies", [])],
+                                            "ts": time.time()}
+                        if self._cfg.get("arena_auto_build", True) and self._arena_opened != champ:
+                            self._arena_opened = champ
+                            threading.Thread(target=self.open_arena_build, args=(champ,), daemon=True).start()
                 elif kind == "game_start":
                     if data == "tft":
                         self._tft_in_game = True
                         self._tft_owned = set()
                         threading.Thread(target=self._on_tft_start, daemon=True).start()
                 elif kind == "game_stop":
-                    self._arena_last, self._arena_opened = None, None
+                    self._arena_last, self._arena_opened, self._ingame = None, None, None
                     if self._tft_in_game:
                         self._tft_in_game = False
                         self._shop.stop()
@@ -765,8 +777,29 @@ class Backend:
             self._save()
         return True
 
+    def _compute_ingame(self):
+        """Tela do meio da partida de ARAM / ARAM: Caos: seu campeão com a build de ARAM."""
+        g = self._ingame
+        champ = self._canon(g["champion"])
+        cid = g["champion_id"]
+        entry = self._opgg.aram_entry(cid)
+        if entry is None or not entry.get("t") or time.time() - entry["t"] > 6 * 3600:
+            self._opgg.want_aram([cid])
+        build = None
+        if entry and not entry.get("missing"):
+            build = self._decorate({k: entry.get(k) for k in ("rune_page", "spells", "core", "starter", "boots")})
+            build.update({"win_rate": entry.get("win_rate"), "play": entry.get("play"), "tier": entry.get("tier")})
+        mode = g["mode"]
+        return {"mode": mode, "modeLabel": self.MODE_LABEL[mode], "position": "", "posLabel": self.MODE_LABEL[mode],
+                "posHasPool": True, "enemies": [], "allies": [self._champ_obj(self._canon(a)) for a in g.get("allies", [])],
+                "banned": [], "notOwned": [], "lane": None, "hasStats": True, "bans": [], "phase": "GAME",
+                "myAction": None, "source": "opgg", "statsLoading": entry is None, "results": [], "inGame": True,
+                "ingameChamp": {**self._champ_obj(champ), "build": build, "missing": bool(entry and entry.get("missing"))}}
+
     def _compute_live(self):
         s = self._session
+        if not s and self._ingame and self._ingame.get("mode") in ("aram", "mayhem") and self._ingame.get("champion"):
+            return self._compute_ingame()
         if not s and self._arena_last and time.time() - self._arena_last["ts"] < 90 * 60:
             a = self._arena_last
             return {"mode": "arena", "modeLabel": "Arena", "position": "", "posLabel": "Arena", "posHasPool": True,
@@ -894,7 +927,7 @@ class Backend:
     def get_state(self):
         with self._lock:
             key = (json.dumps(self._session, sort_keys=True), self._cfg_rev, self._stats_rev, self._champs_rev,
-                   json.dumps(self._arena_last, sort_keys=True))
+                   json.dumps(self._arena_last, sort_keys=True), json.dumps(self._ingame, sort_keys=True))
             if key != self._memo_key:
                 try:
                     self._memo = self._compute_live()
@@ -909,7 +942,8 @@ class Backend:
                 "version": core.APP_VERSION,
                 "update": self._update,
                 "imgBase": self._images.base,
-                "status": self._status,
+                "status": ({**self._status, "text": f"Partida em andamento ({self.MODE_LABEL.get(self._ingame.get('mode'), '')})."}
+                           if self._ingame else self._status),
                 "champsRev": self._champs_rev,
                 "live": self._memo,
                 "pool": self._cfg["pool"],

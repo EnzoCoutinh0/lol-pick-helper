@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "3.5.3"
+APP_VERSION = "3.6.0"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -488,11 +488,41 @@ def _end_of_game(eog, id2name):
         return None
 
 
+def ingame_info(gs, me, id2name):
+    """Modo e campeões da partida em andamento, a partir de /lol-gameflow/v1/session."""
+    if not isinstance(gs, dict):
+        return None
+    gd = gs.get("gameData") or {}
+    puuid, internal = me or (None, "")
+    teams = [gd.get("teamOne") or [], gd.get("teamTwo") or []]
+    mine, my_team = None, None
+    for ti, team in enumerate(teams):
+        for p in team:
+            if (puuid and p.get("puuid") == puuid) or (internal and str(p.get("summonerInternalName") or "").lower() == internal):
+                mine, my_team = p, ti
+    champ = (mine or {}).get("championId")
+    if not champ:
+        for sel in gd.get("playerChampionSelections") or []:
+            if (puuid and sel.get("puuid") == puuid) or (internal and str(sel.get("summonerInternalName") or "").lower() == internal):
+                champ = sel.get("championId")
+    if not champ:
+        return None
+    name = lambda cid: id2name.get(int(cid)) if cid else None
+    allies = [name(p.get("championId")) for p in (teams[my_team] if my_team is not None else []) if p is not mine]
+    if detect_mode(gs) == "arena" and mine is not None:  # na Arena a dupla é quem tem o mesmo subtime
+        sub = mine.get("playerSubteamId") or mine.get("subteamId")
+        allies = [name(p.get("championId")) for t in teams for p in t
+                  if p is not mine and sub and (p.get("playerSubteamId") or p.get("subteamId")) == sub]
+    return {"mode": detect_mode(gs), "champion": name(champ), "champion_id": int(champ),
+            "allies": [a for a in allies if a]}
+
+
 def watch_client(q, get_install_dir, stop):
     """Roda numa thread: acompanha o cliente e manda mensagens para a janela."""
     lcu, id2name, owned, last, last_phase, game_mode = None, {}, None, None, None, None
     last_process_scan = 0.0
     mode_checked = 0.0
+    ingame_sent, ingame_checked, my_puuid = None, 0.0, None
     while not stop.is_set():
         try:
             if lcu is None:
@@ -530,6 +560,21 @@ def watch_client(q, get_install_dir, stop):
             elif last_phase == "InProgress" and phase != "InProgress":
                 q.put(("game_stop", phase))
             last_phase = phase
+
+            # partida em andamento: descobre o modo e o seu campeão (para a tela de ARAM e Arena no meio do jogo)
+            if phase in ("GameStart", "InProgress", "Reconnect"):
+                if ingame_sent is None or time.time() - ingame_checked > 20:
+                    ingame_checked = time.time()
+                    if my_puuid is None:
+                        me = lcu.get("/lol-summoner/v1/current-summoner") or {}
+                        my_puuid = (me.get("puuid"), str(me.get("internalName") or me.get("gameName") or "").lower())
+                    info = ingame_info(lcu.get("/lol-gameflow/v1/session"), my_puuid, id2name)
+                    if info and info != ingame_sent:
+                        ingame_sent = info
+                        q.put(("ingame", info))
+            elif ingame_sent is not None:
+                ingame_sent = None
+                q.put(("ingame", None))
 
             # só consulta a seleção de campeões quando o cliente está nela (deixa o cliente leve no lobby e na fila)
             session = lcu.get("/lol-champ-select/v1/session") if phase == "ChampSelect" else None
