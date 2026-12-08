@@ -1097,6 +1097,30 @@ body[data-theme]:not([data-theme="hextech"]) ::-webkit-scrollbar-thumb{backgroun
 .ax-ic{width:36px;height:36px;border-radius:8px;overflow:hidden;flex:none;background:var(--deep2)}.ax-ic img{width:100%;height:100%;object-fit:cover}
 .ax-b{min-width:0}.ax-b b{font-size:13px}.ax-b p{margin:2px 0;font-size:11.5px;color:var(--muted);line-height:1.35}.ax-b small{font-size:10.5px;color:var(--muted)}
 .mx-h small{flex:1;margin:0 10px}
+
+/* skins do fundo */
+.skin-modal{position:fixed;inset:0;z-index:120;background:#000a;display:grid;place-items:center;padding:24px;animation:fadeIn .2s both}
+.skin-modal[hidden]{display:none}
+@keyframes fadeIn{from{opacity:0}}
+.skin-box{width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--deep);border:1px solid var(--gold-dim);border-radius:14px;box-shadow:0 20px 60px #000c;overflow:hidden}
+.skin-box header{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.skin-box header h2{margin:0;font:700 20px var(--display)}.skin-box header p{flex:1;margin:0}
+.skin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:16px;overflow:auto}
+.skn{position:relative;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--deep2);padding:0;cursor:pointer;aspect-ratio:308/560;color:inherit;
+  transition:transform .15s,border-color .15s;animation:mcIn .3s calc(var(--i) * 20ms) both}
+.skn img{width:100%;height:100%;object-fit:cover;display:block}
+.skn span{position:absolute;left:0;right:0;bottom:0;padding:18px 6px 6px;font-size:11.5px;text-align:center;background:linear-gradient(transparent,#000d);line-height:1.25}
+.skn:hover{transform:translateY(-2px);border-color:var(--gold-dim)}.skn.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-dim),0 0 18px var(--gold-dim)}
+.skn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+body.compact .skin-modal{padding:10px}body.compact .skin-grid{grid-template-columns:repeat(3,1fr);gap:6px;padding:10px}
+/* modo compacto: faixa no topo para o botão Expandir não cobrir o conteúdo */
+body.compact::before{content:"";position:fixed;top:0;left:0;right:0;height:50px;z-index:60;pointer-events:none;
+  background:linear-gradient(180deg,var(--abyss) 60%,transparent)}
+body.compact .view{padding-top:52px!important}
+body.compact .hero .hero-build{margin-left:-110px;width:calc(100% + 110px);box-sizing:border-box}
+body.compact .view-head{flex-wrap:wrap}
+body.compact .app,body.compact .view{overflow-x:hidden}
+@media (prefers-reduced-motion:reduce){.skn,.skin-modal{animation:none}}
 </style>
 </head>
 <body>
@@ -1282,7 +1306,7 @@ body[data-theme]:not([data-theme="hextech"]) ::-webkit-scrollbar-thumb{backgroun
           <p>Tema de cores</p>
           <div class="seg fx-choice" id="themeSeg"><button data-theme="hextech">Hextech dourado</button><button data-theme="arcane">Arcane roxo</button><button data-theme="shadow">Shadow Isles verde</button><button data-theme="noxus">Noxus carmesim</button><button data-theme="freljord">Freljord gelo</button><button data-theme="piltover">Piltover cobre</button><button data-theme="ionia">Ionia sakura</button><button data-theme="neon">Neon esports</button></div>
           <p style="margin-top:12px">Arte de fundo: <b id="bgName">nenhuma</b></p>
-          <div class="btns" style="margin-top:6px"><button class="btn" id="bgPick">Escolher campeão</button><button class="btn" id="bgClear">Tirar</button></div>
+          <div class="btns" style="margin-top:6px"><button class="btn" id="bgPick">Escolher campeão</button><button class="btn" id="bgSkin" hidden>Escolher skin</button><button class="btn" id="bgClear">Tirar</button></div>
           <p style="margin-top:12px">Volume dos sons: <b id="volV"></b></p>
           <input type="range" id="vol" min="0" max="100" step="5" style="width:100%;accent-color:var(--gold)">
           <p class="rp-sub" style="margin-top:12px">Atalhos: <b>Ctrl+R</b> aplica as runas mostradas, <b>Ctrl+T</b> abre a janela do TFT, <b>Ctrl+M</b> liga e desliga o modo compacto, <b>Esc</b> sai do modo compacto.</p>
@@ -1351,6 +1375,9 @@ body[data-theme]:not([data-theme="hextech"]) ::-webkit-scrollbar-thumb{backgroun
 <button class="btn expand" id="expandBtn" title="Voltar ao tamanho normal (Esc)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Expandir</button>
 <div class="updbar" id="updBar" hidden></div>
 
+<div class="skin-modal" id="skinModal" hidden role="dialog" aria-modal="true" aria-labelledby="skinTitle">
+  <div class="skin-box"><header><h2 id="skinTitle">Skins</h2><p class="rp-sub">Clique numa skin para usar a arte dela no fundo.</p><button class="btn" id="skinClose">Pronto</button></header>
+    <div class="skin-grid" id="skinGrid"></div></div></div>
 <script>
 const DD = "https://ddragon.leagueoflegends.com/cdn";
 const POS = [["top","Top"],["jungle","Jungle"],["middle","Mid"],["bottom","ADC"],["utility","Suporte"]];
@@ -1583,13 +1610,27 @@ function applyLook(l){
   if(!l) return;
   document.body.dataset.theme = l.theme || "hextech";
   document.querySelectorAll("#themeSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.theme===(l.theme||"hextech"))));
-  const bg=$("bgArt"); $("bgName").textContent = l.bg || "nenhuma";
-  if(l.bg){ const url = ddUrl(l.bgAlias || aliasOf(l.bg), "splash"); if(bg.dataset.src!==url){ bg.dataset.src=url; bg.style.backgroundImage=`url("${url}")`; } bg.classList.add("on"); }
+  const bg=$("bgArt");
+  const sk=l.bgSkin||0; $("bgName").textContent = l.bg ? l.bg+(sk&&l.bgSkinName?` · ${l.bgSkinName}`:"") : "nenhuma";
+  if($("bgSkin")) $("bgSkin").hidden=!l.bg;
+  if(l.bg){ const url = `${DD}/img/champion/splash/${l.bgAlias || aliasOf(l.bg)}_${sk}.jpg`; if(bg.dataset.src!==url){ bg.dataset.src=url; bg.style.backgroundImage=`url("${url}")`; } bg.classList.add("on"); }
   else bg.classList.remove("on");
   if(document.activeElement!==$("vol")){ $("vol").value=l.volume; $("volV").textContent=l.volume+"%"; }
 }
 $("themeSeg").addEventListener("click", async e=>{ const b=e.target.closest("[data-theme]"); if(!b) return; S.state.look.theme=b.dataset.theme; applyLook(S.state.look); await api("set_look",{theme:b.dataset.theme}); sfx("ping"); });
-$("bgPick").addEventListener("click", ()=>openPicker("Arte de fundo", async c=>{ await api("set_look",{bg:c}); S.state.look.bg=c; S.state.look.bgAlias=""; applyLook(S.state.look); toast(`${c} no fundo.`); }, []));
+$("bgPick").addEventListener("click", ()=>openPicker("Arte de fundo", async c=>{ await api("set_look",{bg:c}); Object.assign(S.state.look,{bg:c,bgAlias:"",bgSkin:0,bgSkinName:""}); applyLook(S.state.look); openSkins(c); }, []));
+$("bgSkin").addEventListener("click", ()=>S.state.look.bg && openSkins(S.state.look.bg));
+async function openSkins(champ){
+  const m=$("skinModal"); m.hidden=false; $("skinGrid").innerHTML=`<div class="modes-load"><span class="spin"></span> Buscando as skins de ${esc(champ)}…</div>`; $("skinTitle").textContent=`Skins de ${champ}`;
+  const r=await api("champion_skins", champ);
+  if(!r.ok){ $("skinGrid").innerHTML=`<p class="rp-sub">${esc(r.msg)}</p>`; return; }
+  const cur=r.current??0;
+  $("skinGrid").innerHTML=r.skins.map((s,i)=>`<button class="skn${s.num===cur?" on":""}" data-num="${s.num}" data-name="${esc(s.name)}" style="--i:${Math.min(i,24)}">
+    <img src="${DD}/img/champion/loading/${r.alias}_${s.num}.jpg" alt="" loading="lazy" onerror="this.src='${DD}/img/champion/tiles/${r.alias}_${s.num}.jpg'"><span>${esc(s.name)}</span></button>`).join("");
+  $("skinGrid").onclick=async e=>{ const b=e.target.closest(".skn"); if(!b) return;
+    document.querySelectorAll(".skn.on").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+    await api("set_look",{skin:+b.dataset.num, skinName:b.dataset.name}); Object.assign(S.state.look,{bgSkin:+b.dataset.num,bgSkinName:+b.dataset.num?b.dataset.name:""}); applyLook(S.state.look); sfx("ping"); };
+}
 $("bgClear").addEventListener("click", async ()=>{ await api("set_look",{bg:""}); S.state.look.bg=""; applyLook(S.state.look); });
 $("vol").addEventListener("input", e=>{ $("volV").textContent=e.target.value+"%"; });
 $("vol").addEventListener("change", async e=>{ S.state.look.volume=+e.target.value; await api("set_look",{volume:+e.target.value}); sfx("ping"); });
@@ -2839,7 +2880,13 @@ $("clearStats").addEventListener("click", async ()=>{ if(!confirm("Apagar todas 
 $("browse").addEventListener("click", async ()=>{ const p=await api("browse_folder"); if(p){ $("installDir").value=p; saveSettings(); } });
 $("openData").addEventListener("click", ()=>api("open_data_dir"));
 
+$("skinClose").addEventListener("click",()=>{ $("skinModal").hidden=true; });
+$("skinModal").addEventListener("click",e=>{ if(e.target.id==="skinModal") $("skinModal").hidden=true; });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("skinModal").hidden){ $("skinModal").hidden=true; e.stopPropagation(); } }, true);
+
 /* ---------------- modo compacto ---------------- */
+window.__relayout=()=>{ S.lastLiveKey=""; renderView(); document.body.style.transform="translateZ(0)"; requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.style.transform="";})); };
+window.addEventListener("resize",()=>{ clearTimeout(S._rz); S._rz=setTimeout(()=>window.__relayout(),120); });
 function applyCompact(on){ document.body.classList.toggle("compact", !!on); if(on){ show("live"); $("v-live").scrollTop=0; } }
 async function setCompact(on){
   // animação: a janela "dobra" para o tamanho pequeno ou "abre" de volta

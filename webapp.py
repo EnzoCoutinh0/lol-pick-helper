@@ -999,6 +999,14 @@ class Backend:
                 self._cfg["theme"] = opts["theme"] if opts["theme"] in ("hextech", "arcane", "shadow", "noxus", "freljord", "piltover", "ionia", "neon") else "hextech"
             if "bg" in opts:
                 self._cfg["bg_champ"] = self._canon(opts["bg"]) if opts["bg"] else ""
+                self._cfg["bg_skin"] = 0
+                self._cfg["bg_skin_name"] = ""
+            if "skin" in opts:
+                try:
+                    self._cfg["bg_skin"] = max(0, int(opts["skin"]))
+                except (TypeError, ValueError):
+                    self._cfg["bg_skin"] = 0
+                self._cfg["bg_skin_name"] = str(opts.get("skinName") or "")[:80] if self._cfg["bg_skin"] else ""
             if "volume" in opts:
                 self._cfg["sound_vol"] = max(0, min(100, int(opts["volume"])))
             self._save()
@@ -1220,6 +1228,8 @@ class Backend:
                 "fx": self._cfg.get("fx", "full"),
                 "look": {"theme": self._cfg.get("theme", "hextech"), "bg": self._cfg.get("bg_champ", ""),
                          "bgAlias": self._alias(self._cfg.get("bg_champ")) if self._cfg.get("bg_champ") else "",
+                         "bgSkin": int(self._cfg.get("bg_skin", 0) or 0),
+                         "bgSkinName": self._cfg.get("bg_skin_name", ""),
                          "volume": int(self._cfg.get("sound_vol", 40))},
                 "dodge": {"at": self._dodge_at, "requeue": self._dodge_requeue},
                 "me": self._me_summary_cached(),
@@ -1454,6 +1464,26 @@ class Backend:
         except (urllib.error.URLError, OSError, ValueError) as e:
             return {"ok": False, "msg": f"Sem conexão com o OP.GG ({e.__class__.__name__})."}
         return {"ok": True, **self._decorate(side)}
+
+    def champion_skins(self, champ):
+        """Todas as skins do campeão (Data Dragon), sem os cromas, com o nome em português."""
+        alias = self._alias(champ)
+        if not alias:
+            return {"ok": False, "msg": "Campeão desconhecido."}
+        cache = getattr(self, "_skin_cache", None)
+        if cache is None:
+            cache = self._skin_cache = {}
+        if alias not in cache:
+            try:
+                url = f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/champion/{alias}.json"
+                with urllib.request.urlopen(url, timeout=10) as r:
+                    c = (json.loads(r.read().decode("utf-8")).get("data") or {}).get(alias) or {}
+            except (urllib.error.URLError, OSError, ValueError) as e:
+                return {"ok": False, "msg": f"Não consegui buscar as skins ({e})."}
+            cache[alias] = [{"num": s.get("num", 0), "name": "Padrão" if s.get("num") == 0 else s.get("name")}
+                            for s in c.get("skins") or []]
+        return {"ok": True, "champ": self._canon(champ), "alias": alias, "skins": cache[alias],
+                "current": int(self._cfg.get("bg_skin", 0) or 0) if self._canon(champ) == self._cfg.get("bg_champ") else None}
 
     def _abilities(self, alias):
         """Nome e imagem da passiva e de Q, W, E, R (Data Dragon), guardados em disco."""
@@ -1787,14 +1817,36 @@ class Backend:
         with self._lock:
             self._cfg["compact"] = bool(on)
             self._save()
-        if self._window is not None:
+        win = self._window
+        if win is None:
+            return True
+        wdt, hgt = (420, 680) if on else (1080, 760)
+        try:
+            import ctypes
+            sw, sh = (ctypes.windll.user32.GetSystemMetrics(0), ctypes.windll.user32.GetSystemMetrics(1)) if os.name == "nt" else (1920, 1080)
+        except Exception:
+            sw, sh = 1920, 1080
+        try:
+            x, y = getattr(win, "x", None), getattr(win, "y", None)
+            if x is not None and y is not None:
+                nx, ny = min(max(0, x), max(0, sw - wdt - 10)), min(max(0, y), max(0, sh - hgt - 50))
+                if (nx, ny) != (x, y):
+                    win.move(nx, ny)
+            win.resize(wdt, hgt)
+        except Exception:
+            return True
+
+        def nudge():
+            # o WebView2 às vezes não redesenha depois de mudar o tamanho: um ajuste de 1 px força o redesenho
+            time.sleep(0.15)
             try:
-                if on:
-                    self._window.resize(420, 680)
-                else:
-                    self._window.resize(1080, 760)
+                win.resize(wdt + 1, hgt)
+                time.sleep(0.06)
+                win.resize(wdt, hgt)
+                win.evaluate_js("window.__relayout && window.__relayout()")
             except Exception:
                 pass
+        threading.Thread(target=nudge, daemon=True).start()
         return True
 
     def mayhem_augments(self, champ):

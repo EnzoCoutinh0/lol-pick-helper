@@ -1,3 +1,13 @@
+## Novidades da versão 4.4
+
+**Arte de fundo com skins**
+- Depois de escolher o campeão do fundo, aparecem todas as skins dele (sem os cromas), com a imagem de cada uma. Clique numa e a arte dela vira o fundo do programa. O botão "Escolher skin" em Ajustes troca depois.
+
+**Modo compacto**
+- A janela volta a ser redesenhada certinho ao entrar e sair do modo compacto, e não sai mais da tela quando volta ao tamanho normal.
+- O botão "Expandir" ganhou uma faixa no topo e não cobre mais o conteúdo quando você rola a tela.
+- A caixa de runas e feitiços usa a largura toda da janela pequena.
+
 ## Novidades da versão 4.3
 
 **ARAM: Caos e Arena com dados dentro do programa**
