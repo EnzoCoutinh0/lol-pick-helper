@@ -229,6 +229,8 @@ class Backend:
         self._arena_win = None
         self._tft_owned = set()
         self._tft_in_game = False
+        self._phase = None
+        self._game_found = False
         self._shop = shop.ShopReader(self._shop_targets)
         self._shop.offset_y = float(self._cfg.get("shop_offset", 0.0))
         threading.Thread(target=self._tft_watch, daemon=True).start()
@@ -686,6 +688,8 @@ class Backend:
                             self._window.show()
                         except Exception:
                             pass
+                elif kind == "phase":
+                    self._phase = data
                 elif kind == "game_start":
                     if data == "tft":
                         self._tft_in_game = True
@@ -1382,12 +1386,14 @@ class Backend:
         while not self._stop.is_set():
             try:
                 win = shop.game_window()
+                self._game_found = bool(win)
+                playing = bool(win) or self._phase in ("InProgress", "GameStart", "Reconnect")
                 wants = self._tft_in_game or self._overlay_win is not None
-                if win and wants:
+                if playing and wants:
                     self._tft_in_game = True
                     if self._cfg.get("tft_shop_reader", True) and self._cfg.get("tft_deck"):
                         self._shop.start()
-                elif not win and self._tft_in_game:
+                elif not playing and self._tft_in_game:
                     self._tft_in_game = False
                     self._shop.stop()
             except Exception:
@@ -1461,7 +1467,7 @@ class Backend:
             "deck": deck, "names": names, "items": (meta or {}).get("items", {}), "set": (meta or {}).get("set"),
             "decks": [{"id": d.get("id"), "name": (d.get("name") or {}).get("pt_BR") or (d.get("name") or {}).get("en_US"),
                        "tier": (d.get("stat") or {}).get("opTier")} for d in (meta or {}).get("decks", [])],
-            "owned": sorted(self._tft_owned), "inGame": self._tft_in_game,
+            "owned": sorted(self._tft_owned), "inGame": self._tft_in_game, "gameFound": self._game_found,
             "shop": {"running": st.get("running"), "error": st.get("error"), "updated": st.get("updated"),
                      "slots": [{**s, "name": names.get(s["unit"]) if s.get("unit") else None} for s in st.get("slots", [])]},
             "options": {"auto": bool(self._cfg.get("tft_auto_overlay", True)),

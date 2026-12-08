@@ -1,3 +1,8 @@
+## Novidades da versão 3.5.1
+
+- **Loja do TFT:** corrigido o erro "elements of type UInt8 can only be passed in a winrt.system.Array or a buffer", que impedia a leitura. O jogo agora também é encontrado pelo nome do processo e pela fase do cliente, e a janela do TFT diz se achou a janela do jogo.
+- **Troca de conta mais rápida:** Seus campeões aparecem assim que a lista de partidas chega (uma consulta só). Os adversários de rota de cada partida, que antes eram buscados um por um antes de tudo, agora chegam em segundo plano.
+
 ## Novidades da versão 3.5
 
 - **Página do campeão:** clique na foto ou no nome de um campeão (em Seus campeões, no campeão recomendado ou nos counters) para abrir a página dele. Ela traz taxa de vitória, de escolha e de banimento, KDA, as melhores páginas de runas (com botão para aplicar no cliente), feitiços, ordem de habilidades nível a nível, itens iniciais, botas, itens principais, opções de fim de jogo e os campeões contra quem ele é forte ou fraco. Dá para trocar de rota no topo.

@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "3.5.0"
+APP_VERSION = "3.5.1"
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
 POSITIONS = [("top", "Top"), ("jungle", "Jungle"), ("middle", "Mid"), ("bottom", "ADC"), ("utility", "Suporte")]
@@ -523,6 +523,8 @@ def watch_client(q, get_install_dir, stop):
                 result = _end_of_game(eog, id2name)
                 if result:
                     q.put(("game_end", result))
+            if phase != last_phase:
+                q.put(("phase", phase))
             if phase == "InProgress" and last_phase != "InProgress":
                 q.put(("game_start", detect_mode(lcu.get("/lol-gameflow/v1/session"))))
             elif last_phase == "InProgress" and phase != "InProgress":

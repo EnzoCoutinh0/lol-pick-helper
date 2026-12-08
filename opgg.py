@@ -371,7 +371,7 @@ class Provider:
         with self._lock:
             self.cache["profile"] = {"t": 0, "key": "", "data": {}}
             self.cache["games"] = {"t": 0, "key": "", "items": {}}
-            self._tasks = [t for t in self._tasks if t[0] not in ("profile", "history")]
+            self._tasks = [t for t in self._tasks if t[0] not in ("profile", "history", "opponents")]
 
     def _run(self):
         while True:
@@ -532,10 +532,32 @@ class Provider:
                 items[gid] = {"skip": True, "ts": g.get("created_at", "")}
                 continue
             entry = {"ts": g.get("created_at", ""), "type": gtype, "champ": int(me["champion_id"]), "pos": pos,
-                     "win": str((me.get("stats") or {}).get("result", "")).upper() == "WIN", "opp": None}
+                     "win": str((me.get("stats") or {}).get("result", "")).upper() == "WIN", "opp": None,
+                     "need_opp": True, "created_at": g.get("created_at", "")}
+            with self._lock:
+                items[gid] = entry
+        with self._lock:
+            real = sorted(((k, v) for k, v in items.items()), key=lambda kv: kv[1].get("ts", ""), reverse=True)
+            self.cache["games"]["items"] = dict(real[:MAX_GAMES])
+            self.cache["games"]["t"] = time.time()
+            # os adversários de rota vêm depois, aos poucos: Seus campeões já aparecem com a lista acima
+            if any(v.get("need_opp") for v in self.cache["games"]["items"].values()):
+                t = ("opponents", riot_id, region)
+                if t not in self._tasks:
+                    self._tasks.insert(min(1, len(self._tasks)), t)
+
+    def _fetch_opponents(self, riot_id, region, batch=4):
+        """Descobre o adversário de rota de algumas partidas por vez (cada uma é uma consulta)."""
+        key = f"{riot_id}|{region}"
+        reg = REGION_OPGG.get(region, "BR")
+        with self._lock:
+            if self.cache["games"].get("key") != key:
+                return
+            todo = [(gid, v) for gid, v in self.cache["games"]["items"].items() if v.get("need_opp")][:batch]
+        for gid, entry in todo:
             try:
                 det = self.client.call("lol_get_summoner_game_detail", {
-                    "region": reg, "game_id": gid, "created_at": g.get("created_at", ""), "focus_riot_id": riot_id,
+                    "region": reg, "game_id": gid, "created_at": entry.get("created_at") or entry.get("ts", ""), "focus_riot_id": riot_id,
                     "desired_output_fields": ["data.game_detail.teams[].participants[].{champion_id,position,team_key,is_target}"]})
                 players = [p for t in (((det.get("data") or {}).get("game_detail") or {}).get("teams") or [])
                            for p in (t.get("participants") or [])]
@@ -548,13 +570,13 @@ class Provider:
                         entry["opp"] = int(opp["champion_id"])
             except OPGGError:
                 pass  # sem o adversário, a partida ainda conta para o campeão
-            with self._lock:
-                items[gid] = entry
-            time.sleep(0.2)
+            entry.pop("need_opp", None)
+            time.sleep(0.15)
         with self._lock:
-            real = sorted(((k, v) for k, v in items.items()), key=lambda kv: kv[1].get("ts", ""), reverse=True)
-            self.cache["games"]["items"] = dict(real[:MAX_GAMES])
-            self.cache["games"]["t"] = time.time()
+            if self.cache["games"].get("key") == key and any(v.get("need_opp") for v in self.cache["games"]["items"].values()):
+                t = ("opponents", riot_id, region)
+                if t not in self._tasks[1:]:
+                    self._tasks.append(t)  # o resto depois dos matchups mais urgentes
 
     # ---- seus dados ---------------------------------------------------------
     def my_games(self, riot_key=None):

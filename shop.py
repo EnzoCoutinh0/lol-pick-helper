@@ -35,6 +35,33 @@ def _dpi_aware():
             pass
 
 
+def _window_of_process(exe):
+    """Janela visível principal de um processo pelo nome do executável (plano B para achar o jogo)."""
+    import ctypes
+    from ctypes import wintypes
+    u, k = ctypes.windll.user32, ctypes.windll.kernel32
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def cb(hwnd, _):
+        if not u.IsWindowVisible(hwnd):
+            return True
+        pid = wintypes.DWORD()
+        u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        h = k.OpenProcess(0x1000, False, pid.value)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if h:
+            buf = ctypes.create_unicode_buffer(520)
+            size = wintypes.DWORD(520)
+            if k.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)) and buf.value.lower().endswith(exe.lower()):
+                rc = wintypes.RECT()
+                u.GetClientRect(hwnd, ctypes.byref(rc))
+                found.append((rc.right * rc.bottom, hwnd))
+            k.CloseHandle(h)
+        return True
+    u.EnumWindows(cb, 0)
+    return max(found)[1] if found else None
+
+
 def game_window():
     """(x, y, largura, altura) da área do jogo (LoL/TFT) na tela, ou None se o jogo não estiver aberto."""
     if os.name != "nt":
@@ -43,7 +70,9 @@ def game_window():
     from ctypes import wintypes
     _dpi_aware()
     u = ctypes.windll.user32
-    hwnd = u.FindWindowW("RiotWindowClass", None)
+    hwnd = u.FindWindowW("RiotWindowClass", None) or u.FindWindowW(None, "League of Legends (TM) Client")
+    if not hwnd:
+        hwnd = _window_of_process("League of Legends.exe")
     if not hwnd or u.IsIconic(hwnd):
         return None
     rc = wintypes.RECT()
@@ -147,8 +176,13 @@ class ShopReader:
                 raise RuntimeError("nenhum idioma de OCR instalado no Windows")
         rgba = img.convert("RGBA")
         w, h = rgba.size
+        data = rgba.tobytes("raw", "BGRA")
         writer = DataWriter()
-        writer.write_bytes(list(rgba.tobytes("raw", "BGRA")))
+        try:
+            writer.write_bytes(data)  # versões novas do winrt aceitam bytes direto
+        except TypeError:
+            from winrt.system import Array
+            writer.write_bytes(Array("B", data))
         bmp = SoftwareBitmap.create_copy_from_buffer(writer.detach_buffer(), BitmapPixelFormat.BGRA8, w, h,
                                                      BitmapAlphaMode.PREMULTIPLIED)
 
