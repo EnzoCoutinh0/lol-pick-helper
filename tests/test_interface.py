@@ -7,10 +7,11 @@ ATTR = re.compile(r'(?:src|data-main|data-alt)="([^"]*)"')
 
 
 def _arquivos():
-    for nome in sorted(os.listdir(UI)):
-        if nome.endswith((".html", ".js")):
-            with open(os.path.join(UI, nome), encoding="utf-8") as f:
-                yield nome, f.read()
+    for pasta in (UI, os.path.join(UI, "js")):
+        for nome in sorted(os.listdir(pasta)):
+            if nome.endswith((".html", ".js")):
+                with open(os.path.join(pasta, nome), encoding="utf-8") as f:
+                    yield os.path.relpath(os.path.join(pasta, nome), UI), f.read()
 
 
 def _placeholders(valor):
@@ -42,6 +43,15 @@ def test_src_com_template_sempre_escapado():
 
 
 def test_small_icon_codifica_o_id():
-    texto = dict(_arquivos()).get("index.html") or ""
+    texto = "\n".join(t for _, t in _arquivos())
     corpo = texto[texto.index("function smallIcon"):][:600]
     assert "encodeURIComponent(id)" in corpo
+
+
+def test_index_carrega_o_css_e_os_scripts_que_existem():
+    with open(os.path.join(UI, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    refs = re.findall(r'<(?:script|link)[^>]+(?:src|href)="([^"]+)"', html)
+    assert "app.css" in refs and "js/base.js" in refs
+    for ref in refs:
+        assert os.path.isfile(os.path.join(UI, ref)), ref

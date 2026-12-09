@@ -165,8 +165,9 @@ O resultado aparece como **vantagem estimada**: +5 é um pick bem favorável, �
 
 | Arquivo | Para que serve |
 |---|---|
-| `main.py` | Abre o programa (interface nova ou, se faltar o WebView2, a simples) |
-| `webapp.py` | Ligação entre a interface e o resto do programa |
+| `main.py` | Abre o programa (se faltar o WebView2, avisa e abre a página de download) |
+| `webapp.py` | Abre a janela e junta o `Backend`, que a interface chama |
+| `backend/` | Métodos do `Backend` divididos por área (seleção, TFT, partida, comunidade, atualização...) |
 | `core.py` | Leitura do cliente do LoL, configurações e versão |
 | `opgg.py` | Estatísticas do OP.GG e do MetaBot.GG |
 | `stats.py` | Partidas pela API da Riot (matchups, Arena e ARAM: Caos) |
@@ -175,7 +176,8 @@ O resultado aparece como **vantagem estimada**: +5 é um pick bem favorável, �
 | `analysis.py` | Análise de cada partida e padrões nas derrotas |
 | `livegame.py` | Assistente durante a partida (API do jogo em andamento) |
 | `shop.py` | Leitura da loja do TFT na tela |
-| `ui/index.html` | A interface principal |
+| `ui/index.html` | A interface principal (estrutura da página) |
+| `ui/app.css` e `ui/js/` | Estilo e código da interface principal, um arquivo por área |
 | `ui/overlay.html` | A janela do TFT |
 | `ui/assist.html` | A janela do assistente da partida |
 | `docs/` | O site (GitHub Pages), com Termos de Uso e Política de Privacidade |
@@ -183,6 +185,7 @@ O resultado aparece como **vantagem estimada**: +5 é um pick bem favorável, �
 | `build.bat` | Gera o instalador no seu PC (opcional) |
 | `installer.iss` | Configuração do instalador (Inno Setup) |
 | `.github/workflows/build.yml` | Gera e publica o instalador a cada versão |
+| `tests/` | Testes automáticos (pytest) |
 | `NOVIDADES.md` | O que mudou em cada versão |
 
 ---

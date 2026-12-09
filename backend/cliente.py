@@ -1,0 +1,221 @@
+"""Ações no cliente (sempre por clique seu) e histórico de partidas."""
+import json
+import time
+import urllib.error
+import urllib.request
+import urllib.parse
+
+import core
+import mymatches
+import analysis
+
+
+class ClienteMixin:
+    # ---- ações no cliente (sempre por clique seu) ---------------------------
+    def _lcu(self):
+        creds = core.find_credentials(self._cfg.get("install_dir", ""))
+        return core.LCU(*creds) if creds else None
+
+    def apply_runes(self, page, champ=""):
+        """Cria ou atualiza a página de runas 'LoL Pick Helper' no cliente e a deixa selecionada."""
+        try:
+            perks = [page["keystone"]["id"]] + [r["id"] for r in page.get("primary_runes", [])][:3] + \
+                    [r["id"] for r in page.get("secondary_runes", [])][:2]
+            shards = [s["id"] if isinstance(s, dict) else s for s in page.get("shards", [])][:3]
+            perks += shards if len(shards) == 3 else [5008, 5008, 5011]
+            body = {"name": f"LoL Pick Helper {champ}".strip()[:25], "primaryStyleId": page["primary"]["id"],
+                    "subStyleId": page["secondary"]["id"], "selectedPerkIds": perks, "current": True}
+        except (KeyError, TypeError):
+            return {"ok": False, "msg": "Página de runas incompleta."}
+        if len(perks) != 9 or None in perks:
+            return {"ok": False, "msg": "Página de runas incompleta."}
+        lcu = self._lcu()
+        if not lcu:
+            return {"ok": False, "msg": "Abra o cliente do LoL para aplicar as runas."}
+        try:
+            pages = lcu.get("/lol-perks/v1/pages") or []
+            editable = [p for p in pages if p.get("isDeletable", p.get("isEditable", True)) and not p.get("isTemporary")]
+            own = next((p for p in editable if str(p.get("name", "")).startswith("LoL Pick Helper")), None)
+            inv = lcu.get("/lol-perks/v1/inventory") or {}
+            limit = inv.get("ownedPageCount")
+            target = own
+            if target is None and limit is not None and len(editable) >= limit:
+                # sem espaço: usa a página selecionada (se for sua) ou a primeira que você pode editar
+                current = next((p for p in editable if p.get("current")), None)
+                target = current or (editable[0] if editable else None)
+                if target is None:
+                    return {"ok": False, "msg": "Você não tem página de runas editável. Crie uma no cliente e tente de novo."}
+            if target is not None:
+                try:
+                    lcu.request("DELETE", f"/lol-perks/v1/pages/{target['id']}")
+                except urllib.error.HTTPError:
+                    pass
+            try:
+                created = lcu.request("POST", "/lol-perks/v1/pages", body) or {}
+            except urllib.error.HTTPError as e:
+                if e.code != 400 or target is not None or not editable:
+                    raise
+                # o cliente não informou o limite e não há espaço: troca a página selecionada
+                victim = next((p for p in editable if p.get("current")), editable[0])
+                lcu.request("DELETE", f"/lol-perks/v1/pages/{victim['id']}")
+                created = lcu.request("POST", "/lol-perks/v1/pages", body) or {}
+            if created.get("id") is not None:
+                try:
+                    lcu.request("PUT", "/lol-perks/v1/currentpage", created["id"])
+                except urllib.error.HTTPError:
+                    pass
+        except urllib.error.HTTPError as e:
+            detail = ""
+            try:
+                detail = json.loads(e.read().decode("utf-8")).get("message", "")
+            except Exception:
+                core.log_swallowed()
+            if e.code == 400 and "max" in detail.lower():
+                return {"ok": False, "msg": "Todas as suas páginas de runas estão ocupadas. Apague uma no cliente e tente de novo."}
+            return {"ok": False, "msg": f"O cliente recusou a página de runas (erro {e.code}{': ' + detail if detail else ''})."}
+        except (urllib.error.URLError, OSError, ValueError):
+            return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
+        return {"ok": True, "msg": f"Runas aplicadas: {page['keystone'].get('name', '')} com {page['secondary'].get('name', '')}."}
+
+    def apply_spells(self, ids, names=None):
+        """Troca os feitiços na seleção de campeões, mantendo o Flash na tecla em que você já usa."""
+        ids = [int(i) for i in (ids or [])][:2]
+        if len(ids) != 2:
+            return {"ok": False, "msg": "Combinação de feitiços inválida."}
+        lcu = self._lcu()
+        if not lcu:
+            return {"ok": False, "msg": "Abra o cliente do LoL para aplicar os feitiços."}
+        try:
+            session = lcu.get("/lol-champ-select/v1/session")
+            if not session:
+                return {"ok": False, "msg": "Os feitiços só podem ser trocados durante a seleção de campeões."}
+            me = next((p for p in session.get("myTeam", []) if p.get("cellId") == session.get("localPlayerCellId")), {})
+            a, b = ids
+            if 4 in ids:  # Flash fica onde você já costuma usar (D ou F)
+                other = b if a == 4 else a
+                a, b = (4, other) if me.get("spell1Id") == 4 else (other, 4)
+            lcu.request("PATCH", "/lol-champ-select/v1/session/my-selection", {"spell1Id": a, "spell2Id": b})
+        except urllib.error.HTTPError as e:
+            return {"ok": False, "msg": f"O cliente recusou a troca (erro {e.code})."}
+        except (urllib.error.URLError, OSError, ValueError):
+            return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
+        return {"ok": True, "msg": "Feitiços aplicados" + (f": {' e '.join(names)}." if names else ".")}
+
+    def _history_row(self, d):
+        row = {"ts": d.get("ts"), "position": d.get("position", ""),
+               "posLabel": core.POS_LABEL.get(d.get("position", ""), ""), "result": d.get("result"),
+               "length": d.get("length", 0), "score": d.get("score")}
+        for k in ("recommended", "picked", "lane"):
+            row[k] = self._champ_obj(d[k]) if d.get(k) else None
+        row["followed"] = bool(d.get("recommended") and d.get("picked")
+                               and core.norm(d["recommended"]) == core.norm(d["picked"]))
+        for k in ("kda", "cs", "damage", "build", "champWr", "champKda"):
+            if d.get(k) is not None:
+                row[k] = d[k]
+        return row
+
+    def get_history(self):
+        with self._lock:
+            rows = [self._history_row(d) for d in reversed(self._drafts)][:60]
+            done = [r for r in (self._history_row(d) for d in self._drafts) if r["result"] in ("win", "loss") and r["recommended"]]
+            agg = lambda rs: {"games": len(rs), "wins": sum(1 for r in rs if r["result"] == "win")}
+            return {"rows": rows, "followed": agg([r for r in done if r["followed"]]),
+                    "other": agg([r for r in done if not r["followed"]])}
+
+    def my_evolution(self, champ=None, pos=None, refresh=False):
+        """Análise individual das suas partidas (lidas do cliente do LoL)."""
+        games = self._mm.games()
+        if refresh or (not games and not self._mm.busy) or time.time() - self._mm.data.get("t", 0) > 1800:
+            self._sync_matches()
+        name = lambda cid: (self._champs.get(cid) or {}).get("name") or str(cid)
+        if champ:
+            games = [g for g in games if name(g["champ"]) == champ]
+        if pos:
+            games = [g for g in games if g["pos"] == pos]
+        pool_ids = [i for i in (self._id(c["champ"]) for l in self._cfg["pool"].values() for c in l) if i is not None]
+        stats_ = (self._opgg.cache.get("meta_stats") or {}).get("data") or {}
+        tiers = {}
+        for cid in pool_ids:
+            per = stats_.get(str(cid)) or {}
+            t = [v.get("tier") for v in per.values() if isinstance(v, dict) and v.get("tier")]
+            if t:
+                tiers[cid] = min(t)
+        r = mymatches.evolution(games, name, pool_ids, tiers)
+        alias = lambda n: self._alias(n) if n else ""
+        for key in ("best", "worst", "train"):
+            for row in r.get(key, []):
+                row["alias"] = alias(row["name"])
+        r["syncing"] = self._mm.busy
+        r["hasClient"] = bool(core.find_credentials(self._cfg.get("install_dir", ""), scan_process=False))
+        return r
+
+    def match_list(self, limit=30):
+        """Suas últimas partidas (do cliente do LoL), para escolher uma e ver a análise."""
+        games = self._mm.games()
+        if not games or time.time() - self._mm.data.get("t", 0) > 1800:
+            self._sync_matches()
+        name = lambda cid: (self._champs.get(cid) or {}).get("name") or ""
+        out = []
+        for g in games[:limit]:
+            out.append({"id": g["id"], "ts": g["ts"], "win": g["win"], "pos": g["pos"], "posLabel": core.POS_LABEL.get(g["pos"], ""),
+                        "champ": self._champ_obj(name(g["champ"])), "opp": self._champ_obj(name(g["opp"])) if g.get("opp") else None,
+                        "k": g["k"], "d": g["d"], "a": g["a"], "cs": g["cs"], "dur": g["dur"],
+                        "analyzed": str(g["id"]) in self._mm.data.get("timelines", {})})
+        return {"ok": True, "games": out, "syncing": self._mm.busy,
+                "hasClient": bool(core.find_credentials(self._cfg.get("install_dir", ""), scan_process=False))}
+
+    def match_analysis(self, gid):
+        """Momentos importantes de uma partida sua (linha do tempo do cliente do LoL)."""
+        g = (self._mm.data.get("games") or {}).get(str(gid))
+        if not g:
+            return {"ok": False, "msg": "Partida não encontrada."}
+        tl = self._mm.timeline(self._lcu(), gid)
+        if not tl:
+            return {"ok": False, "msg": "Não consegui a linha do tempo dessa partida. Abra o cliente do LoL e tente de novo."}
+        a = analysis.analyze(g, tl)
+        if not a:
+            return {"ok": False, "msg": "A partida é curta demais para analisar."}
+        name = lambda cid: (self._champs.get(cid) or {}).get("name") or ""
+        report = {"compare": analysis.compare(g, self._mm.games()), "phases": analysis.phases(g, tl),
+                  "k": g["k"], "d": g["d"], "a": g["a"], "cs": g["cs"], "kp": g.get("kp"), "posLabel": core.POS_LABEL.get(g.get("pos"), "")}
+        return {"ok": True, "win": g["win"], "champ": self._champ_obj(name(g["champ"])),
+                "opp": self._champ_obj(name(g["opp"])) if g.get("opp") else None, "dur": g["dur"], "report": report, **a}
+
+    TRAIN = {
+        "deathobj": "Antes de dragão, Barão ou torre, recue ou fique com o time: morrer ali entrega o objetivo.",
+        "roambad": "Só saia da rota com a onda empurrada e um alvo claro; senão, fique farmando.",
+        "deathaway": "Na fase de rotas, evite andar sozinho fora da sua rota sem visão.",
+        "cs10": "Treine o last hit nos primeiros 10 minutos: a meta é 70 de farm aos 10.",
+        "lostlead": "Com vantagem na rota, transforme em placas de torre ou ajude o caçador a pegar objetivos.",
+        "kp": "Fique de olho no mapa e chegue às lutas do time a tempo.",
+        "vision": "Compre e coloque sentinelas de controle a cada volta à base.",
+        "throw": "Com vantagem, jogue junto com o time em volta dos objetivos e evite lutas sem necessidade.",
+        "latedeaths": "No fim de jogo, ande com o time: uma morte pode custar o Barão ou a partida.",
+        "roamok": "",
+    }
+    METRIC_TRAIN = {"cs": "Seu farm ficou abaixo da sua média: treine o last hit.",
+                    "vision": "Sua visão ficou abaixo da sua média: coloque mais sentinelas.",
+                    "deaths": "Você morreu mais que o normal: jogue mais seguro sem visão.",
+                    "kp": "Você participou de menos lutas que o normal: acompanhe o mapa.",
+                    "dmg": "Seu dano ficou abaixo da média: procure trocas melhores nas lutas.",
+                    "gold": "Seu ouro ficou abaixo da média: farm e objetivos rendem mais que perseguir abates."}
+
+    def post_game_summary(self, gid):
+        """Cartão curto depois da partida: resultado, o momento que mais pesou e uma coisa para treinar."""
+        a = self.match_analysis(gid)
+        if not a.get("ok"):
+            return a
+        items = [{**m, "time": m.get("time")} for m in a.get("moments") or [] if m.get("sev", 0) >= 1] +                 [{**n, "time": None} for n in a.get("notes") or []]
+        items.sort(key=lambda x: -x.get("sev", 0))
+        decisive = items[0] if items else None
+        train = self.TRAIN.get(decisive["k"]) if decisive else ""
+        if not train:
+            bad = [r for r in a["report"]["compare"]["rows"] if r.get("trend") == "bad" and r["k"] in self.METRIC_TRAIN]
+            train = self.METRIC_TRAIN[bad[0]["k"]] if bad else ("Boa partida. Continue com o mesmo plano na próxima." if a["win"] else
+                                                                 "Reveja a linha do tempo da partida para achar onde a vantagem virou.")
+        r = a["report"]
+        good = [x["label"] for x in r["compare"]["rows"] if x.get("trend") == "good"][:2]
+        return {"ok": True, "gid": gid, "win": a["win"], "champ": a["champ"], "opp": a.get("opp"), "dur": a["dur"],
+                "kda": [r["k"], r["d"], r["a"]], "cs": r["cs"], "posLabel": r["posLabel"],
+                "decisive": {"text": decisive["text"], "time": decisive.get("time")} if decisive else None,
+                "train": train, "good": good}

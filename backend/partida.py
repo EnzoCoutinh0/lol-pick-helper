@@ -1,0 +1,299 @@
+"""Assistente durante a partida e janelas por cima do jogo."""
+import os
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.request
+import urllib.parse
+
+import webview
+
+import core
+import opgg
+import livegame
+import stats
+
+
+class PartidaMixin:
+    # ---- assistente durante a partida (Summoner's Rift) -----------------------------
+    def _assist_on_start(self):
+        for _ in range(60):  # a API do jogo só responde quando a partida carrega
+            if livegame.fetch():
+                self.open_assist()
+                return
+            time.sleep(3)
+
+    def _assist_build(self, champ_name, position):
+        cid = self._id(champ_name)
+        pos = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "UTILITY": "utility"}.get(str(position).upper())
+        key = (cid, pos)
+        cache = getattr(self, "_assist_bcache", {})
+        self._assist_bcache = cache
+        if key in cache:
+            return cache[key]
+        build = None
+        if cid is not None and pos:
+            try:
+                d = self._opgg.champion_page(cid, pos)
+                core_ = (d.get("core_list") or [{}])[0].get("items") or []
+                nxt = [[i["id"] for i in (e.get("items") or [])] for k in ("fourth_list", "fifth_list", "sixth_list") for e in (d.get(k) or [])[:2]]
+                names = {i["id"]: i["name"] for k in ("core_list", "fourth_list", "fifth_list", "sixth_list") for e in (d.get(k) or []) for i in e.get("items") or []}
+                build = {"core": [i["id"] for i in core_], "next": nxt, "names": names}
+            except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError, KeyError, IndexError):
+                build = None
+        cache[key] = build
+        return build
+
+    def assist_state(self):
+        """Estado do assistente da partida (chamado pela janelinha a cada 2 s)."""
+        d = livegame.fetch()
+        if not d:
+            return {"ok": False, "msg": "Esperando uma partida de Summoner's Rift começar."}
+        act = d.get("activePlayer") or {}
+        me = next((p for p in d.get("allPlayers") or [] if livegame._name(p) == livegame._name(act)), {})
+        build = self._assist_build(me.get("championName"), me.get("position"))
+        cid = self._id(me.get("championName") or "")
+        tags = (self._champs.get(cid) or {}).get("tags") or ["Fighter"]
+        cls = next((t for t in tags if t in self.COUNTER_ITEMS["AP"]), "Fighter")
+        names = self._items_info()
+        counter = {"AP": self.COUNTER_ITEMS["AP"][cls], "AD": self.COUNTER_ITEMS["AD"][cls], "names": names,
+                   "dmg_of": {p.get("championName"): self._dmg(self._id(p.get("championName") or "")) for p in d.get("allPlayers") or []}}
+        st = livegame.compute(d, build, counter, self._item_tree())
+        if not st:
+            return {"ok": False, "msg": "Lendo a partida…"}
+        for side in ("allies", "enemies"):
+            for p in st[side]:
+                p["alias"] = self._alias(p["champ"]) or ""
+        # a previsão do confronto antes da partida (taxa de vitória do OP.GG) para comparar com o que está acontecendo
+        if st.get("lane"):
+            pos = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "UTILITY": "utility"}.get(str(st.get("position")).upper())
+            oid = self._id(st["lane"]["opp"] or "")
+            try:
+                with self._opgg._lock:
+                    entry = self._opgg.cache["matchups"].get(f"{cid}:{pos}") or {}
+                vs = (entry.get("vs") or {}).get(str(oid)) or (entry.get("vs") or {}).get(oid)
+                if vs and vs[0] >= 100:
+                    st["lane"]["pred"] = round(vs[1] / vs[0] * 100, 1)
+                    st["lane"]["predGames"] = vs[0]
+            except Exception:
+                core.log_swallowed()
+        return {"ok": True, **st, "theme": self._cfg.get("theme", "padrao"),
+                "palette": {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if k.startswith("--")}
+                if self._cfg.get("theme") == "skin" else None, "imgBase": self._images.base,
+                "auto": bool(self._cfg.get("assist_auto", True))}
+
+    def tab_down(self):
+        """Tab apertado com o jogo em primeiro plano (para mostrar o placar de ouro na janelinha)."""
+        if os.name != "nt":
+            return False
+        try:
+            import ctypes
+            u = ctypes.windll.user32
+            if not (u.GetAsyncKeyState(0x09) & 0x8000):
+                return False
+            hwnd = u.GetForegroundWindow()
+            buf = ctypes.create_unicode_buffer(256)
+            u.GetWindowTextW(hwnd, buf, 256)
+            return buf.value.startswith("League of Legends (TM)")
+        except Exception:
+            core.log_swallowed()
+            return False
+
+    def set_assist_auto(self, on):
+        with self._lock:
+            self._cfg["assist_auto"] = bool(on)
+            self._save()
+        return True
+
+    def open_assist(self):
+        """Janelinha do assistente, por cima do jogo."""
+        win = getattr(self, "_assist_win", None)
+        if win is not None:
+            try:
+                win.show(); win.restore()
+                return True
+            except Exception:
+                core.log_swallowed()
+                self._assist_win = None
+        try:
+            import ctypes
+            sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
+        except Exception:
+            core.log_swallowed()
+            sw = 1920
+        win = webview.create_window("LoL Pick Helper - Partida", url=core.resource_path(os.path.join("ui", "assist.html")), js_api=self,
+                                    width=460, height=760, x=max(0, sw - 490), y=60, on_top=True, frameless=True, easy_drag=True,
+                                    min_size=(400, 300), background_color="#050E1A")
+        self._assist_w, self._assist_h = 460, 760
+        win.events.closed += lambda: setattr(self, "_assist_win", None)
+        self._assist_win = win
+        return True
+
+    def close_assist(self):
+        win = getattr(self, "_assist_win", None)
+        if win is not None:
+            try:
+                win.destroy()
+            except Exception:
+                core.log_swallowed()
+            self._assist_win = None
+        return True
+
+    def minimize_assist(self):
+        win = getattr(self, "_assist_win", None)
+        if win is not None:
+            try:
+                win.minimize()
+            except Exception:
+                core.log_swallowed()
+        return True
+
+    def open_tft_overlay(self):
+        """Abre a janela pequena da comp, sempre por cima do jogo."""
+        try:
+            self._opgg.tft_meta()
+        except Exception:
+            core.log_swallowed()
+        if self._overlay_win is not None:
+            try:
+                self._overlay_win.show()
+                self._overlay_win.restore()
+                return True
+            except Exception:
+                core.log_swallowed()
+                self._overlay_win = None
+        try:
+            import ctypes
+            sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
+        except Exception:
+            core.log_swallowed()
+            sw = 1920
+        win = webview.create_window(
+            "LoL Pick Helper - TFT", url=core.resource_path(os.path.join("ui", "overlay.html")), js_api=self,
+            width=360, height=640, x=max(0, sw - 390), y=70, on_top=True, frameless=True, easy_drag=True,
+            min_size=(300, 360), background_color="#050E1A")
+        win.events.closed += lambda: setattr(self, "_overlay_win", None)
+        self._overlay_win = win
+        return True
+
+    def tft_overlay_size(self, detailed):
+        """Janela do TFT compacta ou detalhada (com os tabuleiros de cada nível)."""
+        win = self._overlay_win
+        if win is None:
+            return False
+        try:
+            import ctypes
+            sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
+        except Exception:
+            core.log_swallowed()
+            sw = 1920
+        wdt, hgt = (1040, 760) if detailed else (360, 640)
+        try:
+            win.move(max(0, sw - wdt - 30), 70)
+            win.resize(wdt, hgt)
+        except Exception:
+            core.log_swallowed()
+            return False
+
+        def nudge():
+            # o WebView2 às vezes não redesenha depois de encolher a janela: um ajuste de 1 px força o redesenho
+            time.sleep(0.15)
+            try:
+                win.resize(wdt + 1, hgt)
+                time.sleep(0.06)
+                win.resize(wdt, hgt)
+                win.evaluate_js("window.__relayout && window.__relayout()")
+            except Exception:
+                core.log_swallowed()
+        threading.Thread(target=nudge, daemon=True).start()
+        return True
+
+    def minimize_tft_overlay(self):
+        if self._overlay_win is not None:
+            try:
+                self._overlay_win.minimize()
+                return True
+            except Exception:
+                core.log_swallowed()
+                return False
+        return False
+
+    def close_tft_overlay(self):
+        if self._overlay_win is not None:
+            try:
+                self._overlay_win.destroy()
+            except Exception:
+                core.log_swallowed()
+            self._overlay_win = None
+        return True
+
+    def refresh_opgg(self):
+        self._opgg.expire()
+        self._prefetch()
+        return True
+
+    def start_stats(self, kind):
+        with self._lock:
+            if self._stats_thread and self._stats_thread.is_alive():
+                return {"ok": False, "msg": "Já existe uma coleta em andamento."}
+            cfg = self._cfg
+            if kind == "collect" and not cfg.get("api_key"):
+                return {"ok": False, "msg": "Para baixar partidas você precisa de uma chave da API da Riot."}
+            self._stats_stop = threading.Event()
+            limits = cfg.get("rate_limits") or stats.DEV_KEY_LIMITS
+            if kind == "collect":
+                fn = stats.collect_high_elo
+                args = (self._q, self._stats_stop, cfg["api_key"], cfg["region"],
+                        stats.SAMPLES.get(cfg["sample"], ["challenger", "grandmaster"]),
+                        cfg["collect_target"], limits)
+            else:
+                fn = stats.import_my_history
+                args = (self._q, self._stats_stop, cfg.get("api_key", ""), cfg["region"], cfg.get("riot_id", ""),
+                        cfg.get("install_dir", ""), limits)
+            self._stats_state.update(busy=True, progress=0.0, msg="Começando…", error=None)
+            self._stats_rev += 1
+            self._stats_thread = threading.Thread(target=fn, args=args, daemon=True)
+            self._stats_thread.start()
+            return {"ok": True}
+
+    def stop_stats(self):
+        self._stats_stop.set()
+        return True
+
+    def clear_stats(self):
+        with self._lock:
+            if self._stats_thread and self._stats_thread.is_alive():
+                return {"ok": False, "msg": "Pare a coleta antes de apagar."}
+            self._db.clear()
+            self._stats_rev += 1
+            return {"ok": True}
+
+    def browse_folder(self):
+        if self._window is None:
+            return None
+        result = self._window.create_file_dialog(webview.FOLDER_DIALOG)
+        return os.path.normpath(result[0]) if result else None
+
+    def copy_text(self, text):
+        """Copia um texto para a área de transferência do Windows."""
+        text = str(text or "")
+        try:
+            if os.name == "nt":
+                subprocess.run(["clip"], input=text.encode("utf-16le"), check=True,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                return True
+            return False  # fora do Windows (não usamos o tkinter aqui: ele derruba o programa se for apagado em outra thread)
+        except Exception:
+            core.log_swallowed()
+            return False
+
+    def tft_team_code(self, deck_id=None):
+        """Código do Planejador de Time do TFT para a comp (para colar no jogo)."""
+        deck, meta = self._tft_deck()
+        if deck_id:
+            deck = next((d for d in (meta or {}).get("decks", []) if d.get("id") == deck_id), deck)
+        code = (deck or {}).get("teamCode")
+        if not code:
+            return {"ok": False, "msg": "O OP.GG não mandou o código dessa comp."}
+        return {"ok": self.copy_text(code), "code": code}
