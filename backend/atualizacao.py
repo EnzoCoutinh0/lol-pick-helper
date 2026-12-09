@@ -70,7 +70,8 @@ class AtualizacaoMixin:
         if not self._update_url_ok(up.get("url")) or not self._update_url_ok(up.get("sums_url")):
             return {"ok": False, "msg": f"Essa versão não tem a soma de verificação do instalador. {manual}"}
         up["state"] = "downloading"
-        path = os.path.join(tempfile.gettempdir(), f"LoLPickHelper-Setup-{up['version']}.exe")
+        safe_version = re.sub(r"[^0-9A-Za-z.-]", "", str(up["version"]))[:20] or "nova"
+        path = os.path.join(tempfile.gettempdir(), f"LoLPickHelper-Setup-{safe_version}.exe")
         try:
             req = urllib.request.Request(up["sums_url"], headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
             with urllib.request.urlopen(req, timeout=30) as r:
