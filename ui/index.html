@@ -2046,7 +2046,7 @@ function imgLoaded(img){
 }
 function pic(name, kind, alias){
   const a = alias || aliasOf(name), main = imgUrl(a,kind);
-  return `<img src="${main}" data-main="${main}" data-kind="${kind}" data-alt="${ddUrl(a,kind)}" data-ini="${esc(initials(name))}" alt="" loading="lazy" onload="imgLoaded(this)" onerror="imgFail(this)">`;
+  return `<img src="${esc(main)}" data-main="${esc(main)}" data-kind="${kind}" data-alt="${esc(ddUrl(a,kind))}" data-ini="${esc(initials(name))}" alt="" loading="lazy" onload="imgLoaded(this)" onerror="imgFail(this)">`;
 }
 function stars(n){ n=Math.round(n); return `<span class="stars" aria-label="Domínio ${n} de 5">${"★".repeat(n)}<span class="off">${"★".repeat(5-n)}</span></span>`; }
 
@@ -2335,7 +2335,7 @@ async function openSkins(champ){
   $("skinList").innerHTML=r.skins.map(s=>`<button class="skl${s.num===cur?" on":""}" data-num="${s.num}" data-name="${esc(s.name)}" role="option" aria-selected="${s.num===cur}">${esc(s.name)}</button>`).join("");
   $("skinCount").textContent=`${r.skins.length} versões`;
   const preview=(num,name)=>{ const url=`${DD}/img/champion/loading/${r.alias}_${num}.jpg`;
-    $("skinPrev").innerHTML=`<div class="skp-img"><span class="spin"></span><img src="${url}" alt="" onload="this.classList.add('in')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='${DD}/img/champion/splash/${r.alias}_${num}.jpg';this.style.objectPosition='center 20%'}else this.closest('.skp-img').classList.add('fail')"></div><b>${esc(name)}</b>`; };
+    $("skinPrev").innerHTML=`<div class="skp-img"><span class="spin"></span><img src="${esc(url)}" alt="" onload="this.classList.add('in')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='${DD}/img/champion/splash/${r.alias}_${num}.jpg';this.style.objectPosition='center 20%'}else this.closest('.skp-img').classList.add('fail')"></div><b>${esc(name)}</b>`; };
   preview(cur, (r.skins.find(s=>s.num===cur)||r.skins[0]||{}).name||"");
   let hoverT;
   $("skinList").onmouseover=e=>{ const b=e.target.closest(".skl"); if(!b) return; clearTimeout(hoverT); hoverT=setTimeout(()=>preview(+b.dataset.num,b.dataset.name),120); };
@@ -2725,7 +2725,7 @@ function skillIcon(r, key, small){
   if(key==="AA"||key==="A") return `<span class="${cls} aa" title="Ataque básico">${AA_ICON}<b>AA</b></span>`;
   const sp=key==="P"?r.passive:(r.spells||[]).find(x=>x.key===key);
   const img=sp&&sp.img&&!/\/$/.test(sp.img)&&S.ddVer?`${DD}/${S.ddVer}/img/${sp.img}`:"";
-  return `<span class="${cls}" title="${esc((sp&&sp.name)||key)}">${img?`<img src="${img}" alt="" loading="lazy" onerror="this.remove()">`:""}<b>${esc(key)}</b></span>`;
+  return `<span class="${cls}" title="${esc((sp&&sp.name)||key)}">${img?`<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">`:""}<b>${esc(key)}</b></span>`;
 }
 function comboSeq(seq, r){
   // "E + Q + R", "Q > AA > E" ou "EREQAQWAQ"
@@ -2788,12 +2788,12 @@ async function renderRunes(){
   const all=T.slots.flat(), sel=all.find(x=>x.id===S.rn.sel)||T.slots[0][0];
   const icon=p=>`${DD}/img/${p}`;
   box.innerHTML=`<div class="rn-how panel"><h2>Como funciona uma página de runas</h2><ol>${D.how.map(h=>`<li>${esc(h)}</li>`).join("")}</ol>${D.shards.map(x=>`<p class="rp-sub"><b>${esc(x.title)}:</b> ${esc(x.text)}</p>`).join("")}</div>
-    <div class="rn-trees" role="tablist">${D.trees.map(t=>`<button role="tab" aria-selected="${t.id===T.id}" data-rtree="${t.id}"><img src="${icon(t.icon)}" alt="">${esc(t.name)}</button>`).join("")}</div>
+    <div class="rn-trees" role="tablist">${D.trees.map(t=>`<button role="tab" aria-selected="${t.id===T.id}" data-rtree="${t.id}"><img src="${esc(icon(t.icon))}" alt="">${esc(t.name)}</button>`).join("")}</div>
     <div class="rn-wrap"><div>
-      <div class="panel rn-tree"><div class="rn-th"><img src="${icon(T.icon)}" alt=""><div><h2>${esc(T.name)}</h2><p>${esc(T.short)}</p><p class="rp-sub">Combina com: ${esc(T.who)}</p></div></div>
+      <div class="panel rn-tree"><div class="rn-th"><img src="${esc(icon(T.icon))}" alt=""><div><h2>${esc(T.name)}</h2><p>${esc(T.short)}</p><p class="rp-sub">Combina com: ${esc(T.who)}</p></div></div>
         ${T.examples.length?`<div class="rn-ex"><small>Quem costuma usar</small>${T.examples.map(c=>`<button class="rn-c" onclick="openChamp(${esc(JSON.stringify(c.name))})" title="${esc(c.name)}">${pic(c.name,"icon",c.alias)}</button>`).join("")}</div>`:""}
-        ${T.slots.map((row,i)=>`<div class="rn-row"><span class="rn-rl">${i===0?"Runa principal (escolha 1)":`Linha ${i}`}</span><div class="rn-rs">${row.map(x=>`<button class="rn-r${i===0?" key":""}${x.id===sel.id?" on":""}" data-rune="${x.id}" title="${esc(x.name)}"><img src="${icon(x.icon)}" alt=""><span>${esc(x.name)}</span></button>`).join("")}</div></div>`).join("")}</div></div>
-      <div class="panel rn-d"><div class="rn-dh"><img src="${icon(sel.icon)}" alt=""><div><h3>${esc(sel.name)}</h3><small>${esc(T.name)}</small></div></div>
+        ${T.slots.map((row,i)=>`<div class="rn-row"><span class="rn-rl">${i===0?"Runa principal (escolha 1)":`Linha ${i}`}</span><div class="rn-rs">${row.map(x=>`<button class="rn-r${i===0?" key":""}${x.id===sel.id?" on":""}" data-rune="${x.id}" title="${esc(x.name)}"><img src="${esc(icon(x.icon))}" alt=""><span>${esc(x.name)}</span></button>`).join("")}</div></div>`).join("")}</div></div>
+      <div class="panel rn-d"><div class="rn-dh"><img src="${esc(icon(sel.icon))}" alt=""><div><h3>${esc(sel.name)}</h3><small>${esc(T.name)}</small></div></div>
         ${sel.guide?`<p class="rn-simple">${esc(sel.guide.simple)}</p><p><b>Quando usar:</b> ${esc(sel.guide.when)}</p>${sel.guide.examples.length?`<p class="rp-sub">Exemplos: ${sel.guide.examples.map(esc).join(", ")}</p>`:""}`:`<p class="rn-simple">${esc(sel.short)}</p>`}
         <details${sel.guide?"":" open"}><summary>Descrição oficial completa</summary><p class="rn-long">${esc(sel.long).replace(/\n/g,"<br>")}</p></details>
         <h4>Canais que ensinam o jogo</h4><div class="cr-s">${D.general.map(g=>`<a href="#" class="cr-l" onclick="api('open_url',${esc(JSON.stringify(g.url))});return false"><span aria-hidden="true">▶</span><span><b>${esc(g.name)}</b><small>${esc(g.note)}</small></span></a>`).join("")}</div>
@@ -2850,7 +2850,7 @@ function profileHtml(r, combos, inPage){
         ${creatorsHtml(r.creators, r.name)}
         <h3>Vídeos</h3>${(r.creators&&r.creators.auto&&r.creators.auto.spotlight)?`<div class="vc-g one">${vidCard({...r.creators.auto.spotlight, name:"Apresentação de "+r.name, note:r.creators.auto.spotlight.channel}, r.name)}</div>`:""}<div class="prof-vids">${[...r.videos.filter(v=>!(r.creators&&r.creators.auto&&r.creators.auto.spotlight&&/Apresentação/.test(v.label))), ...(combos||[]).filter(c=>c.video).slice(0,6).map(c=>({label:`Combo: ${c.name}`,url:c.video}))].map(v=>linkA(v.url,v.label,v.q)).join("")}</div>
         <p class="rp-sub">Os vídeos tocam aqui no app, numa janela que você fecha quando quiser. ${r.hasYtKey?"Cada busca escolhe o vídeo com mais visualizações e melhor taxa de curtidas.":"Para escolher automaticamente o vídeo mais assistido e bem avaliado, o app pede uma chave grátis do YouTube no primeiro clique."}</p></div>
-      ${(r.skins||[]).length?`<div class="prof-skins-w"><h3>Skins <small class="rp-sub">${r.skins.length} visuais · clique para ver o vídeo da skin</small></h3><div class="prof-skins">${r.skins.map(k=>{ const nm=k.num===0?`${r.name} (padrão)`:k.name; return `<button class="pskin" onclick="playQuery(${esc(JSON.stringify((k.num===0?r.name+" classic":k.name)+" skin spotlight league of legends"))},${esc(JSON.stringify("Skin: "+nm))},${esc(JSON.stringify("https://www.youtube.com/results?search_query="+encodeURIComponent(k.name+" skin spotlight")))})" title="${esc(nm)}"><img src="${DD}/img/champion/loading/${esc(r.alias)}_${k.num}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(nm)}${k.chromas?' <i title="tem cromas">◆</i>':""}</span></button>`; }).join("")}</div></div>`:""}
+      ${(r.skins||[]).length?`<div class="prof-skins-w"><h3>Skins <small class="rp-sub">${r.skins.length} visuais · clique para ver o vídeo da skin</small></h3><div class="prof-skins">${r.skins.map(k=>{ const nm=k.num===0?`${r.name} (padrão)`:k.name; return `<button class="pskin" onclick="playQuery(${esc(JSON.stringify((k.num===0?r.name+" classic":k.name)+" skin spotlight league of legends"))},${esc(JSON.stringify("Skin: "+nm))},${esc(JSON.stringify("https://www.youtube.com/results?search_query="+encodeURIComponent(k.name+" skin spotlight")))})" title="${esc(nm)}"><img src="${esc(DD)}/img/champion/loading/${esc(r.alias)}_${esc(k.num)}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(nm)}${k.chromas?' <i title="tem cromas">◆</i>':""}</span></button>`; }).join("")}</div></div>`:""}
     </div></div>`;
 }
 async function loadProfileData(name){
@@ -3922,8 +3922,8 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ if($("picker").c
 /* ---------------- runas, feitiços e formas de jogar ---------------- */
 function smallIcon(kind, id, name, cls){
   const base=S.state&&S.state.imgBase; if(!base||id==null) return `<div class="${cls}" title="${esc(name)}"><div class="ini">${esc(String(name||"?").slice(0,2))}</div></div>`;
-  const main=`${base}/img/${kind}/${id}`;
-  return `<div class="${cls}" title="${esc(name)}"><img src="${main}" data-main="${main}" data-ini="${esc(String(name||"?").slice(0,2))}" alt="" loading="lazy" onerror="imgFail(this)"></div>`;
+  const main=`${base}/img/${kind}/${encodeURIComponent(id)}`;
+  return `<div class="${cls}" title="${esc(name)}"><img src="${esc(main)}" data-main="${esc(main)}" data-ini="${esc(String(name||"?").slice(0,2))}" alt="" loading="lazy" onerror="imgFail(this)"></div>`;
 }
 const pctS = (w,p) => p ? `${Math.round(w/p*100)}%` : "–";
 function runePageHtml(p, withTitle){
@@ -4052,17 +4052,17 @@ function unitImg(k, cls){
   const au=S.tset&&S.tset.archived&&S.tset._u&&S.tset._u[k];
   if(au&&au.icon) return `<img src="${esc(au.icon)}" data-main="${esc(au.icon)}" data-ini="${esc(initials(au.name||k))}" alt="" loading="lazy" decoding="async" onerror="imgFail(this)">`;
   const core=tftCore(k), main=`${TFTIMG()}/tft-champion/tiles/${kebab(core)}.jpg`, alt=`${TFTIMG()}/tft-champion/tiles/${core.split("_")[0].toLowerCase()}.jpg`;
-  return `<img src="${main}" data-main="${main}" data-alt="${alt}" data-ini="${esc(initials(unitName(k)))}" alt="" loading="lazy" decoding="async" onerror="imgFail(this)">`;
+  return `<img src="${esc(main)}" data-main="${esc(main)}" data-alt="${esc(alt)}" data-ini="${esc(initials(unitName(k)))}" alt="" loading="lazy" decoding="async" onerror="imgFail(this)">`;
 }
 function tftItem(id){
   const name=(S.tft&&S.tft.items&&S.tft.items[id])||human(tftCore(id)), main=`${TFTIMG()}/tft-item/${id}.png`;
-  return `<img src="${main}" data-main="${main}" data-ini="${esc(String(name).slice(0,2))}" title="${esc(name)}" alt="" loading="lazy" decoding="async" onerror="imgFail(this)">`;
+  return `<img src="${esc(main)}" data-main="${esc(main)}" data-ini="${esc(String(name).slice(0,2))}" title="${esc(name)}" alt="" loading="lazy" decoding="async" onerror="imgFail(this)">`;
 }
 function traitChip(t){
   const core=tftCore(t.key), tt=tsTrait(t.key), url=S.tset&&S.tset.archived&&tt&&tt.icon?tt.icon:`${TFTIMG()}/tft-trait/${kebab(core)}.svg`;
   const nm=tt&&tt.name&&tt.name!==t.key?tt.name:human(core);
   const nxt=tt&&tt.breaks?tt.breaks.map(b=>b.min).join(" / "):"";
-  return `<span class="trait s${t.style||0}" title="${esc(nm)}${nxt?`: ativa com ${nxt}`:""}"><img src="${url}" alt="" onerror="this.remove()">${t.numUnits} ${esc(nm)}</span>`;
+  return `<span class="trait s${t.style||0}" title="${esc(nm)}${nxt?`: ativa com ${nxt}`:""}"><img src="${esc(url)}" alt="" onerror="this.remove()">${t.numUnits} ${esc(nm)}</span>`;
 }
 const pctT = v => v==null?"–":`${(v*100).toFixed(1).replace(".",",")}%`;
 async function loadTft(force){
@@ -4282,8 +4282,8 @@ function renderExplore(){
   const f=S.tExp;
   const traits=S.tset.traits.filter(t=>t.breaks.some(b=>b.min>=2)).sort((a,b)=>tsTraitName(a.key).localeCompare(tsTraitName(b.key)));
   box.innerHTML=`${tsetNote()}<div class="exp-bar"><input class="inp" id="expQ" type="search" placeholder="Procure por unidade, trait ou nome da comp" value="${esc(f.q)}" aria-label="Procurar comps">
-      <div class="seg" id="expSrc">${[["all","Todas"],["opgg","Do OP.GG"],["app","Montadas pelo app"]].map(([k,l])=>`<button aria-pressed="${f.src===k}" data-src="${k}">${l}</button>`).join("")}</div></div>
-    <div class="exp-traits" id="expTraits" aria-label="Filtrar por trait">${traits.map(t=>{ const nm=tsTraitName(t.key), on=f.traits.includes(t.key); return `<button class="xt${on?" on":""}" aria-pressed="${on}" data-tr="${esc(t.key)}" title="${esc(nm)}${t.breaks&&t.breaks.length?": ativa com "+t.breaks.map(b=>b.min).join(" / "):""}"><span class="xt-hex"><img src="${S.tset.archived&&t.icon?esc(t.icon):`${TFTIMG()}/tft-trait/${kebab(tftCore(t.key))}.svg`}" alt="" onerror="this.parentNode.textContent='${esc(nm.slice(0,1))}'"></span><span class="xt-n">${esc(nm)}</span>${t.breaks&&t.breaks.length?`<span class="xt-b">${t.breaks.map(b=>b.min).join("·")}</span>`:""}</button>`; }).join("")}</div>
+      <div class="seg" id="expSrc">${[["all","Todas"],["opgg","Do OP.GG"],["app","Montadas pelo app"]].map(([k,l])=>`<button aria-pressed="${f.src===k}" data-src="${esc(k)}">${l}</button>`).join("")}</div></div>
+    <div class="exp-traits" id="expTraits" aria-label="Filtrar por trait">${traits.map(t=>{ const nm=tsTraitName(t.key), on=f.traits.includes(t.key); return `<button class="xt${on?" on":""}" aria-pressed="${on}" data-tr="${esc(t.key)}" title="${esc(nm)}${t.breaks&&t.breaks.length?": ativa com "+t.breaks.map(b=>b.min).join(" / "):""}"><span class="xt-hex"><img src="${S.tset.archived&&t.icon?esc(t.icon):esc(`${TFTIMG()}/tft-trait/${kebab(tftCore(t.key))}.svg`)}" alt="" onerror="this.parentNode.textContent='${esc(nm.slice(0,1))}'"></span><span class="xt-n">${esc(nm)}</span>${t.breaks&&t.breaks.length?`<span class="xt-b">${t.breaks.map(b=>b.min).join("·")}</span>`:""}</button>`; }).join("")}</div>
     <p class="rp-sub" id="expCount"></p><div id="expList"></div>`;
   renderExpList();
   const qi=$("expQ"); qi.addEventListener("input",()=>{ clearTimeout(qi._t); qi._t=setTimeout(()=>{ S.tExp.q=qi.value; renderExpList(); },200); });
@@ -4557,7 +4557,7 @@ const STYLE = {aggressive:"agressivo", defensive:"defensivo", balanced:"equilibr
 function itemPic(it){
   const base=S.state&&S.state.imgBase, alt=S.ddVer?`${DD}/${S.ddVer}/img/item/${it.id}.png`:"";
   const main= base?`${base}/img/item/${it.id}`:alt;
-  return `<div class="it" title="${esc(it.name)}"><img src="${main}" data-main="${main}" data-alt="${alt}" data-ini="${esc(String(it.name).slice(0,6))}" alt="" loading="lazy" onerror="imgFail(this)"></div>`;
+  return `<div class="it" title="${esc(it.name)}"><img src="${esc(main)}" data-main="${esc(main)}" data-alt="${esc(alt)}" data-ini="${esc(String(it.name).slice(0,6))}" alt="" loading="lazy" onerror="imgFail(this)"></div>`;
 }
 function slotHtml(name, side){
   if(!name) return `<div class="face"><div class="ini">?</div></div><div><b>Escolher campeão</b><small>${side}</small></div>`;
@@ -4828,9 +4828,9 @@ function drawCBEditor(){
   const E=S.cb.ed, dlg=$("cbDlg"); if(!dlg) return;
   const pool=(S.it.data?S.it.data.items:[]).filter(x=>x.mode==="sr"&&(!E.q||norm(x.name).includes(norm(E.q)))).sort((a,b)=>b.cost-a.cost).slice(0,160);
   const R=E.runes, P=R&&cbTree(R.primary.id), Q=R&&cbTree(R.secondary.id), ic=p=>`${DD}/img/${p}`;
-  const trees=(sel,role)=>`<div class="cb-rtrees">${(S.rn.data?S.rn.data.trees:[]).filter(t=>role==="s"?t.id!==R.primary.id:true).map(t=>`<button aria-pressed="${t.id===sel}" data-rtree="${role}:${t.id}" title="${esc(t.name)}"><img src="${ic(t.icon)}" alt="">${esc(t.name)}</button>`).join("")}</div>`;
-  const prow=(T,i)=>`<div class="cb-rrow${i===0?" key":""}">${T.slots[i].map(x=>{ const on=i===0?(R.keystone&&R.keystone.id===x.id):(R.primary_runes[i-1]&&R.primary_runes[i-1].id===x.id); return `<button aria-pressed="${!!on}" data-prune="${i}:${x.id}" title="${esc(x.name)}"><img src="${ic(x.icon)}" alt=""></button>`; }).join("")}</div>`;
-  const srow=(T,i)=>`<div class="cb-rrow">${T.slots[i].map(x=>`<button aria-pressed="${R.secondary_runes.some(r=>r.id===x.id)}" data-srune="${i}:${x.id}" title="${esc(x.name)}"><img src="${ic(x.icon)}" alt=""></button>`).join("")}</div>`;
+  const trees=(sel,role)=>`<div class="cb-rtrees">${(S.rn.data?S.rn.data.trees:[]).filter(t=>role==="s"?t.id!==R.primary.id:true).map(t=>`<button aria-pressed="${t.id===sel}" data-rtree="${role}:${t.id}" title="${esc(t.name)}"><img src="${esc(ic(t.icon))}" alt="">${esc(t.name)}</button>`).join("")}</div>`;
+  const prow=(T,i)=>`<div class="cb-rrow${i===0?" key":""}">${T.slots[i].map(x=>{ const on=i===0?(R.keystone&&R.keystone.id===x.id):(R.primary_runes[i-1]&&R.primary_runes[i-1].id===x.id); return `<button aria-pressed="${!!on}" data-prune="${i}:${x.id}" title="${esc(x.name)}"><img src="${esc(ic(x.icon))}" alt=""></button>`; }).join("")}</div>`;
+  const srow=(T,i)=>`<div class="cb-rrow">${T.slots[i].map(x=>`<button aria-pressed="${R.secondary_runes.some(r=>r.id===x.id)}" data-srune="${i}:${x.id}" title="${esc(x.name)}"><img src="${esc(ic(x.icon))}" alt=""></button>`).join("")}</div>`;
   dlg.innerHTML=`<div class="cb-ed"><h2>${E.id?"Editar build":"Nova build"}</h2>
     <div class="cb-grid"><div><label for="cbeChamp">Campeão</label><input class="inp" id="cbeChamp" list="cbChampList2" value="${esc(E.champion)}"><datalist id="cbChampList2">${S.champs.map(c=>`<option value="${esc(c.name)}">`).join("")}</datalist></div>
       <div><label for="cbeRole">Rota</label><select class="inp" id="cbeRole"><option value="">Qualquer</option>${POS.map(([k,l])=>`<option value="${k}" ${E.role===k?"selected":""}>${l}</option>`).join("")}</select></div></div>

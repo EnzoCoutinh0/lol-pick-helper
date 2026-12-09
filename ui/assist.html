@@ -112,11 +112,11 @@ function render(){
       <p class="ln-v ${L.now}">${L.pred!=null?`Antes da partida: ${L.pred>=50?"confronto a seu favor":"confronto difícil"} (${String(L.pred).replace(".",",")}% de vitória no OP.GG). `:""}${L.now==="frente"?"Agora você está à frente na rota.":L.now==="atras"?"Agora você está atrás na rota.":"Agora a rota está equilibrada."}${L.pred!=null?(L.pred>=50&&L.now==="atras"?" A previsão não está se confirmando: jogue mais seguro e peça ajuda.":L.pred<50&&L.now==="frente"?" Você está indo melhor que o esperado.":""):""}</p></div>`:"";
   const skip=new Set([st.plan&&st.plan.have.length&&st.plan.target.id]);
   st.options=st.options.filter(o=>!skip.has(o.id));
-  const opts=st.options.length?`<div class="its">${st.options.slice(0,3).map(i=>`<span class="it"><img src="${itemImg(i.id)}" alt="" onerror="this.remove()">${esc(i.name)}${i.cost?` <em style="font-style:normal;color:var(--muted)">${gp(i.cost)}</em>`:""}</span>`).join("")}</div>`:"";
-  const def=st.defense?`<p class="note" style="text-align:left;margin:8px 0 4px">${esc(st.defense.vs)} está forte (dano ${st.defense.dmg==="AP"?"mágico":"físico"}). Opções de defesa:</p><div class="its">${st.defense.items.map(i=>`<span class="it"><img src="${itemImg(i.id)}" alt="" onerror="this.remove()">${esc(i.name)}</span>`).join("")}</div>`:"";
-  const pl=p=>`<div class="pl${p.dead?" dead":""}${p.me?" me":""}"><img src="${champImg(p.alias)}" alt="" onerror="this.style.visibility='hidden'"><span title="${esc(p.champ)}">${esc(p.champ)}${p.dead?` <small>volta em ${p.respawn}s</small>`:""}</span><span>${p.k}/${p.d}/${p.a} <small>${p.cs}</small></span><span class="lv">${p.level}</span>
-    <div class="pit">${(p.items||[]).map(i=>`<img src="${itemImg(i.id)}" alt="" title="${esc(i.name)}" onerror="this.remove()">`).join("")}</div></div>`;
-  const P=st.plan, ic=i=>`<img src="${itemImg(i.id)}" alt="" onerror="this.remove()">`;
+  const opts=st.options.length?`<div class="its">${st.options.slice(0,3).map(i=>`<span class="it"><img src="${esc(itemImg(i.id))}" alt="" onerror="this.remove()">${esc(i.name)}${i.cost?` <em style="font-style:normal;color:var(--muted)">${gp(i.cost)}</em>`:""}</span>`).join("")}</div>`:"";
+  const def=st.defense?`<p class="note" style="text-align:left;margin:8px 0 4px">${esc(st.defense.vs)} está forte (dano ${st.defense.dmg==="AP"?"mágico":"físico"}). Opções de defesa:</p><div class="its">${st.defense.items.map(i=>`<span class="it"><img src="${esc(itemImg(i.id))}" alt="" onerror="this.remove()">${esc(i.name)}</span>`).join("")}</div>`:"";
+  const pl=p=>`<div class="pl${p.dead?" dead":""}${p.me?" me":""}"><img src="${esc(champImg(p.alias))}" alt="" onerror="this.style.visibility='hidden'"><span title="${esc(p.champ)}">${esc(p.champ)}${p.dead?` <small>volta em ${p.respawn}s</small>`:""}</span><span>${p.k}/${p.d}/${p.a} <small>${p.cs}</small></span><span class="lv">${p.level}</span>
+    <div class="pit">${(p.items||[]).map(i=>`<img src="${esc(itemImg(i.id))}" alt="" title="${esc(i.name)}" onerror="this.remove()">`).join("")}</div></div>`;
+  const P=st.plan, ic=i=>`<img src="${esc(itemImg(i.id))}" alt="" onerror="this.remove()">`;
   const building=P&&P.have.length;
   const plan=building?`<div class="plan">
       <div class="plan-t">${ic(P.target)}<div><small>${P.guess?"Seus componentes montam":"Você está montando"}</small><b>${esc(P.target.name)}</b>
@@ -140,7 +140,7 @@ function render(){
 function renderBoard(){
   const st=S.st; if(!st||!st.ok) return;
   const tot=l=>l.reduce((a,p)=>a+(p.value||0),0), A=tot(st.allies), E=tot(st.enemies);
-  const row=p=>`<div class="gb-r${p.me?" me":""}"><img src="${champImg(p.alias)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(p.champ)}</span><small>${p.k}/${p.d}/${p.a} · ${p.cs} tropas</small><b>${gp(p.value)}</b></div>`;
+  const row=p=>`<div class="gb-r${p.me?" me":""}"><img src="${esc(champImg(p.alias))}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(p.champ)}</span><small>${p.k}/${p.d}/${p.a} · ${p.cs} tropas</small><b>${gp(p.value)}</b></div>`;
   $("main").innerHTML=`<div class="card gb"><h4>Placar de ouro (valor dos itens)</h4>
     <div class="gb-tot"><div><small>Seu time</small><b>${gp(A)}</b></div><div class="${A-E>=0?"pos":"neg"}"><small>Diferença</small><b>${money(A-E)}</b></div><div><small>Inimigos</small><b>${gp(E)}</b></div></div>
     <div class="two"><div>${st.allies.map(row).join("")}</div><div>${st.enemies.map(row).join("")}</div></div>
