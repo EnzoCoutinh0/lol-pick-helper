@@ -1,9 +1,10 @@
-name: Coletar Arena e ARAM Caos
+name: Coletar dados
 
 # Roda a cada 6 horas e pode ser disparado à mão em Actions.
-# Precisa do segredo RIOT_API_KEY (Settings > Secrets and variables > Actions > Secrets).
-# Variáveis opcionais (aba Variables): SEED_RIOT_IDS, PLATFORM, RATE_LIMITS, PUBLIC_DATA.
-# Enquanto PUBLIC_DATA não for "true" (chave aprovada pela Riot), o arquivo só fica como artefato da execução.
+#
+# opgg: builds por estilo, comps de Duplas e arquivo dos sets do TFT, pelas fontes abertas (sem chave).
+# riot: Arena e ARAM: Caos pela API da Riot. Precisa do segredo RIOT_API_KEY e, para o programa usar o
+#       resultado, da variável PUBLIC_DATA = "true" (chave de produto aprovada). Veja FONTES.md.
 on:
   schedule:
     - cron: "17 */6 * * *"
@@ -13,11 +14,51 @@ permissions:
   contents: write
 
 concurrency:
-  group: collect-modes
+  group: collect-data
   cancel-in-progress: false
 
 jobs:
-  collect:
+  opgg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Estado da última coleta
+        uses: actions/cache/restore@v4
+        with:
+          path: .collector
+          key: opgg-state-${{ github.run_id }}
+          restore-keys: opgg-state-
+
+      - name: Coletar (OP.GG e Community Dragon)
+        env:
+          REGIONS: ${{ vars.OPGG_REGIONS || 'BR,NA,EUW,KR' }}
+          TFT_REGIONS: ${{ vars.TFT_REGIONS || 'br,na,euw,kr' }}
+          MAX_MINUTES: "40"
+        run: python tools/collect_opgg.py
+
+      - name: Guardar o estado
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .collector
+          key: opgg-state-${{ github.run_id }}
+
+      - name: Publicar no site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/builds.json docs/data/tft_doubles.json docs/data/tft_archive.json
+          git diff --cached --quiet || (git commit -m "Builds, Duplas e arquivo do TFT" && git pull --rebase && git push)
+
+  riot:
+    needs: opgg
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
@@ -25,7 +66,7 @@ jobs:
     steps:
       - name: Sem chave ainda
         if: env.HAS_KEY != 'true'
-        run: echo "Coloque o segredo RIOT_API_KEY para a coleta começar."
+        run: echo "Coloque o segredo RIOT_API_KEY para a coleta da Riot começar."
 
       - uses: actions/checkout@v4
         if: env.HAS_KEY == 'true'
@@ -67,6 +108,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase
           git add docs/data/modes.json
           git diff --cached --quiet || (git commit -m "Dados de Arena e ARAM Caos" && git push)
 

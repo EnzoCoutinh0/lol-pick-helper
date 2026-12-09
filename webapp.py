@@ -3779,6 +3779,53 @@ class Backend:
             return {"ok": True, "loading": True, "set": n}
         return {"ok": True, "loading": False, **have}
 
+    # ---- TFT: sets antigos e Duplas (coletados pelo projeto, publicados no site) --------
+    SET_NAMES = {"2": "Rise of the Elements", "3": "Galaxies", "3.5": "Return to the Stars", "4": "Fates",
+                 "4.5": "Festival of Beasts", "5": "Reckoning", "5.5": "Dawn of Heroes", "6": "Gizmos & Gadgets",
+                 "6.5": "Neon Nights", "7": "Dragonlands", "7.5": "Uncharted Realms", "8": "Monsters Attack!",
+                 "8.5": "Glitched Out!", "9": "Runeterra Reforged", "9.5": "Horizonbound", "10": "Remix Rumble",
+                 "11": "Inkborn Fables", "12": "Magic n' Mayhem", "13": "Into the Arcane", "14": "Cyber City"}  # nomes oficiais
+
+    def _shared(self, name):
+        attr = "_sh_" + name
+        if getattr(self, attr, None) is None:
+            setattr(self, attr, sources.SharedData(name))
+        return getattr(self, attr).get(require_public=True)
+
+    def tft_archive_sets(self):
+        """Sets que podem ser abertos: o atual e os antigos guardados no arquivo do projeto."""
+        a = self._shared("tft_archive") or {}
+        rows = []
+        for label, st in (a.get("sets") or {}).items():
+            if not st.get("units"):
+                continue
+            c = st.get("comps") or {}
+            rows.append({"set": label, "name": self.SET_NAMES.get(label) or (st.get("name") if not str(st.get("name", "")).startswith("Set") else ""),
+                         "units": len(st["units"]), "comps": bool(c.get("ranked") or c.get("ranked_matches") or c.get("doubles"))})
+        rows.sort(key=lambda r: float(r["set"]), reverse=True)
+        return {"ok": True, "current": a.get("current"), "sets": rows, "loading": a == {}}
+
+    def tft_archive_set(self, label):
+        a = self._shared("tft_archive") or {}
+        st = (a.get("sets") or {}).get(str(label))
+        if not st or not st.get("units"):
+            return {"ok": False, "msg": "Esse set ainda não está no arquivo. Tente de novo mais tarde."}
+        return {"ok": True, "archived": True, "set": st["set"], "name": self.SET_NAMES.get(str(label), ""),
+                "source": "arquivo", "units": st["units"], "traits": st["traits"], "comps": st.get("comps") or {}}
+
+    def tft_doubles(self):
+        """Comps do modo Duplas do set atual, somadas das partidas seguidas pelo coletor."""
+        d = self._shared("tft_doubles")
+        if d is None:
+            return {"ok": True, "rows": [], "pending": True}
+        sets = d.get("sets") or {}
+        try:
+            cur = str(self._opgg.tft_meta().get("set") or "")
+        except Exception:
+            cur = ""
+        key = cur if cur in sets else (max(sets, key=lambda x: float(x)) if sets else None)
+        return {"ok": True, "set": key, "rows": sets.get(key) or [], "updated": d.get("updated")}
+
     def tft_item_library(self):
         """Itens do TFT separados por categoria, com o que cada um faz."""
         try:
