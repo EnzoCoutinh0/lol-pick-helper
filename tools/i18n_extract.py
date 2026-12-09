@@ -44,7 +44,7 @@ def keep(t):
 
 def split_template(t):
     """Texto de template do JS: troca ${...} (com chaves aninhadas) por {}."""
-    out, i, depth = [], 0, 0
+    i, depth = 0, 0
     buf = ""
     while i < len(t):
         if t.startswith("${", i) and depth == 0:

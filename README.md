@@ -76,6 +76,20 @@ Para respeitar as regras da Riot para aplicativos:
 
 Com Python 3 e Inno Setup 6 instalados, rode `build.bat`. O instalador fica na pasta `Output`. Cada envio para o `main` com uma versão nova em `core.py` gera e publica o instalador automaticamente pelo GitHub Actions.
 
+## Testes
+
+```
+py -m pip install -r requirements-dev.txt
+py -m pytest -q
+py -m ruff check .
+```
+
+Os testes rodam sozinhos no GitHub Actions a cada envio e antes de gerar o instalador.
+
+## Licença
+
+[MIT](LICENSE).
+
 ## Guia completo
 
 ### Telas
