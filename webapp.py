@@ -1555,6 +1555,31 @@ class Backend:
         return {"needs": [n[2] for n in needs], "lane": lane_name, "mine": mine, "overall": overall, "plan": plan,
                 "duo": duo_name, "duoPos": core.POS_LABEL.get(duo[1], "") if duo else ""}
 
+    def _patch_mine(self):
+        """Campeões da sua lista que mudaram no patch mais recente (para o aviso na tela inicial)."""
+        st = getattr(self, "_ph", None)
+        if st is None:
+            self.patch_history()  # carrega do disco ou monta em segundo plano
+            st = self._ph
+        data = st.get("data") or {}
+        pool = tuple(sorted({c["champ"] for l in self._cfg["pool"].values() for c in l}))
+        key = (data.get("t"), pool, self._cfg.get("patch_alert_seen"))
+        if getattr(self, "_pm_key", None) == key:
+            return self._pm_val
+        self._pm_key, self._pm_val = key, None
+        if data.get("patches"):
+            last = self.patch_history()["patches"][0]
+            mine = [{"name": c["name"], "alias": c.get("alias"), "verdict": c["verdict"]} for c in last["champs"] if c["mine"]]
+            if mine and self._cfg.get("patch_alert_seen") != last["v"]:
+                self._pm_val = {"v": last["v"], "champs": mine}
+        return self._pm_val
+
+    def patch_alert_seen(self, v):
+        with self._lock:
+            self._cfg["patch_alert_seen"] = v
+            self._save()
+        return True
+
     def _me_summary_cached(self):
         key = (self._opgg.rev, self._riot_key(), time.strftime("%Y-%m-%d %H"))
         if getattr(self, "_me_key", None) != key:
@@ -2325,6 +2350,7 @@ class Backend:
                          "volume": int(self._cfg.get("sound_vol", 40))},
                 "dodge": {"at": self._dodge_at, "requeue": self._dodge_requeue},
                 "me": self._me_summary_cached(),
+                "patchMine": self._patch_mine(),
                 "tftDeck": self._cfg.get("tft_deck"),
                 "tftInGame": self._tft_in_game,
                 "settings": {

@@ -198,6 +198,7 @@ main{position:relative;overflow:hidden}
 .alt .meta b{font:600 16px var(--display);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .alt .meta span{font:600 16px var(--display)}
 .good-t{color:var(--good)} .bad-t{color:var(--bad)}
+.me-ch small.good-t{color:var(--good)} .me-ch small.bad-t{color:var(--bad)}
 
 .out{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:12px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:#0D1E33;border:1px solid var(--line);border-radius:20px;padding:2px 10px 2px 2px;font-size:12px;color:var(--muted)}
@@ -3290,7 +3291,7 @@ function renderStatus(){
 /* ---------------- seleção ---------------- */
 function renderLive(){
   const L = S.state.live;
-  const key = JSON.stringify([L, S.focus, S.state.status.text, S.state.pool, S.state.lastGame, L?null:S.state.me]);
+  const key = JSON.stringify([L, S.focus, S.state.status.text, S.state.pool, S.state.lastGame, L?null:S.state.me, L?null:S.state.patchMine]);
   if(key===S.lastLiveKey) return;
   // dados do OP.GG chegando aos poucos: redesenha no máximo a cada 2 s; picks e bans aparecem na hora
   const sessKey = JSON.stringify(L && [L.enemies, L.allies, L.teamPicks, L.banned, L.phase, L.myAction, L.mode, L.position, L.lane, L.inGame,
@@ -3694,9 +3695,16 @@ function postGameHtml(lg){
   if(lg.champWr) parts.push(`<span>${esc(lg.picked.name)} vence ${(lg.champWr*100).toFixed(1).replace(".",",")}% das partidas na média</span>`);
   return parts.length?`<div class="pg">${parts.join("")}</div>`:"";
 }
+function patchMineHtml(){
+  const P=S.state&&S.state.patchMine; if(!P) return "";
+  const lab={buff:["good-t","fortalecido"],nerf:["bad-t","enfraquecido"],novo:["","novo"],ajuste:["","ajustado"]};
+  return `<div class="me-card patchc"><span class="me-h">Patch ${esc(P.v)}: mudanças na sua lista</span><div class="me-row">${P.champs.slice(0,8).map(c=>`<button class="me-ch btnlike" onclick="openChamp(${esc(JSON.stringify(c.name))})">${pic(c.name,"icon",c.alias)}<b>${esc(c.name)}</b><small class="${lab[c.verdict][0]}">${lab[c.verdict][1]}</small></button>`).join("")}</div>
+    <div class="btns"><button class="btn" onclick="show('history')">Ver as mudanças</button><button class="btn" onclick="api('patch_alert_seen', ${esc(JSON.stringify(P.v))}); S.state.patchMine=null; S.lastLiveKey=''; renderLive();">Entendi</button></div></div>`;
+}
 function meHtml(){
-  const m=S.state&&S.state.me; if(!m) return "";
-  let out="";
+  const pm=patchMineHtml();
+  const m=S.state&&S.state.me; if(!m) return pm?`<div class="me-grid">${pm}</div>`:"";
+  let out=pm;
   if(m.streak && m.streak.kind==="loss" && m.streak.n>=3){
     out+=`<div class="me-card care"><b>${m.streak.n} derrotas seguidas.</b> Acontece com todo mundo. Talvez seja hora de uma pausa: uma água, uma volta, e você volta com a cabeça fresca.${m.hot&&m.hot.length?` Hoje você está indo bem de ${m.hot.map(h=>esc(h.name)).join(", ")}.`:""}</div>`;
   } else if(m.streak && m.streak.kind==="win" && m.streak.n>=3){
