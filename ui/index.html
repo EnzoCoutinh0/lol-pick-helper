@@ -2735,7 +2735,7 @@ function comboSeq(seq, r){
   const out=parts.map(k=>{ const t=k.trim(), u=t.toUpperCase();
     if(["Q","W","E","R","P"].includes(u)) return skillIcon(r,u,true);
     if(u==="AA"||u==="A") return skillIcon(r,"AA",true);
-    if(/flash/i.test(t)) return `<span class="sk-ic sm sum" title="Flash"><img src="${S.ddVer?`${DD}/${S.ddVer}/img/spell/SummonerFlash.png`:""}" alt="" onerror="this.remove()"><b>F</b></span>`;
+    if(/flash/i.test(t)) return `<span class="sk-ic sm sum" title="Flash"><img src="${esc(S.ddVer?`${DD}/${S.ddVer}/img/spell/SummonerFlash.png`:"")}" alt="" onerror="this.remove()"><b>F</b></span>`;
     return `<span class="ck">${esc(t)}</span>`; });
   return `<span class="cseq" title="${esc(seq)}">${out.join('<i aria-hidden="true">›</i>')}</span>`;
 }
@@ -4285,7 +4285,7 @@ function renderExplore(){
   const traits=S.tset.traits.filter(t=>t.breaks.some(b=>b.min>=2)).sort((a,b)=>tsTraitName(a.key).localeCompare(tsTraitName(b.key)));
   box.innerHTML=`${tsetNote()}<div class="exp-bar"><input class="inp" id="expQ" type="search" placeholder="Procure por unidade, trait ou nome da comp" value="${esc(f.q)}" aria-label="Procurar comps">
       <div class="seg" id="expSrc">${[["all","Todas"],["opgg","Do OP.GG"],["app","Montadas pelo app"]].map(([k,l])=>`<button aria-pressed="${f.src===k}" data-src="${esc(k)}">${l}</button>`).join("")}</div></div>
-    <div class="exp-traits" id="expTraits" aria-label="Filtrar por trait">${traits.map(t=>{ const nm=tsTraitName(t.key), on=f.traits.includes(t.key); return `<button class="xt${on?" on":""}" aria-pressed="${on}" data-tr="${esc(t.key)}" title="${esc(nm)}${t.breaks&&t.breaks.length?": ativa com "+t.breaks.map(b=>b.min).join(" / "):""}"><span class="xt-hex"><img src="${S.tset.archived&&t.icon?esc(t.icon):esc(`${TFTIMG()}/tft-trait/${kebab(tftCore(t.key))}.svg`)}" alt="" onerror="this.parentNode.textContent='${esc(nm.slice(0,1))}'"></span><span class="xt-n">${esc(nm)}</span>${t.breaks&&t.breaks.length?`<span class="xt-b">${t.breaks.map(b=>b.min).join("·")}</span>`:""}</button>`; }).join("")}</div>
+    <div class="exp-traits" id="expTraits" aria-label="Filtrar por trait">${traits.map(t=>{ const nm=tsTraitName(t.key), on=f.traits.includes(t.key); return `<button class="xt${on?" on":""}" aria-pressed="${on}" data-tr="${esc(t.key)}" title="${esc(nm)}${t.breaks&&t.breaks.length?": ativa com "+t.breaks.map(b=>b.min).join(" / "):""}"><span class="xt-hex"><img src="${esc(S.tset.archived&&t.icon?t.icon:`${TFTIMG()}/tft-trait/${kebab(tftCore(t.key))}.svg`)}" alt="" onerror="this.parentNode.textContent='${esc(nm.slice(0,1))}'"></span><span class="xt-n">${esc(nm)}</span>${t.breaks&&t.breaks.length?`<span class="xt-b">${t.breaks.map(b=>b.min).join("·")}</span>`:""}</button>`; }).join("")}</div>
     <p class="rp-sub" id="expCount"></p><div id="expList"></div>`;
   renderExpList();
   const qi=$("expQ"); qi.addEventListener("input",()=>{ clearTimeout(qi._t); qi._t=setTimeout(()=>{ S.tExp.q=qi.value; renderExpList(); },200); });

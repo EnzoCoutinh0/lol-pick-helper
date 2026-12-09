@@ -1,0 +1,78 @@
+"""Recomendação e leitura da seleção de campeões."""
+import core
+
+
+def test_norm_e_canonical():
+    assert core.norm("Kai'Sa") == "kaisa"
+    assert core.norm("Dr. Mundo") == "drmundo"
+    assert core.canonical("kaisa", ["Ahri", "Kai'Sa"]) == "Kai'Sa"
+    assert core.canonical("ninguem", ["Ahri"]) is None
+
+
+def test_guess_alias():
+    assert core.guess_alias("Wukong") == "MonkeyKing"
+    assert core.guess_alias("Lee Sin") == "LeeSin"
+    assert core.guess_alias("Kha'Zix") == "KhaZix"
+
+
+def _cfg():
+    return {"pool": {"middle": [{"champ": "Ahri", "comfort": 3}, {"champ": "Zed", "comfort": 5},
+                                {"champ": "Lux", "comfort": 1}]},
+            "matchups": {"Ahri": {"Yasuo": 3}}, "weights": {"comfort": 1.0, "matchup": 1.0}}
+
+
+def test_recommend_pesa_dominio_e_ajuste_manual():
+    r = core.recommend(_cfg(), "middle", ["Yasuo"], set())
+    nomes = [x[1] for x in r]
+    assert nomes == ["Ahri", "Zed", "Lux"]  # Ahri: +3 x 2 pontos; Zed: +2 x 1,5; Lux: -2 x 1,5
+    ahri = r[0]
+    assert ahri[0] == 6.0 and ahri[4]["manual"] == 6.0
+    assert "seu ajuste vs Yasuo +3" in ahri[3]
+
+
+def test_recommend_ignora_indisponiveis_e_usa_stats():
+    r = core.recommend(_cfg(), "middle", [], {"zed"},
+                       stats_fn=lambda c, p, e: (10.0, ["meta"], {"lane": 10.0}) if c == "Lux" else (0.0, [], {}))
+    nomes = [x[1] for x in r]
+    assert "Zed" not in nomes and nomes[0] == "Lux"
+    assert r[0][4]["lane"] == 10.0
+
+
+def test_recommend_sem_posicao_junta_sem_repetir():
+    cfg = _cfg()
+    cfg["pool"]["top"] = [{"champ": "ahri", "comfort": 3}, {"champ": "Garen", "comfort": 3}]
+    assert sorted(x[1] for x in core.recommend(cfg, "", [], set())) == ["Ahri", "Garen", "Lux", "Zed"]
+
+
+def test_detect_mode_e_queue_kind():
+    gs = lambda **q: {"gameData": {"queue": q}}
+    assert core.detect_mode(gs(gameMode="ARAM")) == "aram"
+    assert core.detect_mode(gs(id=1700)) == "arena"
+    assert core.detect_mode(gs(gameMode="TFT")) == "tft"
+    assert core.detect_mode(gs(gameMode="CLASSIC", id=420)) == "sr"
+    assert core.detect_mode(None) == "sr"
+    assert core.queue_kind(gs(id=420)) == "ranked"
+    assert core.queue_kind(gs(id=480)) == "swiftplay"
+    assert core.queue_kind(gs(id=400, description="Escolha Alternada")) == "normal"
+    assert core.queue_kind("x") is None
+
+
+def test_parse_session():
+    names = {1: "Annie", 2: "Olaf", 3: "Galio", 4: "TwistedFate", 5: "Xin Zhao"}
+    s = {
+        "localPlayerCellId": 0,
+        "myTeam": [{"cellId": 0, "championId": 0, "championPickIntent": 1, "assignedPosition": "middle"},
+                   {"cellId": 1, "championId": 2, "assignedPosition": "top"}],
+        "theirTeam": [{"cellId": 5, "championId": 3}, {"cellId": 6, "championId": 0}],
+        "actions": [[{"actorCellId": 6, "type": "pick", "completed": True, "championId": 4, "isAllyAction": False},
+                     {"actorCellId": 7, "type": "ban", "completed": True, "championId": 5}],
+                    [{"actorCellId": 0, "type": "pick", "isInProgress": True, "completed": False, "championId": 0}]],
+        "timer": {"phase": "BAN_PICK"},
+    }
+    r = core.parse_session(s, names)
+    assert r["my_champion"] == "Annie"  # intenção marcada antes da sua vez
+    assert r["my_action"] == "pick" and not r["my_locked"]
+    assert r["position"] == "middle"
+    assert r["enemies"] == ["Galio", "TwistedFate"]  # o segundo só aparece na ação concluída
+    assert r["allies"] == ["Olaf"] and r["ally_positions"] == {"Olaf": "top"}
+    assert r["banned"] == ["Xin Zhao"]
