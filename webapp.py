@@ -2912,6 +2912,45 @@ class Backend:
         return {"ok": True, "win": g["win"], "champ": self._champ_obj(name(g["champ"])),
                 "opp": self._champ_obj(name(g["opp"])) if g.get("opp") else None, "dur": g["dur"], "report": report, **a}
 
+    TRAIN = {
+        "deathobj": "Antes de dragão, Barão ou torre, recue ou fique com o time: morrer ali entrega o objetivo.",
+        "roambad": "Só saia da rota com a onda empurrada e um alvo claro; senão, fique farmando.",
+        "deathaway": "Na fase de rotas, evite andar sozinho fora da sua rota sem visão.",
+        "cs10": "Treine o last hit nos primeiros 10 minutos: a meta é 70 de farm aos 10.",
+        "lostlead": "Com vantagem na rota, transforme em placas de torre ou ajude o caçador a pegar objetivos.",
+        "kp": "Fique de olho no mapa e chegue às lutas do time a tempo.",
+        "vision": "Compre e coloque sentinelas de controle a cada volta à base.",
+        "throw": "Com vantagem, jogue junto com o time em volta dos objetivos e evite lutas sem necessidade.",
+        "latedeaths": "No fim de jogo, ande com o time: uma morte pode custar o Barão ou a partida.",
+        "roamok": "",
+    }
+    METRIC_TRAIN = {"cs": "Seu farm ficou abaixo da sua média: treine o last hit.",
+                    "vision": "Sua visão ficou abaixo da sua média: coloque mais sentinelas.",
+                    "deaths": "Você morreu mais que o normal: jogue mais seguro sem visão.",
+                    "kp": "Você participou de menos lutas que o normal: acompanhe o mapa.",
+                    "dmg": "Seu dano ficou abaixo da média: procure trocas melhores nas lutas.",
+                    "gold": "Seu ouro ficou abaixo da média: farm e objetivos rendem mais que perseguir abates."}
+
+    def post_game_summary(self, gid):
+        """Cartão curto depois da partida: resultado, o momento que mais pesou e uma coisa para treinar."""
+        a = self.match_analysis(gid)
+        if not a.get("ok"):
+            return a
+        items = [{**m, "time": m.get("time")} for m in a.get("moments") or [] if m.get("sev", 0) >= 1] +                 [{**n, "time": None} for n in a.get("notes") or []]
+        items.sort(key=lambda x: -x.get("sev", 0))
+        decisive = items[0] if items else None
+        train = self.TRAIN.get(decisive["k"]) if decisive else ""
+        if not train:
+            bad = [r for r in a["report"]["compare"]["rows"] if r.get("trend") == "bad" and r["k"] in self.METRIC_TRAIN]
+            train = self.METRIC_TRAIN[bad[0]["k"]] if bad else ("Boa partida. Continue com o mesmo plano na próxima." if a["win"] else
+                                                                 "Reveja a linha do tempo da partida para achar onde a vantagem virou.")
+        r = a["report"]
+        good = [x["label"] for x in r["compare"]["rows"] if x.get("trend") == "good"][:2]
+        return {"ok": True, "gid": gid, "win": a["win"], "champ": a["champ"], "opp": a.get("opp"), "dur": a["dur"],
+                "kda": [r["k"], r["d"], r["a"]], "cs": r["cs"], "posLabel": r["posLabel"],
+                "decisive": {"text": decisive["text"], "time": decisive.get("time")} if decisive else None,
+                "train": train, "good": good}
+
     # ---- tela do jogador ---------------------------------------------------
     def player_overview(self):
         """Resumo do jogador: forma recente, rotas, campeão favorito, favoritos, duos, bans, diário e missões."""
