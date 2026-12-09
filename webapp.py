@@ -38,6 +38,7 @@ import videos_data
 import pros_data
 import livegame
 import shop
+import sources
 import stats
 
 
@@ -1066,34 +1067,10 @@ class Backend:
         return {"ok": True, "name": nm, **creators.for_champion(nm, self._roles(cid) if cid is not None else []), **videos_data.for_champion(nm), "auto": self._auto_videos(nm), "linked": pros_data.for_champion(nm)}
 
     def _shared_videos(self):
-        """Vídeos exatos por campeão escolhidos pelo projeto (site do programa), baixados a cada 12 h."""
-        st = getattr(self, "_shv", None)
-        if st is None:
-            st = self._shv = {"data": None, "t": 0, "loading": False}
-            try:
-                with open(os.path.join(core.data_dir(), "shared_videos.json"), encoding="utf-8") as f:
-                    disk = json.load(f)
-                st["data"], st["t"] = disk.get("data"), disk.get("t", 0)
-            except (OSError, ValueError):
-                pass
-        if time.time() - st["t"] > 12 * 3600 and not st["loading"]:
-            st["loading"] = True
-
-            def load():
-                try:
-                    req = urllib.request.Request(f"{core.SITE_URL}/data/videos.json", headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
-                    with urllib.request.urlopen(req, timeout=20) as r:
-                        data = json.loads(r.read().decode("utf-8"))
-                    st["data"] = data
-                    with open(os.path.join(core.data_dir(), "shared_videos.json"), "w", encoding="utf-8") as f:
-                        json.dump({"t": time.time(), "data": data}, f)
-                except (urllib.error.URLError, OSError, ValueError):
-                    pass
-                finally:
-                    st["t"] = time.time()
-                    st["loading"] = False
-            threading.Thread(target=load, daemon=True).start()
-        return ((st["data"] or {}).get("champs") or {})
+        """Vídeos escolhidos automaticamente (publicados no site do projeto)."""
+        if getattr(self, "_shv", None) is None:
+            self._shv = sources.SharedData("videos")
+        return ((self._shv.get() or {}).get("champs") or {})
 
     def _auto_videos(self, name):
         got = self._shared_videos().get(name) or {}
@@ -3493,42 +3470,14 @@ class Backend:
         return gf
 
     def _shared_modes(self):
-        """Dados de Arena e ARAM: Caos coletados pelo projeto (site do programa), baixados a cada 6 h.
+        """Dados de Arena e ARAM: Caos coletados pelo projeto (site do programa).
         Só são usados quando o arquivo vem marcado como liberado (chave aprovada pela Riot)."""
-        st = getattr(self, "_shm", None)
-        if st is None:
-            st = self._shm = {"data": None, "t": 0, "loading": False}
-            try:
-                with open(os.path.join(core.data_dir(), "shared_modes.json"), encoding="utf-8") as f:
-                    disk = json.load(f)
-                st["data"], st["t"] = disk.get("data"), disk.get("t", 0)
-            except (OSError, ValueError):
-                pass
-        if time.time() - st["t"] > 6 * 3600 and not st["loading"]:
-            st["loading"] = True
-
-            def load():
-                try:
-                    req = urllib.request.Request(f"{core.SITE_URL}/data/modes.json",
-                                                 headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
-                    with urllib.request.urlopen(req, timeout=20) as r:
-                        data = json.loads(r.read().decode("utf-8"))
-                    st["data"] = data
-                    with open(os.path.join(core.data_dir(), "shared_modes.json"), "w", encoding="utf-8") as f:
-                        json.dump({"t": time.time(), "data": data}, f)
-                except urllib.error.HTTPError as e:
-                    if e.code == 404:
-                        st["data"] = None  # ainda não publicado
-                except (urllib.error.URLError, OSError, ValueError):
-                    pass
-                finally:
-                    st["t"] = time.time()
-                    st["loading"] = False
-                    with self._lock:
-                        self._stats_rev += 1
-            threading.Thread(target=load, daemon=True).start()
-        d = st["data"]
-        return d if isinstance(d, dict) and d.get("public") else None
+        if getattr(self, "_shm", None) is None:
+            def bump():
+                with self._lock:
+                    self._stats_rev += 1
+            self._shm = sources.SharedData("modes", on_update=bump)
+        return self._shm.get(require_public=True)
 
     def _shared_agg(self, mode):
         """(totais, patch, atualizado) do modo nos dados publicados, ou None."""
