@@ -69,32 +69,66 @@ def _build():
 
 REGION_OF = _build()
 
-# personagens que não são jogáveis no LoL (ou só aparecem em outros jogos e na série), ligados a campeões
+# personagens que não são jogáveis no LoL (aparecem no TFT, na série Arcane ou só nos contos), ligados a campeões
+_CD = "https://raw.communitydragon.org/latest/game/assets/characters/"
+NPC_IMG = {
+    "Alune": _CD + "tft18_alune/skins/base/images/tft18_alune_splash_tile_15.png",
+    "Silco": _CD + "tft13_silco/skins/base/images/tft13_silco_mobile.png",
+    "Vander": _CD + "tft13_prime/skins/base/images/tft13_prime_mobile.png",
+    "Powder": _CD + "tft13_blue/skins/base/images/tft13_blue_mobile.png",
+    "Violet": _CD + "tft13_red/skins/base/images/tft13_red_mobile.png",
+    "Sevika": _CD + "tft13_lieutenant/skins/base/images/tft13_lieutenant_mobile.png",
+    "Smeech": _CD + "tft13_gremlin/skins/base/images/tft13_gremlin_mobile.png",
+    "Renni": _CD + "tft13_chainsaw/skins/base/images/tft13_chainsaw_mobile.png",
+    "Loris": _CD + "tft13_beardy/skins/base/images/tft13_beardy_mobile.png",
+    "Steb": _CD + "tft13_fish/skins/base/images/tft13_fish_mobile.png",
+    "Maddie": _CD + "tft13_shooter/skins/base/images/tft13_shooter_mobile.png",
+    "Scar": _CD + "tft13_flyguy/skins/base/images/tft13_flyguy_mobile.png",
+}
 NPCS = [
-    ("Alune", "Aphelios", "irmã gêmea", "Fala com Aphelios pela magia da lua e cria as armas dele a partir do templo."),
-    ("Vander", "Vi", "pai adotivo", "Criou Vi e Jinx em Zaun e acaba se tornando Warwick em Arcane."),
-    ("Vander", "Jinx", "pai adotivo", "Criou Vi e Jinx em Zaun e acaba se tornando Warwick em Arcane."),
+    ("Alune", "Aphelios", "irmã gêmea", "Fica no templo lunar e fala com Aphelios pela magia da lua; é ela quem forma as armas dele. Aparece no TFT e nas artes de Aphelios."),
+    ("Powder", "Jinx", "ela mesma quando criança", "O nome de Jinx antes da tragédia que a separou de Vi (Arcane)."),
+    ("Violet", "Vi", "ela mesma quando jovem", "Vi antes da prisão, líder do grupo de órfãos de Vander (Arcane)."),
+    ("Vander", "Vi", "pai adotivo", "Criou Vi e Powder em Zaun e acaba se tornando Warwick em Arcane."),
+    ("Vander", "Jinx", "pai adotivo", "Criou Vi e Powder em Zaun e acaba se tornando Warwick em Arcane."),
+    ("Vander", "Warwick", "ele mesmo antes da transformação", "Singed transformou Vander em Warwick (Arcane)."),
     ("Silco", "Jinx", "pai adotivo", "Chefão de Zaun que cria Jinx depois que ela se separa de Vi (Arcane)."),
+    ("Silco", "Vi", "inimigo", "Silco prendeu Vi e criou a irmã dela (Arcane)."),
+    ("Silco", "Singed", "aliado", "Singed fornecia a química que Silco usava (Arcane)."),
+    ("Sevika", "Jinx", "aliada de Silco", "Braço direito de Silco em Zaun (Arcane)."),
+    ("Sevika", "Vi", "inimiga", "Sevika luta contra Vi em Arcane."),
     ("Mylo e Claggor", "Vi", "irmãos de criação", "Amigos de infância de Vi e Powder em Zaun (Arcane)."),
+    ("Smeech", "Jinx", "capanga de Silco", "Comerciante de Zaun que trabalha para Silco (Arcane)."),
+    ("Renni", "Ekko", "chefona de Zaun", "Uma das chefes químicas de Zaun (Arcane)."),
+    ("Loris", "Caitlyn", "parceiro da polícia", "Policial de Piltover que ajuda Caitlyn e Vi (Arcane)."),
+    ("Steb", "Caitlyn", "parceiro da polícia", "Policial de Piltover (Arcane)."),
+    ("Maddie", "Caitlyn", "colega da guarda", "Guarda de Piltover próxima de Caitlyn (Arcane)."),
+    ("Scar", "Ekko", "aliado dos Vagalumes", "Membro dos Vagalumes de Ekko (Arcane)."),
     ("Mihira", "Kayle", "mãe", "Guerreira celestial, mãe das gêmeas Kayle e Morgana."),
     ("Mihira", "Morgana", "mãe", "Guerreira celestial, mãe das gêmeas Kayle e Morgana."),
     ("Jarvan III", "Jarvan IV", "pai", "Rei de Demacia e pai de Jarvan IV."),
     ("Tianna Crownguard", "Lux", "tia", "Comandante da Vanguarda Destemida, tia de Garen e Lux."),
     ("Tianna Crownguard", "Garen", "tia", "Comandante da Vanguarda Destemida, tia de Garen e Lux."),
     ("Isolde", "Viego", "esposa", "A rainha cuja morte fez Viego provocar a Ruína nas Ilhas das Sombras."),
-    ("Isolde", "Gwen", "criadora", "Gwen era a boneca feita por Isolde."),
-    ("Grandmaster Jayce?", "Jayce", "", ""),
+    ("Isolde", "Gwen", "criadora", "Gwen era a boneca costurada por Isolde."),
     ("Cassandra Kiramman", "Caitlyn", "mãe", "Conselheira de Piltover e mãe de Caitlyn (Arcane)."),
     ("Lestara Buvelle", "Sona", "mãe adotiva", "Nobre de Demacia que adotou Sona."),
     ("Kusho", "Shen", "pai", "Antigo líder da Ordem Kinkou, pai de Shen e mestre de Zed."),
     ("Kusho", "Zed", "mestre", "Antigo líder da Ordem Kinkou, pai de Shen e mestre de Zed."),
-    ("Sarah Fortune", "Miss Fortune", "nome de nascimento", ""),
-    ("Hyara", "Ivern", "", ""),
-    ("Nami? Tidecaller", "Nami", "", ""),
-    ("Diana's Lunari", "Diana", "", ""),
+    ("Setaka", "Riven", "inspiração da lâmina", "Antiga heroína ligada às lâminas quebradas de Ionia."),
+    ("Kegan Rodhe", "Brand", "o homem por trás do corpo", "O aventureiro de Freljord tomado pelo espírito de fogo que virou Brand."),
+    ("Tyrus", "Ryze", "mestre", "O mago que ensinou Ryze e foi corrompido pela busca das runas."),
+    ("Kunkka? ", "Gangplank", "", ""),
+    ("Caitlyn's pai Tobias", "Caitlyn", "", ""),
+    ("Nasus e Renekton: Azir", "Azir", "", ""),
+    ("Aatrox: Pantheon", "Aatrox", "", ""),
+    ("Malcolm Graves", "Graves", "", ""),
+    ("Sylas: Petricita", "Sylas", "", ""),
+    ("Zoe: Lumen", "Zoe", "", ""),
+    ("Kai'Sa: Gaélia", "Kai'Sa", "", ""),
+    ("Jinx: Isha", "Jinx", "irmã adotiva", "Menina de Zaun que Jinx protege na segunda temporada de Arcane."),
 ]
-NPCS = [n for n in NPCS if n[3] and "?" not in n[0]]
-
+NPCS = [n for n in NPCS if n[3] and "?" not in n[0] and ":" not in n[0]]
 
 def region_of(name):
     key = REGION_OF.get(name)
@@ -105,4 +139,4 @@ def region_of(name):
 
 
 def npcs_of(name):
-    return [{"name": n, "relation": rel, "text": txt} for n, champ, rel, txt in NPCS if champ == name]
+    return [{"name": n, "relation": rel, "text": txt, "img": NPC_IMG.get(n, "")} for n, champ, rel, txt in NPCS if champ == name]

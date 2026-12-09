@@ -53,11 +53,12 @@ def for_champion(name):
         {"label": f"Partidas de quem só joga de {name} (OTP)", "url": _yt(f"{name} OTP gameplay high elo")},
         {"label": f"Ao vivo jogando de {name} agora", "url": _tw(f"{name} league of legends")},
     ]
-    br_search = [{"label": f"Monos de {name} brasileiros (YouTube)", "url": _yt(f"mono {name} lol pt-br")},
-                 {"label": f"Mono {name} ao vivo (Twitch)", "url": _tw(f"mono {name}")},
-                 {"label": f"Guia de {name} em português", "url": _yt(f"guia {name} lol português")}]
-    intl_search = [{"label": f"{name} one trick (YouTube)", "url": _yt(f"{name} one trick league of legends")},
-                   {"label": f"{name} OTP ao vivo (Twitch)", "url": _tw(f"{name} OTP")},
-                   {"label": f"{name} guide (inglês)", "url": _yt(f"{name} guide league of legends season")}]
+    yq = lambda label, q: {"label": label, "url": _yt(q), "q": q}
+    br_search = [yq(f"Vídeo mais visto de um mono {name} brasileiro", f"mono {name} lol gameplay pt-br"),
+                 yq(f"Guia de {name} em português", f"guia {name} lol português"),
+                 {"label": f"Monos de {name} ao vivo agora (Twitch)", "url": _tw(f"mono {name}")}]
+    intl_search = [yq(f"Vídeo mais visto de um one trick de {name}", f"{name} one trick league of legends gameplay"),
+                   yq(f"{name} guide (inglês)", f"{name} guide league of legends"),
+                   {"label": f"{name} OTP ao vivo agora (Twitch)", "url": _tw(f"{name} OTP")}]
     return {"people": people, "br": br, "searches": searches, "brSearch": br_search, "intlSearch": intl_search,
             "general": [{"name": n, "where": w, "note": o, "url": _yt(n + " league of legends")} for n, w, o in GENERAL]}

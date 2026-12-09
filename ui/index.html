@@ -1503,6 +1503,16 @@ button.who{padding:0;border:0;background:none;cursor:pointer}
 .sk-ic.sm{width:30px;height:30px;border-radius:6px}.sk-ic.sm b{font-size:9px}.sk-ic.aa svg{width:60%;height:60%}.sk-ic.aa b{right:auto;left:50%;transform:translateX(-50%)}
 .cseq{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.cseq>i{color:var(--muted);font-style:normal}
 .cb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}.cb-v{color:var(--gold)}
+
+.prof-bio{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;border:1px solid var(--gold-dim);border-radius:10px;padding:10px 12px;background:color-mix(in srgb,var(--gold) 6%,var(--deep));margin-top:8px}
+.prof-bio small{display:block;color:var(--muted);font-size:11px}.prof-bio b{font-size:14px}.prof-bio p{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--muted)}
+.pt-r.theory{border-left:3px dashed #b18cff;background:color-mix(in srgb,#b18cff 8%,var(--deep))}
+.npc-img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--gold-dim)}
+.ch-f{margin-bottom:4px}.ch-f>small{color:var(--muted);font-size:11px}.ch-f .chips-g{margin:4px 0}
+.yt-key{padding:4px 16px 16px;font-size:13px}.yt-key ol{padding-left:18px;display:grid;gap:4px}
+/* a arte de fundo acompanha a rolagem da tela principal (antes cortava no meio) */
+.backdrop,.backdrop-shade{position:fixed;top:0;bottom:0;left:64px;right:0}
+body.compact .backdrop,body.compact .backdrop-shade{left:0}
 </style>
 </head>
 <body data-theme="padrao">
@@ -2389,7 +2399,17 @@ function forgeBuy(F, id){
   const {price, used}=forgePrice(F, id);
   for(const u of used){ const k=F.inv.indexOf(u); if(k>=0) F.inv.splice(k,1); }
   F.inv.push(id); F.gold-=price;
-  // o item final se completa quando você tem todas as peças dele
+  forgeFinish(F);
+}
+function forgeMissingGold(F){
+  const by=S.it.by, t=by[F.target], pool=[...F.inv];
+  for(const f of t.from){ const k=pool.indexOf(f); if(k<0) return 0; pool.splice(k,1); }
+  const fee=t.cost-t.from.reduce((a,f)=>a+(by[f]?by[f].cost:0),0);
+  return Math.max(0, fee-F.gold);
+}
+function forgeFinish(F){
+  // o item final se completa quando você tem todas as peças dele e o ouro da combinação
+  if(F.done) return;
   const by=S.it.by, t=by[F.target], pool=[...F.inv]; let ok=true;
   for(const f of t.from){ const k=pool.indexOf(f); if(k<0){ ok=false; break; } pool.splice(k,1); }
   const fee=t.cost-t.from.reduce((a,f)=>a+(by[f]?by[f].cost:0),0);
@@ -2408,7 +2428,7 @@ function renderForge(){
     <div class="fg-grid"><div class="panel fg-target"><small>Objetivo</small>${itemPic({id:t.id,name:t.name})}<b>${esc(t.name)}</b><span class="it-s">${esc(shortStats(t))}</span>
         <div class="fg-gold"><span>Ouro</span><b class="${F.gold<0?"bad-t":""}">${F.gold.toLocaleString("pt-BR")}</b></div>
         <div class="fg-tree">${node(t.id)}</div>
-        ${F.done?`<p class="good-t">Montou em ${F.secs}s${F.wrong?` com ${F.wrong} compra(s) errada(s)`:" sem errar"}!</p><button class="btn primary" id="fgNext">Próximo item</button>`:`<button class="link" id="fgSkip">Pular este item</button>`}</div>
+        ${!F.done&&forgeMissingGold(F)?`<p class="bad-t">Você tem todas as peças, mas faltam ${forgeMissingGold(F).toLocaleString("pt-BR")} de ouro para combinar: venda o que não faz parte da receita.</p>`:""}${F.done?`<p class="good-t">Montou em ${F.secs}s${F.wrong?` com ${F.wrong} compra(s) errada(s)`:" sem errar"}!</p><button class="btn primary" id="fgNext">Próximo item</button>`:`<button class="link" id="fgSkip">Pular este item</button>`}</div>
       <div><div class="panel"><h3>Loja</h3><div class="fg-shop">${F.shop.map(id=>{ const it=by[id], pr=forgePrice(F,id).price; return `<button class="it-c" data-fbuy="${id}" ${F.done||pr>F.gold||F.inv.length>=6&&pr===it.cost?"disabled":""} title="${esc(it.name)}${pr<it.cost?` (com desconto pelos componentes que você já tem)`:""}">${itemPic({id,name:it.name})}<small>${esc(it.name)}</small><em>${pr<it.cost?`<s>${it.cost.toLocaleString("pt-BR")}</s> `:""}${pr.toLocaleString("pt-BR")}</em></button>`; }).join("")}</div></div>
         <div class="panel"><h3>Seu inventário <small class="rp-sub">clique para vender</small></h3><div class="fg-inv">${[0,1,2,3,4,5].map(k=>{ const id=F.inv[k]; return id?`<button class="fg-slot" data-fsell="${k}" title="Vender ${esc(by[id].name)}">${itemPic({id,name:by[id].name})}</button>`:`<span class="fg-slot"></span>`; }).join("")}</div></div></div></div></div>`;
   bindItemsCommon(box);
@@ -2416,7 +2436,9 @@ function renderForge(){
     if(!forgeTree(F.target).has(id)) F.wrong++; forgeBuy(F, id);
     if(F.done){ F.stats.rounds++; F.stats.ok++; F.stats.streak++; const pts=F.stats.streak; try{ if(pts>best) localStorage.setItem("lph_forge_best",String(pts)); }catch(e){} }
     renderForge(); });
-  box.querySelectorAll("[data-fsell]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.fsell, id=F.inv[k]; F.inv.splice(k,1); F.gold+=by[id].cost; renderForge(); });
+  box.querySelectorAll("[data-fsell]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.fsell, id=F.inv[k]; F.inv.splice(k,1); F.gold+=by[id].cost; forgeFinish(F);
+    if(F.done){ F.stats.rounds++; F.stats.ok++; F.stats.streak++; try{ const best=+localStorage.getItem("lph_forge_best")||0; if(F.stats.streak>best) localStorage.setItem("lph_forge_best",String(F.stats.streak)); }catch(e){} }
+    renderForge(); });
   const nx=$("fgNext"); if(nx) nx.onclick=()=>{ S.forge.next=true; renderForge(); };
   const sk=$("fgSkip"); if(sk) sk.onclick=()=>{ F.stats.rounds++; F.stats.streak=0; S.forge.next=true; renderForge(); };
 }
@@ -2546,11 +2568,11 @@ function comboSeq(seq, r){
 /* criadores de conteúdo */
 function creatorsHtml(c, name){
   if(!c) return "";
-  const link=(u,l,sub="")=>`<a href="#" class="cr-l" onclick="api('open_url',${esc(JSON.stringify(u))});return false"><span aria-hidden="true">▶</span><span><b>${esc(l)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span></a>`;
+  const link=(u,l,sub="",q="")=>`<a href="#" class="cr-l" onclick="${q?`playQuery(${esc(JSON.stringify(q))},${esc(JSON.stringify(l))},${esc(JSON.stringify(u))})`:`api('open_url',${esc(JSON.stringify(u))})`};return false"><span aria-hidden="true">▶</span><span><b>${esc(l)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span></a>`;
   const ppl=list=>list.map(p=>`<div class="cr-person"><b>${esc(p.name)}</b><small>${esc(p.note)} · ${esc(p.where)}</small><span>${link(p.url,"Vídeos","YouTube")}${link(p.live,"Ao vivo","Twitch")}</span></div>`).join("");
   return `<div class="cr"><h3>Criadores que jogam de ${esc(name)}</h3><div class="cr-cols">
-    <div><h4>Brasileiros</h4>${(c.br||[]).length?`<div class="cr-p">${ppl(c.br)}</div>`:""}<div class="cr-s">${(c.brSearch||[]).map(x=>link(x.url,x.label)).join("")}</div></div>
-    <div><h4>Gringos</h4>${(c.people||[]).length?`<div class="cr-p">${ppl(c.people)}</div>`:""}<div class="cr-s">${(c.intlSearch||c.searches||[]).map(x=>link(x.url,x.label)).join("")}</div></div></div>
+    <div><h4>Brasileiros</h4>${(c.br||[]).length?`<div class="cr-p">${ppl(c.br)}</div>`:""}<div class="cr-s">${(c.brSearch||[]).map(x=>link(x.url,x.label,"",x.q)).join("")}</div></div>
+    <div><h4>Gringos</h4>${(c.people||[]).length?`<div class="cr-p">${ppl(c.people)}</div>`:""}<div class="cr-s">${(c.intlSearch||c.searches||[]).map(x=>link(x.url,x.label,"",x.q)).join("")}</div></div></div>
     <p class="rp-sub">Os nomes em destaque são jogadores conhecidos por jogar quase só com ${esc(name)}. As buscas trazem os monos (quem só joga de um campeão) e os guias mais recentes.</p></div>`;
 }
 /* página de runas */
@@ -2586,26 +2608,43 @@ function openVideo(url, title){
     <div class="vid-box"><iframe src="https://www.youtube-nocookie.com/embed/${esc(id)}?autoplay=1&rel=0" title="${esc(title||"Vídeo")}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div>`;
 }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ const v=$("vidDlg"); if(v){ v.remove(); return; } } });
+async function playQuery(q, title, fallback){
+  let d=$("vidDlg"); if(!d){ d=document.createElement("div"); d.id="vidDlg"; d.className="prof-dlg"; d.setAttribute("role","dialog"); d.setAttribute("aria-modal","true");
+    d.addEventListener("click",e=>{ if(e.target===d||e.target.closest("[data-close]")) d.remove(); }); document.body.appendChild(d); }
+  d.innerHTML=`<div class="vid-card"><div class="vid-h"><b>${esc(title)}</b><button class="btn" data-close aria-label="Fechar">×</button></div><p class="rp-sub" style="padding:14px"><span class="spin"></span> Procurando o vídeo mais assistido e mais bem avaliado…</p></div>`;
+  const r=await api("video_pick", q); if(!$("vidDlg")) return;
+  if(r.ok){ openVideo(r.url, `${title} · ${r.title} (${r.channel}, ${Number(r.views).toLocaleString("pt-BR")} visualizações)`); return; }
+  if(r.needKey){ d.innerHTML=`<div class="vid-card"><div class="vid-h"><b>${esc(title)}</b><button class="btn" data-close aria-label="Fechar">×</button></div>
+      <div class="yt-key"><p>Para achar o vídeo com mais visualizações e melhor taxa de curtidas e tocar aqui dentro, o app usa a API oficial do YouTube com uma chave sua. Ela é grátis e dá para umas 100 buscas por dia; cada busca fica guardada por 7 dias.</p>
+        <ol><li>Abra o <a href="#" onclick="api('open_url','https://console.cloud.google.com/apis/library/youtube.googleapis.com');return false">Google Cloud Console</a> e ative a "YouTube Data API v3".</li><li>Em Credenciais, crie uma "Chave de API".</li><li>Cole a chave abaixo.</li></ol>
+        <div class="two"><input class="inp" id="ytKey" placeholder="Chave da API do YouTube" autocomplete="off"><button class="btn primary" id="ytSave">Salvar e tocar</button></div>
+        <p class="rp-sub"><button class="link" onclick="api('open_url',${esc(JSON.stringify(fallback))})">Abrir a busca no YouTube</button></p></div></div>`;
+    $("ytSave").onclick=async()=>{ const k=$("ytKey").value.trim(); if(!k) return; await api("set_youtube_key", k); playQuery(q, title, fallback); };
+    return; }
+  d.innerHTML=`<div class="vid-card"><div class="vid-h"><b>${esc(title)}</b><button class="btn" data-close aria-label="Fechar">×</button></div><p style="padding:14px">${esc(r.msg||"Não achei um vídeo.")} <button class="link" onclick="api('open_url',${esc(JSON.stringify(fallback))})">Abrir a busca no YouTube</button></p></div>`;
+}
 /* perfil do campeão: história, região, relações, criadores e vídeos */
-const KC_REL={familia:"fam",casal:"love",mentor:"mentor",aliados:"ally",rivais:"rival",inimigos:"enemy"};
+const KC_REL={familia:"fam",casal:"love",mentor:"mentor",aliados:"ally",rivais:"rival",inimigos:"enemy",teoria:"theory"};
 function profileHtml(r, combos, inPage){
-  const linkA=(u,l,cls="pv")=>`<a href="#" class="${cls}" onclick="${ytId(u)?`openVideo(${esc(JSON.stringify(u))},${esc(JSON.stringify(l))})`:`api('open_url',${esc(JSON.stringify(u))})`};return false"><span aria-hidden="true">▶</span>${esc(l)}</a>`;
+  const linkA=(u,l,q)=>`<a href="#" class="pv" onclick="${ytId(u)?`openVideo(${esc(JSON.stringify(u))},${esc(JSON.stringify(l))})`:q?`playQuery(${esc(JSON.stringify(q))},${esc(JSON.stringify(l))},${esc(JSON.stringify(u))})`:`api('open_url',${esc(JSON.stringify(u))})`};return false"><span aria-hidden="true">▶</span>${esc(l)}</a>`;
   const rel=(r.relations.length||r.npcs.length)?`<div class="prof-tree"><div class="pt-me">${pic(r.name,"icon",r.alias)}<b>${esc(r.name)}</b></div>
       <div class="pt-list">${r.relations.map(x=>`<button class="pt-r ${KC_REL[x.kind]||""}" data-prof="${esc(x.name)}" title="Abrir o perfil de ${esc(x.name)}"><i aria-hidden="true"></i>${pic(x.name,"icon",x.alias)}<span><b>${esc(x.name)}</b><small>${esc(x.kindLabel)}: ${esc(x.text)}</small></span></button>`).join("")}
-      ${r.npcs.map(x=>`<a href="#" class="pt-r npc" onclick="api('open_url',${esc(JSON.stringify("https://wiki.leagueoflegends.com/en-us/"+encodeURIComponent(x.name.replace(/ /g,"_"))))});return false" title="Personagem que não é jogável no LoL"><i aria-hidden="true"></i><span class="npc-av">${esc(initials(x.name))}</span><span><b>${esc(x.name)}</b><small>${esc(x.relation)} · fora do LoL: ${esc(x.text)}</small></span></a>`).join("")}</div></div>`
+      ${r.npcs.map(x=>`<a href="#" class="pt-r npc" onclick="api('open_url',${esc(JSON.stringify("https://wiki.leagueoflegends.com/en-us/"+encodeURIComponent(x.name.replace(/ /g,"_"))))});return false" title="Personagem que não é jogável no LoL"><i aria-hidden="true"></i>${x.img?`<img class="npc-img" src="${esc(x.img)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=npc-av>${esc(initials(x.name))}</span>'">`:`<span class="npc-av">${esc(initials(x.name))}</span>`}<span><b>${esc(x.name)}</b><small>${esc(x.relation)} · fora do LoL: ${esc(x.text)}</small></span></a>`).join("")}</div></div>`
     :`<p class="rp-sub">Nenhuma relação famosa registrada para ${esc(r.name)} ainda.</p>`;
   const reg=r.region?`<div class="prof-reg"><span class="reg-b">${esc(r.region.name)}</span><p>${esc(r.region.desc)}</p>
       ${r.sameRegion&&r.sameRegion.length?`<div class="reg-row"><small>Também de ${esc(r.region.name)}</small>${r.sameRegion.map(c=>`<button class="reg-c" data-prof="${esc(c.name)}" title="${esc(c.name)}">${pic(c.name,"icon",c.alias)}</button>`).join("")}</div>`:""}</div>`:"";
   return `<div class="prof-card${inPage?" in-page":""}">
     <div class="prof-hero">${pic(r.name,"splash",r.alias)}<div class="prof-hh"><h2>${esc(r.name)}</h2><p>${[r.title,r.region&&r.region.name].filter(Boolean).map(esc).join(" · ")}</p></div>${inPage?"":`<button class="btn prof-x" data-close aria-label="Fechar">×</button>`}</div>
     <div class="prof-body">
-      <div><h3>Região</h3>${reg||`<p class="rp-sub">Região não registrada.</p>`}
+      <div>${r.bio?`<div class="prof-bio"><div><small>O que é</small><b>${esc(r.bio.species)}</b></div><div><small>Idade estimada</small><b>${esc(r.bio.age)}</b></div><p>${esc(r.bio.speciesDesc)}</p></div>`:""}
+        <h3>Região</h3>${reg||`<p class="rp-sub">Região não registrada.</p>`}
         <h3>História</h3>${r.lore?`<div class="prof-lore">${esc(r.lore).split(/\n+/).map(p=>`<p>${p}</p>`).join("")}</div>`:`<p class="rp-sub">${r.loading?"Baixando a história do patch…":"Sem história disponível."}</p>`}
         <p class="rp-sub">Texto oficial da Riot. <a href="#" class="prof-link" onclick="api('open_url','${esc(r.universe)}');return false">Ler a biografia completa e os contos no Universo de League of Legends</a></p>
-        <h3>Para saber mais sobre a história</h3><div class="prof-vids">${(r.loreLinks||[]).map(v=>linkA(v.url,v.label)).join("")}</div></div>
-      <div><h3>Relações</h3>${rel}<p class="rp-sub">Ligações mais conhecidas da história de Runeterra e da série Arcane, incluindo personagens que não são jogáveis.</p>
+        <h3>Para saber mais sobre a história</h3><div class="prof-vids">${(r.loreLinks||[]).map(v=>linkA(v.url,v.label,v.q)).join("")}</div></div>
+      <div><h3>Relações</h3>${rel}<p class="rp-sub">Ligações da história oficial de Runeterra e da série Arcane, incluindo personagens que não são jogáveis (imagens do TFT). As marcadas como "Especulação dos fãs" são teorias e casais da comunidade, não fatos oficiais.</p>
         ${creatorsHtml(r.creators, r.name)}
-        <h3>Vídeos</h3><div class="prof-vids">${[...r.videos, ...(combos||[]).filter(c=>c.video).slice(0,6).map(c=>({label:`Combo: ${c.name}`,url:c.video}))].map(v=>linkA(v.url,v.label)).join("")}</div></div>
+        <h3>Vídeos</h3><div class="prof-vids">${[...r.videos, ...(combos||[]).filter(c=>c.video).slice(0,6).map(c=>({label:`Combo: ${c.name}`,url:c.video}))].map(v=>linkA(v.url,v.label,v.q)).join("")}</div>
+        <p class="rp-sub">Os vídeos tocam aqui no app, numa janela que você fecha quando quiser. ${r.hasYtKey?"Cada busca escolhe o vídeo com mais visualizações e melhor taxa de curtidas.":"Para escolher automaticamente o vídeo mais assistido e bem avaliado, o app pede uma chave grátis do YouTube no primeiro clique."}</p></div>
     </div></div>`;
 }
 async function loadProfileData(name){
@@ -2624,20 +2663,25 @@ async function openProfile(name, tries=0){
   if(!r.lore && tries<6){ setTimeout(()=>{ const d=$("profDlg"); if(d && d.querySelector(".prof-hh h2") && d.querySelector(".prof-hh h2").textContent===r.name) openProfile(name, tries+1); }, 4000); }
 }
 /* aba Campeões */
-S.ch={idx:null,q:"",reg:"",sel:null};
+S.ch={idx:null,q:"",reg:"",sp:"",role:"",sel:null};
 async function renderChamps(){
   const box=$("champsOut"); if(!box) return;
   if(!S.ch.idx){ const r=await api("champion_index"); S.ch.idx=r; }
   const D=S.ch.idx, q=nq(S.ch.q);
-  const list=D.champs.filter(c=>(!S.ch.reg||c.region===S.ch.reg)&&(!q||nq(c.name).includes(q)));
-  const cnt={}; D.champs.forEach(c=>cnt[c.region]=(cnt[c.region]||0)+1);
+  const list=D.champs.filter(c=>(!S.ch.reg||c.region===S.ch.reg)&&(!S.ch.sp||c.species===S.ch.sp)&&(!S.ch.role||(c.tags||[]).includes(S.ch.role))&&(!q||nq(c.name).includes(q)));
+  const cnt={}, scnt={}, rcnt={}; D.champs.forEach(c=>{ cnt[c.region]=(cnt[c.region]||0)+1; scnt[c.species]=(scnt[c.species]||0)+1; (c.tags||[]).forEach(t=>rcnt[t]=(rcnt[t]||0)+1); });
   box.innerHTML=`<div class="ch-bar"><input class="inp" id="chQ" type="search" placeholder="Procurar campeão" value="${esc(S.ch.q)}" aria-label="Procurar campeão">
-      <div class="chips-g">${[{key:"",name:"Todas as regiões"},...D.regions.filter(r=>cnt[r.key])].map(r=>`<button class="chip-t${S.ch.reg===r.key?" on":""}" data-reg="${r.key}" title="${esc(r.desc||"")}">${esc(r.name)}${r.key?` <small>${cnt[r.key]}</small>`:""}</button>`).join("")}</div></div>
-    ${S.ch.reg?`<p class="rp-sub">${esc((D.regions.find(r=>r.key===S.ch.reg)||{}).desc||"")}</p>`:""}
+      <div class="ch-f"><small>Cidade e região</small><div class="chips-g">${[{key:"",name:"Todas"},...D.regions.filter(r=>cnt[r.key])].map(r=>`<button class="chip-t${S.ch.reg===r.key?" on":""}" data-reg="${r.key}" title="${esc(r.desc||"")}">${esc(r.name)}${r.key?` <small>${cnt[r.key]}</small>`:""}</button>`).join("")}</div></div>
+      <div class="ch-f"><small>Categoria (o que é)</small><div class="chips-g">${[{key:"",name:"Todas"},...(D.species||[]).filter(r=>scnt[r.key])].map(r=>`<button class="chip-t${S.ch.sp===r.key?" on":""}" data-sp="${r.key}" title="${esc(r.desc||"")}">${esc(r.name)}${r.key?` <small>${scnt[r.key]}</small>`:""}</button>`).join("")}</div></div>
+      <div class="ch-f"><small>Função</small><div class="chips-g">${[{key:"",name:"Todas"},...(D.roles||[])].map(r=>`<button class="chip-t${S.ch.role===r.key?" on":""}" data-role="${r.key}">${esc(r.name)}${r.key&&rcnt[r.key]?` <small>${rcnt[r.key]}</small>`:""}</button>`).join("")}</div></div></div>
+    ${S.ch.reg?`<p class="rp-sub">${esc((D.regions.find(r=>r.key===S.ch.reg)||{}).desc||"")}</p>`:""}${S.ch.sp?`<p class="rp-sub">${esc(((D.species||[]).find(r=>r.key===S.ch.sp)||{}).desc||"")}</p>`:""}
+    <p class="rp-sub">${list.length} campeões.</p>
     <div class="ch-wrap"><div class="ch-grid">${list.map(c=>`<button class="ch-c${S.ch.sel===c.name?" on":""}" data-chsel="${esc(c.name)}" title="${esc(c.name)}">${pic(c.name,"icon",c.alias)}<span>${esc(c.name)}</span></button>`).join("")||`<p class="rp-sub">Nenhum campeão.</p>`}</div>
       <div id="chProf">${S.ch.sel?`<p class="rp-sub"><span class="spin"></span> Carregando ${esc(S.ch.sel)}…</p>`:`<div class="panel"><h2>Escolha um campeão</h2><p class="rp-sub">Veja a história oficial, a região, as relações com outros personagens (até os que não estão no LoL), criadores brasileiros e gringos que jogam com ele e vídeos sobre a história.</p></div>`}</div></div>`;
   const qi=$("chQ"); qi.oninput=()=>{ clearTimeout(qi._t); qi._t=setTimeout(()=>{ S.ch.q=qi.value; renderChamps().then(()=>{ const n=$("chQ"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); }); },220); };
   box.querySelectorAll("[data-reg]").forEach(b=>b.onclick=()=>{ S.ch.reg=b.dataset.reg; renderChamps(); });
+  box.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{ S.ch.sp=b.dataset.sp; renderChamps(); });
+  box.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{ S.ch.role=b.dataset.role; renderChamps(); });
   box.querySelectorAll("[data-chsel]").forEach(b=>b.onclick=()=>{ S.ch.sel=b.dataset.chsel; renderChamps(); });
   if(S.ch.sel) chShow(S.ch.sel);
 }
@@ -2646,7 +2690,7 @@ async function chShow(name, tries=0){
   const box=$("chProf"); if(!box||S.ch.sel!==name) return;
   if(!r.ok){ box.innerHTML=`<p class="cmp-empty">${esc(r.msg)}</p>`; return; }
   box.innerHTML=profileHtml(r, combos, true);
-  box.querySelectorAll("[data-prof]").forEach(b=>b.onclick=()=>{ S.ch.sel=b.dataset.prof; S.ch.q=""; S.ch.reg=""; renderChamps(); $("v-champs").scrollTop=0; });
+  box.querySelectorAll("[data-prof]").forEach(b=>b.onclick=()=>{ S.ch.sel=b.dataset.prof; S.ch.q=""; S.ch.reg=""; S.ch.sp=""; S.ch.role=""; renderChamps(); $("v-champs").scrollTop=0; });
   if(!r.lore && tries<6) setTimeout(()=>{ if(S.ch.sel===name) chShow(name, tries+1); }, 4000);
 }
 /* ---------- análise das partidas ---------- */

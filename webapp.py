@@ -33,6 +33,7 @@ import tftset
 import creators
 import runeguide
 import lore
+import loredata
 import livegame
 import shop
 import stats
@@ -982,11 +983,80 @@ class Backend:
                 "shards": [{"title": a, "text": b} for a, b in runeguide.SHARDS],
                 "general": creators.for_champion("")["general"]}
 
+    # ---- vídeos do YouTube (API oficial com a chave da própria pessoa) -------
+    def set_youtube_key(self, key):
+        with self._lock:
+            self._cfg["youtube_key"] = str(key or "").strip()[:80]
+            self._save()
+        return True
+
+    def video_pick(self, query):
+        """O vídeo mais assistido e mais bem avaliado para uma busca (YouTube Data API), guardado por 7 dias."""
+        q = str(query or "").strip()[:150]
+        key = self._cfg.get("youtube_key") or ""
+        if not q:
+            return {"ok": False}
+        if not key:
+            return {"ok": False, "needKey": True}
+        path = os.path.join(core.data_dir(), "videos.json")
+        with self._lock:
+            try:
+                with open(path, encoding="utf-8") as f:
+                    cache = json.load(f)
+            except (OSError, ValueError):
+                cache = {}
+        hit = cache.get(q)
+        if hit and time.time() - hit.get("t", 0) < 7 * 86400:
+            return {"ok": True, **hit}
+        api_ = "https://www.googleapis.com/youtube/v3/"
+        enc = urllib.parse.urlencode
+
+        def get(url):
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"}), timeout=15) as r:
+                return json.loads(r.read().decode("utf-8"))
+        try:
+            found = get(api_ + "search?" + enc({"part": "snippet", "type": "video", "maxResults": 15, "q": q, "key": key,
+                                                 "order": "relevance", "safeSearch": "moderate", "videoEmbeddable": "true"}))
+            ids = [it["id"]["videoId"] for it in found.get("items") or [] if (it.get("id") or {}).get("videoId")]
+            if not ids:
+                return {"ok": False, "msg": "Nenhum vídeo encontrado."}
+            stats_ = get(api_ + "videos?" + enc({"part": "statistics,snippet", "id": ",".join(ids), "key": key}))
+        except urllib.error.HTTPError as e:
+            return {"ok": False, "msg": "A chave do YouTube foi recusada ou passou do limite do dia." if e.code in (400, 403) else f"Erro do YouTube ({e.code})."}
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Não consegui falar com o YouTube ({e})."}
+        best, best_score = None, -1
+        for v in stats_.get("items") or []:
+            st = v.get("statistics") or {}
+            views, likes = int(st.get("viewCount") or 0), int(st.get("likeCount") or 0)
+            ratio = likes / views if views else 0
+            # muitas visualizações, mas penaliza vídeos com poucas curtidas para o tamanho (a média boa fica perto de 3%)
+            score = views * min(1.0, ratio / 0.03) if views else 0
+            if score > best_score:
+                best_score = score
+                best = {"id": v["id"], "title": (v.get("snippet") or {}).get("title") or "", "channel": (v.get("snippet") or {}).get("channelTitle") or "",
+                        "views": views, "likes": likes, "url": f"https://www.youtube.com/watch?v={v['id']}"}
+        if not best:
+            return {"ok": False, "msg": "Nenhum vídeo encontrado."}
+        best["t"] = time.time()
+        with self._lock:
+            cache[q] = best
+            try:
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(cache, f, ensure_ascii=False)
+            except OSError:
+                pass
+        return {"ok": True, **best}
+
     def champion_index(self):
         """Todos os campeões com a região deles, para a aba Campeões."""
-        champs = sorted(({**self._champ_obj(c["name"]), "region": lore.REGION_OF.get(c["name"]) or ""} for c in self._champs.values()),
+        champs = sorted(({**self._champ_obj(c["name"]), "region": lore.REGION_OF.get(c["name"]) or "",
+                          "species": (loredata.CHAMPS.get(c["name"]) or ("", ""))[0], "tags": c.get("tags") or []} for c in self._champs.values()),
                         key=lambda c: c["name"])
-        return {"ok": True, "champs": champs, "regions": [{"key": k, "name": v[0], "desc": v[1]} for k, v in lore.REGIONS.items()]}
+        return {"ok": True, "champs": champs, "regions": [{"key": k, "name": v[0], "desc": v[1]} for k, v in lore.REGIONS.items()],
+                "species": [{"key": k, "name": v[0], "desc": v[1]} for k, v in loredata.SPECIES.items()],
+                "roles": [{"key": k, "name": v} for k, v in (("Assassin", "Assassino"), ("Fighter", "Lutador"), ("Mage", "Mago"),
+                                                             ("Marksman", "Atirador"), ("Support", "Suporte"), ("Tank", "Tanque"))]}
 
     def champion_creators(self, name):
         cid = self._id(self._canon(name))
@@ -1002,15 +1072,19 @@ class Backend:
         det = self._champ_details().get(str(cid)) or self._champ_details().get(cid) or {}
         rel = [{**r, **self._champ_obj(r["name"])} for r in relations.of(nm) if self._id(self._canon(r["name"])) is not None]
         q = urllib.parse.quote
-        videos = [{"label": f"Apresentação de {nm} (canal oficial)", "url": f"https://www.youtube.com/results?search_query={q('League of Legends ' + nm + ' champion spotlight')}"},
-                  {"label": f"História de {nm}", "url": f"https://www.youtube.com/results?search_query={q(nm + ' lore League of Legends')}"}]
+        videos = [{"label": f"Apresentação de {nm} (canal oficial)", "q": f"{nm} champion spotlight league of legends",
+                   "url": f"https://www.youtube.com/results?search_query={q('League of Legends ' + nm + ' champion spotlight')}"},
+                  {"label": f"Como jogar de {nm} (guia em português)", "q": f"como jogar de {nm} guia lol",
+                   "url": f"https://www.youtube.com/results?search_query={q('como jogar de ' + nm + ' guia lol')}"}]
         lq = urllib.parse.quote
-        lore_links = [{"label": f"A história de {nm} explicada (vídeos em português)", "url": f"https://www.youtube.com/results?search_query={lq('lore ' + nm + ' league of legends pt-br')}"},
-                      {"label": f"{nm} lore explained (vídeos em inglês)", "url": f"https://www.youtube.com/results?search_query={lq(nm + ' lore explained league of legends')}"},
-                      {"label": f"Teorias e curiosidades sobre {nm}", "url": f"https://www.youtube.com/results?search_query={lq(nm + ' teorias lore league of legends')}"},
+        yq = lambda q: {"q": q, "url": f"https://www.youtube.com/results?search_query={lq(q)}"}
+        lore_links = [{"label": f"A história de {nm} explicada (português)", **yq(f"história {nm} lore league of legends")},
+                      {"label": f"{nm} lore explained (inglês)", **yq(f"{nm} lore explained league of legends")},
+                      {"label": f"Teorias e curiosidades sobre {nm}", **yq(f"{nm} teorias curiosidades lore league of legends")},
                       {"label": f"{nm} na wiki da comunidade (história, relações e aparições)", "url": f"https://wiki.leagueoflegends.com/en-us/{lq(nm.replace(' ', '_'))}"}]
         return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": creators.for_champion(nm),
-                "region": lore.region_of(nm), "npcs": lore.npcs_of(nm), "loreLinks": lore_links,
+                "region": lore.region_of(nm), "npcs": lore.npcs_of(nm), "loreLinks": lore_links, "bio": loredata.of(nm),
+                "hasYtKey": bool(self._cfg.get("youtube_key")),
                 "sameRegion": [self._champ_obj(c["name"]) for c in sorted(self._champs.values(), key=lambda c: c["name"])
                                if c["name"] != nm and lore.REGION_OF.get(c["name"]) and lore.REGION_OF.get(c["name"]) == lore.REGION_OF.get(nm)][:24],
                 "lore": det.get("lore") or det.get("blurb") or "", "loading": not det, "relations": rel, "videos": videos,

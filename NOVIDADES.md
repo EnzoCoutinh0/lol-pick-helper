@@ -1,3 +1,12 @@
+## Novidades da versão 5.5.0
+
+- Campeões: cada campeão agora mostra o que ele é (humano, yordle, vastaya, darkin, Aspecto, ser celestial, criatura do Vazio...) e a idade estimada pela história oficial.
+- Relações para todos os campeões, com mais de 200 ligações (família, casais como Leona e Diana, mentores, aliados, rivais e inimigos) e as especulações famosas dos fãs separadas e marcadas como teoria (Akali e Kayn, Sett e Aphelios, Ezreal e Lux...).
+- Personagens que não estão no LoL agora aparecem com imagem, tiradas do TFT: Alune, Silco, Vander, Powder, Violet, Sevika, Smeech, Renni, Loris e outros de Arcane.
+- Aba Campeões com filtros por cidade e região, por categoria (o que o campeão é) e por função.
+- Vídeos: os de história, guias e criadores tocam dentro do app numa janela que fecha. Com uma chave grátis da API do YouTube, o app escolhe o vídeo com mais visualizações e melhor taxa de curtidas para cada busca.
+- Correções: a arte de fundo da tela principal não corta mais no meio quando a tela rola, e o minigame de itens completa o item depois que você vende uma peça errada (e avisa quando falta ouro para combinar).
+
 ## Novidades da versão 5.4.0
 
 - Nova aba Campeões: escolha qualquer campeão (com filtro por região) e veja a história oficial, a região, os outros campeões da mesma região, as relações (inclusive com personagens que não são jogáveis, como Alune, Vander e Silco), vídeos e teorias sobre a história, e criadores de conteúdo separados em brasileiros e gringos.
