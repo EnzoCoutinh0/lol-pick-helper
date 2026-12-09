@@ -928,7 +928,7 @@ class Backend:
             except (OSError, ValueError):
                 d = {"v": None, "data": {}}
             self._details = d
-        stale = d.get("v") != self._dd_version or (d.get("data") and not any("lore" in v and "img" in (v.get("passive") or {}) for v in list(d["data"].values())[:3]))
+        stale = d.get("v") != self._dd_version or (d.get("data") and not any("skins" in v and "img" in (v.get("passive") or {}) for v in list(d["data"].values())[:3]))
         if stale and getattr(self, "_prof", None) and not self._prof.get("loading"):
             self._prof["v"] = None  # refaz perfis e detalhes no patch novo
             self._profiles()
@@ -1061,7 +1061,7 @@ class Backend:
     def champion_creators(self, name):
         cid = self._id(self._canon(name))
         nm = self._champs[cid]["name"] if cid is not None else str(name)
-        return {"ok": True, "name": nm, **creators.for_champion(nm)}
+        return {"ok": True, "name": nm, **creators.for_champion(nm, self._roles(cid) if cid is not None else [])}
 
     def champion_profile(self, name):
         """Perfil do campeão: título, história oficial, relações conhecidas e vídeos."""
@@ -1082,8 +1082,9 @@ class Backend:
                       {"label": f"{nm} lore explained (inglês)", **yq(f"{nm} lore explained league of legends")},
                       {"label": f"Teorias e curiosidades sobre {nm}", **yq(f"{nm} teorias curiosidades lore league of legends")},
                       {"label": f"{nm} na wiki da comunidade (história, relações e aparições)", "url": f"https://wiki.leagueoflegends.com/en-us/{lq(nm.replace(' ', '_'))}"}]
-        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": creators.for_champion(nm),
+        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": creators.for_champion(nm, self._roles(cid)),
                 "region": lore.region_of(nm), "npcs": lore.npcs_of(nm), "loreLinks": lore_links, "bio": loredata.of(nm),
+                "skins": det.get("skins") or [], "ddVer": self._dd_version,
                 "hasYtKey": bool(self._cfg.get("youtube_key")),
                 "sameRegion": [self._champ_obj(c["name"]) for c in sorted(self._champs.values(), key=lambda c: c["name"])
                                if c["name"] != nm and lore.REGION_OF.get(c["name"]) and lore.REGION_OF.get(c["name"]) == lore.REGION_OF.get(nm)][:24],
@@ -2101,6 +2102,8 @@ class Backend:
             "posHasPool": bool(cfg["pool"].get(position)),
             "enemies": [self._champ_obj(n) for n in enemies],
             "allies": [self._champ_obj(n) for n in allies],
+            "teamPicks": [{**self._champ_obj(self._canon(tp["champ"])), "position": tp.get("position") or "", "me": bool(tp.get("me")),
+                           "locked": bool(tp.get("locked"))} for tp in (s.get("team_picks") or []) if tp.get("champ") and self._id(tp.get("champ")) is not None],
             "banned": [self._champ_obj(n) for n in banned],
             "notOwned": [self._champ_obj(n) for n in not_owned],
             "lane": names.get(lane_id) and self._canon(names[lane_id]),

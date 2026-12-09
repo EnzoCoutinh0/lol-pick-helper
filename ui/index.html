@@ -1513,6 +1513,43 @@ button.who{padding:0;border:0;background:none;cursor:pointer}
 /* a arte de fundo acompanha a rolagem da tela principal (antes cortava no meio) */
 .backdrop,.backdrop-shade{position:fixed;top:0;bottom:0;left:64px;right:0}
 body.compact .backdrop,body.compact .backdrop-shade{left:0}
+.prof-skins-w{grid-column:1/-1}.prof-skins{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.pskin{flex:none;width:118px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--deep);color:var(--parch);cursor:pointer;overflow:hidden;font:inherit;text-align:left}
+.pskin img{width:118px;height:214px;object-fit:cover;display:block}.pskin span{display:block;padding:5px 7px;font-size:11px;line-height:1.25}.pskin i{color:var(--gold);font-style:normal}
+.pskin:hover{border-color:var(--gold)}
+/* chips de trait do TFT */
+.exp-traits{gap:8px}
+.xt{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;border:1px solid var(--line);background:linear-gradient(180deg,var(--deep2),var(--deep));color:var(--parch);cursor:pointer;font:600 12.5px var(--body);transition:border-color .15s,transform .15s,box-shadow .15s}
+.xt:hover{border-color:var(--gold-dim);transform:translateY(-1px)}
+.xt-hex{width:28px;height:30px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,#3a2f20,#14110c);color:var(--gold);font:700 12px var(--display)}
+.xt-hex img{width:17px;height:17px;filter:brightness(0) invert(1) sepia(.35) saturate(3) hue-rotate(5deg);opacity:.92}
+.xt-b{font-size:10.5px;font-weight:500;color:var(--muted);padding-left:6px;border-left:1px solid var(--line)}
+.xt.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px color-mix(in srgb,var(--gold) 30%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 18%,var(--deep2)),var(--deep))}
+.xt.on .xt-hex{background:linear-gradient(160deg,#f6dfa0,#b98a43)}.xt.on .xt-hex img{filter:brightness(0);opacity:.85}.xt.on .xt-b{color:var(--parch)}
+/* contra essa composição: duas metades no estilo do destaque */
+.cpick.v2 .cph-g{display:grid;grid-template-columns:1fr 1px 1fr;gap:16px;margin-top:12px}
+.cph-div{background:linear-gradient(180deg,transparent,var(--gold-dim),transparent)}
+.cpf{position:relative;display:grid;grid-template-columns:130px 1fr;gap:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--deep)}
+.cpf.mine{border-color:var(--gold-dim)}
+.cpf-art{position:relative;min-height:210px}.cpf-art img,.cpf-art .ini{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 15%}
+.cpf-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 50%,var(--deep))}
+.cpf-body{padding:12px 14px 12px 0}.cpf-k{font-size:11.5px;color:var(--gold)}
+.cpf h3{margin:2px 0;font:700 28px/1.05 var(--display);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cpf-sub{margin:0;color:var(--muted);font-size:12px}
+.cpf-score{font:700 30px var(--display);margin:6px 0}.cpf-score small{font:400 11px var(--body);color:var(--muted);margin-left:6px}
+.cpf ul{margin:6px 0;padding-left:16px;font-size:12px;display:grid;gap:3px}
+.cpf-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.cpf-act .btn{padding:6px 10px;font-size:12px}
+.ctier{display:inline-grid;place-items:center;font:700 11px var(--display);padding:2px 7px;border-radius:6px;background:var(--line);color:var(--parch);letter-spacing:.04em}
+.ctier.sm{min-width:26px;padding:2px 5px}.ctier.tOP{background:#ff4e6a;color:#fff}.ctier.tS{background:#ff9d3c;color:#1b1206}.ctier.tA{background:#f2d36b;color:#1b1606}.ctier.tB{background:#58c6ff;color:#06141b}.ctier.tC{background:#7a8899;color:#0b0f14}.ctier.tD{background:#4a5563;color:#dfe6ee}
+.cpr-list{display:grid;gap:6px;margin-top:8px}
+.cpr{display:grid;grid-template-columns:34px 1fr auto auto;gap:10px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--deep);color:var(--parch);cursor:pointer;text-align:left;font:inherit}
+.cpr:hover{border-color:var(--gold-dim)}.cpr .face img,.cpr .face .ini{width:34px;height:34px;border-radius:50%}.cpr-n b{display:block;font-size:13.5px}.cpr-n small{color:var(--muted);font-size:11.5px}
+.cpt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--deep) 80%,transparent)}
+.cpt-l{font-size:11.5px;color:var(--gold);margin-right:2px}.cpt-l.en{margin-left:auto;color:var(--bad)}
+.cpt-s{display:grid;justify-items:center;gap:2px}.cpt-s img,.cpt-s .ini,.cpt-s i{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);display:block}
+.cpt-s.me img,.cpt-s.me .ini{border-color:var(--gold)}.cpt-s.hover img{opacity:.55;filter:grayscale(.4)}.cpt-s.empty i{border-style:dashed;background:var(--deep2)}
+.cpt-s small{font-size:10px;color:var(--muted)}.cpt-s.en img{border-color:color-mix(in srgb,var(--bad) 60%,var(--line))}
+@media (max-width:1000px){.cpick.v2 .cph-g{grid-template-columns:1fr}.cph-div{display:none}}
 </style>
 </head>
 <body data-theme="padrao">
@@ -2076,21 +2113,32 @@ function teamsHtml(t){
 /* melhor campeão contra a composição inimiga: da sua lista e no geral */
 function compPickHtml(L){
   const P=L.compPick; if(!P) return "";
-  const card=(c,i,kind)=>`<div class="cpk${i===0?" top":""}${c.owned?"":" locked"}">
-    <button class="cpk-main" onclick="${kind==="mine"?`focusOn(${esc(JSON.stringify(c.name))})`:`openChamp(${esc(JSON.stringify(c.name))},'${L.position}')`}" title="${kind==="mine"?"Comparar com a melhor escolha":"Ver runas e itens"}">
-      <span class="face">${pic(c.name,"icon",c.alias)}</span>
-      <span class="cpk-n"><b>${esc(c.name)}</b><small>${c.fits?`resolve ${c.fits} ponto${c.fits>1?"s":""}`:P.lane?`pelo confronto com ${esc(P.lane)}`:"pelo meta"}${c.tier?` · tier ${["OP","S","A","B","C","D"][c.tier]||c.tier}`:""}${kind==="mine"&&c.comfort?` · ${"★".repeat(Math.round(c.comfort))}`:""}${c.duo>=0.5?` · combina com ${esc(P.duo)}`:""}</small></span>
-      ${kind==="mine"?`<span class="cpk-s ${tone(c.score)}-t" title="Mesma nota da recomendação principal">${fmt(c.score)}</span>`:""}</button>
-    ${i===0&&c.why.length?`<ul>${c.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}
-    ${kind==="all"?(c.owned?`<button class="ct-add" onclick="addCounter(${esc(JSON.stringify(c.name))},'${L.position}')">+ Adicionar à lista</button>`:`<span class="tagx">você não tem</span>`):""}
-  </div>`;
-  const col=(title,sub,list,kind)=>`<div class="cpk-col"><h4>${title}</h4><p>${sub}</p>${list.length?list.map((c,i)=>card(c,i,kind)).join(""):`<p class="rp-sub">Nenhum campeão disponível.</p>`}</div>`;
-  return `<section class="cpick" aria-label="Melhor campeão contra a composição inimiga">
-    <div class="cpk-h"><h3>Contra essa composição${P.duo?` e com ${esc(P.duo)}`:""}</h3>${L.enemies.length<5?`<span class="rp-sub">${L.enemies.length} de 5 inimigos escolhidos; atualiza a cada pick</span>`:""}</div>
+  const TIER=t=>t==null?"":(["OP","S","A","B","C","D"][t]||t);
+  const POSL={top:"Topo",jungle:"Selva",middle:"Meio",bottom:"Atirador",utility:"Suporte",TOP:"Topo",JUNGLE:"Selva",MIDDLE:"Meio",BOTTOM:"Atirador",UTILITY:"Suporte"};
+  const sub=c=>`${c.fits?`resolve ${c.fits} ponto${c.fits>1?"s":""}`:P.lane?`pelo confronto com ${esc(P.lane)}`:"pelo meta"}${c.duo>=0.5?` · combina com ${esc(P.duo)}`:""}`;
+  const feature=(c,kind)=>`<div class="cpf ${kind}">
+      <div class="cpf-art">${pic(c.name,"splash",c.alias)}</div>
+      <div class="cpf-body"><span class="cpf-k">${kind==="mine"?"Melhor da sua lista":"Melhor fora da sua lista"}</span>
+        <h3>${esc(c.name)} ${c.tier!=null?`<span class="ctier t${esc(TIER(c.tier))}">tier ${esc(TIER(c.tier))}</span>`:""}</h3>
+        <p class="cpf-sub">${sub(c)}${kind==="mine"&&c.comfort?` · ${"★".repeat(Math.round(c.comfort))}`:""}</p>
+        ${kind==="mine"?`<div class="cpf-score ${tone(c.score)}-t">${fmt(c.score)}<small>pontos de vantagem</small></div>`:""}
+        ${(c.why||[]).length?`<ul>${c.why.slice(0,3).map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}
+        <div class="cpf-act">${kind==="mine"?`<button class="btn primary" onclick="focusOn(${esc(JSON.stringify(c.name))})">Comparar com a recomendação</button>`:`<button class="btn" onclick="openChamp(${esc(JSON.stringify(c.name))},'${L.position}')">Runas e itens</button>${c.owned?`<button class="ct-add" onclick="addCounter(${esc(JSON.stringify(c.name))},'${L.position}')">+ Adicionar à lista</button>`:`<span class="tagx">você não tem</span>`}`}
+          <button class="prof-btn" onclick="openProfile(${esc(JSON.stringify(c.name))})">Perfil</button></div></div></div>`;
+  const row=(c,kind)=>`<button class="cpr" onclick="${kind==="mine"?`focusOn(${esc(JSON.stringify(c.name))})`:`openChamp(${esc(JSON.stringify(c.name))},'${L.position}')`}">
+      <span class="face">${pic(c.name,"icon",c.alias)}</span><span class="cpr-n"><b>${esc(c.name)}</b><small>${sub(c)}</small></span>
+      ${c.tier!=null?`<span class="ctier sm t${esc(TIER(c.tier))}">${esc(TIER(c.tier))}</span>`:""}${kind==="mine"?`<span class="cpk-s ${tone(c.score)}-t">${fmt(c.score)}</span>`:""}</button>`;
+  const half=(list,kind)=>`<div class="cph">${list.length?feature(list[0],kind)+`<div class="cpr-list">${list.slice(1).map(c=>row(c,kind)).join("")}</div>`:`<p class="rp-sub">Nenhum campeão disponível.</p>`}</div>`;
+  const tp=L.teamPicks||[];
+  const team=`<div class="cpt"><span class="cpt-l">Seu time</span>${[0,1,2,3,4].map(i=>{ const t=tp[i]; return t?`<span class="cpt-s${t.me?" me":""}${t.locked?"":" hover"}" title="${esc(t.name)}${t.locked?"":" (ainda escolhendo)"}">${pic(t.name,"icon",t.alias)}<small>${esc(POSL[t.position]||"")}${t.me?" · você":""}</small></span>`:`<span class="cpt-s empty"><i></i><small>…</small></span>`; }).join("")}
+      <span class="cpt-l en">Inimigos ${L.enemies.length}/5</span>${L.enemies.map(e=>`<span class="cpt-s en" title="${esc(e.name)}">${pic(e.name,"icon",e.alias)}</span>`).join("")}</div>`;
+  return `<section class="cpick v2" aria-label="Melhor campeão contra a composição inimiga">
+    <div class="cpk-h"><h3>Contra essa composição${P.duo?` e com ${esc(P.duo)}`:""}</h3>${L.enemies.length<5?`<span class="rp-sub">atualiza a cada pick</span>`:""}</div>
+    ${team}
     ${P.duo?`<p class="rp-sub" style="margin:4px 0 0">Também pesa quem vai bem junto com ${esc(P.duo)} (${esc(P.duoPos)}), pelas partidas do OP.GG.</p>`:""}
     ${P.needs.length?`<ul class="cpk-needs">${P.needs.map(n=>`<li>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</li>`).join("")}</ul>`:`<p class="rp-sub">Nada falta no seu time até agora; a escolha pesa o meta${P.lane?` e o confronto com ${esc(P.lane)}`:""}.</p>`}
     ${(P.plan||[]).length?`<div class="cpk-plan"><h4>Plano de jogo</h4>${P.plan.map(x=>`<div class="pp ${x.kind}"><b>${x.kind==="vantagem"?"Vantagem":x.kind==="cuidado"?"Cuidado":"Plano"}</b><span>${esc(x.text)}</span></div>`).join("")}</div>`:""}
-    <div class="cpk-g">${col("Melhor que você sabe jogar","Da sua lista, na mesma ordem da recomendação principal",P.mine,"mine")}${col("Melhor no geral","Ideias fora da sua lista, pelo que resolvem nesta partida e pela força no patch",P.overall,"all")}</div>
+    <div class="cph-g">${half(P.mine,"mine")}<div class="cph-div" aria-hidden="true"></div>${half(P.overall,"all")}</div>
   </section>`;
 }
 function teamCompHtml(c, pos, hideSuggest){
@@ -2569,7 +2617,7 @@ function comboSeq(seq, r){
 function creatorsHtml(c, name){
   if(!c) return "";
   const link=(u,l,sub="",q="")=>`<a href="#" class="cr-l" onclick="${q?`playQuery(${esc(JSON.stringify(q))},${esc(JSON.stringify(l))},${esc(JSON.stringify(u))})`:`api('open_url',${esc(JSON.stringify(u))})`};return false"><span aria-hidden="true">▶</span><span><b>${esc(l)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span></a>`;
-  const ppl=list=>list.map(p=>`<div class="cr-person"><b>${esc(p.name)}</b><small>${esc(p.note)} · ${esc(p.where)}</small><span>${link(p.url,"Vídeos","YouTube")}${link(p.live,"Ao vivo","Twitch")}</span></div>`).join("");
+  const ppl=list=>list.map(p=>`<div class="cr-person"><b>${esc(p.name)}</b><small>${esc(p.note)} · ${esc(p.where)}</small><span>${link(p.url,"Vídeo mais visto",`${p.name} jogando de ${name}`,p.q)}${link(p.live,"Ao vivo","Twitch")}</span></div>`).join("");
   return `<div class="cr"><h3>Criadores que jogam de ${esc(name)}</h3><div class="cr-cols">
     <div><h4>Brasileiros</h4>${(c.br||[]).length?`<div class="cr-p">${ppl(c.br)}</div>`:""}<div class="cr-s">${(c.brSearch||[]).map(x=>link(x.url,x.label,"",x.q)).join("")}</div></div>
     <div><h4>Gringos</h4>${(c.people||[]).length?`<div class="cr-p">${ppl(c.people)}</div>`:""}<div class="cr-s">${(c.intlSearch||c.searches||[]).map(x=>link(x.url,x.label,"",x.q)).join("")}</div></div></div>
@@ -2645,6 +2693,7 @@ function profileHtml(r, combos, inPage){
         ${creatorsHtml(r.creators, r.name)}
         <h3>Vídeos</h3><div class="prof-vids">${[...r.videos, ...(combos||[]).filter(c=>c.video).slice(0,6).map(c=>({label:`Combo: ${c.name}`,url:c.video}))].map(v=>linkA(v.url,v.label,v.q)).join("")}</div>
         <p class="rp-sub">Os vídeos tocam aqui no app, numa janela que você fecha quando quiser. ${r.hasYtKey?"Cada busca escolhe o vídeo com mais visualizações e melhor taxa de curtidas.":"Para escolher automaticamente o vídeo mais assistido e bem avaliado, o app pede uma chave grátis do YouTube no primeiro clique."}</p></div>
+      ${(r.skins||[]).length?`<div class="prof-skins-w"><h3>Skins <small class="rp-sub">${r.skins.length} visuais · clique para ver o vídeo da skin</small></h3><div class="prof-skins">${r.skins.map(k=>{ const nm=k.num===0?`${r.name} (padrão)`:k.name; return `<button class="pskin" onclick="playQuery(${esc(JSON.stringify((k.num===0?r.name+" classic":k.name)+" skin spotlight league of legends"))},${esc(JSON.stringify("Skin: "+nm))},${esc(JSON.stringify("https://www.youtube.com/results?search_query="+encodeURIComponent(k.name+" skin spotlight")))})" title="${esc(nm)}"><img src="${DD}/img/champion/loading/${esc(r.alias)}_${k.num}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(nm)}${k.chromas?' <i title="tem cromas">◆</i>':""}</span></button>`; }).join("")}</div></div>`:""}
     </div></div>`;
 }
 async function loadProfileData(name){
@@ -3091,7 +3140,7 @@ function renderLive(){
   const key = JSON.stringify([L, S.focus, S.state.status.text, S.state.pool, S.state.lastGame, L?null:S.state.me]);
   if(key===S.lastLiveKey) return;
   // dados do OP.GG chegando aos poucos: redesenha no máximo a cada 2 s; picks e bans aparecem na hora
-  const sessKey = JSON.stringify(L && [L.enemies, L.allies, L.banned, L.phase, L.myAction, L.mode, L.position, L.lane, L.inGame,
+  const sessKey = JSON.stringify(L && [L.enemies, L.allies, L.teamPicks, L.banned, L.phase, L.myAction, L.mode, L.position, L.lane, L.inGame,
     L.arenaPicked && L.arenaPicked.name, (L.results||[]).slice(0,1).map(r=>r.champ), S.focus]);
   const now = performance.now();
   if(sessKey === S.lastSessKey && now - (S.lastLiveAt||0) < 2000) return;
@@ -3991,7 +4040,7 @@ function renderExplore(){
   S.tExpList=list;
   box.innerHTML=`${tsetNote()}<div class="exp-bar"><input class="inp" id="expQ" type="search" placeholder="Procure por unidade, trait ou nome da comp" value="${esc(f.q)}" aria-label="Procurar comps">
       <div class="seg" id="expSrc">${[["all","Todas"],["opgg","Do OP.GG"],["app","Montadas pelo app"]].map(([k,l])=>`<button aria-pressed="${f.src===k}" data-src="${k}">${l}</button>`).join("")}</div></div>
-    <div class="exp-traits" id="expTraits" aria-label="Filtrar por trait">${traits.map(t=>`<button class="trait ${f.traits.includes(t.key)?"s3 on":"s0"}" aria-pressed="${f.traits.includes(t.key)}" data-tr="${esc(t.key)}"><img src="${TFTIMG()}/tft-trait/${kebab(tftCore(t.key))}.svg" alt="" onerror="this.remove()">${esc(tsTraitName(t.key))}</button>`).join("")}</div>
+    <div class="exp-traits" id="expTraits" aria-label="Filtrar por trait">${traits.map(t=>{ const nm=tsTraitName(t.key), on=f.traits.includes(t.key); return `<button class="xt${on?" on":""}" aria-pressed="${on}" data-tr="${esc(t.key)}" title="${esc(nm)}${t.breaks&&t.breaks.length?": ativa com "+t.breaks.map(b=>b.min).join(" / "):""}"><span class="xt-hex"><img src="${TFTIMG()}/tft-trait/${kebab(tftCore(t.key))}.svg" alt="" onerror="this.parentNode.textContent='${esc(nm.slice(0,1))}'"></span><span class="xt-n">${esc(nm)}</span>${t.breaks&&t.breaks.length?`<span class="xt-b">${t.breaks.map(b=>b.min).join("·")}</span>`:""}</button>`; }).join("")}</div>
     <p class="rp-sub">${list.length} de ${all.length} comps${f.traits.length?` com ${f.traits.map(tsTraitName).join(" + ")} ativo`:""}. As montadas pelo app combinam as unidades para ativar o máximo de traits e não têm estatísticas.</p>
     <div id="expList">${list.slice(0,60).map((c,i)=>miniComp(c,i)).join("")||`<p class="cmp-empty">Nenhuma comp com esse filtro. Tente tirar um trait ou monte a sua na aba Montar comp.</p>`}</div>`;
   const qi=$("expQ"); qi.addEventListener("input",()=>{ clearTimeout(qi._t); qi._t=setTimeout(()=>{ S.tExp.q=qi.value; renderExplore(); const n=$("expQ"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); },250); });

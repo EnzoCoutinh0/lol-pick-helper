@@ -1,3 +1,11 @@
+## Novidades da versão 5.6.0
+
+- Seleção de campeões: o quadro "Contra essa composição" foi refeito no estilo do destaque, dividido ao meio. De um lado o melhor da sua lista, do outro o melhor fora dela, cada um com a arte do campeão, o tier no meta, a nota e os motivos, e os outros candidatos logo abaixo com o tier de cada um.
+- Agora aparece uma barra com os campeões que o seu time já escolheu (com a rota e quem ainda está escolhendo) e os inimigos.
+- Perfil do campeão: todas as skins, com o vídeo de apresentação de cada uma tocando dentro do app.
+- Criadores: todo campeão agora tem jogadores profissionais e streamers da rota dele, brasileiros (micaO e brTT nos atiradores, YoDa e Tockers no meio, Robo e Ayel no topo, Revolta e Shini na selva, esA e Ceos no suporte, e o Mylon, que joga de tudo) e gringos. O botão abre o vídeo mais visto do criador jogando com aquele campeão.
+- TFT: os filtros de trait ficaram mais bonitos, com ícone em hexágono e os níveis de ativação.
+
 ## Novidades da versão 5.5.0
 
 - Campeões: cada campeão agora mostra o que ele é (humano, yordle, vastaya, darkin, Aspecto, ser celestial, criatura do Vazio...) e a idade estimada pela história oficial.

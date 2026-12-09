@@ -28,6 +28,29 @@ BR_SPECIALISTS = {
     "Irelia": [("Guiven", "YouTube e Twitch", "mono Irelia brasileiro")],
 }
 
+# jogadores profissionais e streamers que jogam muito de uma rota (aparecem para todos os campeões dela)
+ROLE_BR = {
+    "top": [("Robo", "Twitch e YouTube", "maior campeão da história do CBLOL, jogador do topo"),
+            ("Ayel", "Twitch", "jogador do topo, já foi top 1 do servidor BR")],
+    "jungle": [("Revolta", "Twitch e YouTube", "lenda do CBLOL na selva"),
+               ("Shini", "Twitch", "caçador campeão do CBLOL")],
+    "middle": [("YoDa", "Twitch e YouTube", "um dos maiores streamers de LoL do Brasil, joga muito no meio"),
+               ("Tockers", "Twitch", "considerado um dos melhores meios da história do Brasil")],
+    "bottom": [("micaO", "Twitch e YouTube", "ex-atirador da INTZ, vários vídeos jogando com atiradores"),
+               ("brTT", "Twitch e YouTube", "maior nome da rota inferior do Brasil")],
+    "utility": [("esA", "Twitch e YouTube", "suporte da paiN, gameplays de solo queue"),
+                ("Ceos", "Twitch", "um dos melhores suportes do CBLOL")],
+}
+ROLE_INTL = {
+    "top": [("Thebausffs", "Twitch e YouTube", "estilo agressivo no topo"), ("Hashinshin", "Twitch e YouTube", "lutadores do topo")],
+    "jungle": [("Tarzaned", "Twitch e YouTube", "caçador de alto elo"), ("Agurin", "Twitch e YouTube", "um dos caçadores mais altos da Europa")],
+    "middle": [("Faker", "Twitch e YouTube", "o maior jogador da história, meio da T1"), ("LL Stylish", "Twitch e YouTube", "assassinos do meio")],
+    "bottom": [("Doublelift", "Twitch e YouTube", "lenda dos atiradores na América do Norte"), ("Rekkles", "Twitch e YouTube", "um dos maiores atiradores da Europa")],
+    "utility": [("Aphromoo", "Twitch e YouTube", "suporte campeão da LCS"), ("CoreJJ", "Twitch", "suporte campeão mundial")],
+}
+# streamers brasileiros que jogam de tudo
+BR_ALL = [("Mylon", "Twitch e YouTube", "streamer brasileiro que joga com vários campeões e rotas")]
+
 # canais que ensinam o jogo em geral
 GENERAL = [
     ("Skill Capped", "YouTube", "guias curtos de campeões, rotas e fundamentos (em inglês)"),
@@ -43,10 +66,23 @@ def _tw(q):
     return "https://www.twitch.tv/search?term=" + urllib.parse.quote(q)
 
 
-def for_champion(name):
-    """Especialistas conhecidos (se houver) e buscas prontas de guias do campeão."""
-    mk = lambda rows: [{"name": n, "where": w, "note": o, "url": _yt(f"{n} {name}"), "live": _tw(n)} for n, w, o in rows]
-    people, br = mk(SPECIALISTS.get(name, [])), mk(BR_SPECIALISTS.get(name, []))
+def for_champion(name, roles=()):
+    """Especialistas no campeão, profissionais e streamers da rota dele (brasileiros e gringos) e buscas prontas."""
+    mk = lambda rows, tag="": [{"name": n, "where": w, "note": o + tag, "url": _yt(f"{n} {name}"), "live": _tw(n),
+                                "q": f"{n} {name} league of legends"} for n, w, o in rows]
+    lbl = {"top": " (topo)", "jungle": " (selva)", "middle": " (meio)", "bottom": " (atirador)", "utility": " (suporte)"}
+    people = mk(SPECIALISTS.get(name, []))
+    br = mk(BR_SPECIALISTS.get(name, []))
+    seen = {p["name"] for p in people + br}
+    for r in list(roles)[:2]:
+        for p in mk(ROLE_BR.get(r, []), lbl.get(r, "")):
+            if p["name"] not in seen:
+                br.append(p); seen.add(p["name"])
+        for p in mk(ROLE_INTL.get(r, []), lbl.get(r, "")):
+            if p["name"] not in seen:
+                people.append(p); seen.add(p["name"])
+    if name:
+        br += [p for p in mk(BR_ALL) if p["name"] not in seen]
     searches = [
         {"label": f"Como jogar de {name} (guias em português)", "url": _yt(f"como jogar de {name} guia lol")},
         {"label": f"{name} guide (guias em inglês)", "url": _yt(f"{name} guide league of legends")},
