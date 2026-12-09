@@ -189,9 +189,20 @@ def run():
         backend._win_state = "minimized"
     window.events.closed += backend.shutdown
 
+    def _relayout():
+        try:
+            window.evaluate_js("window.__relayout && window.__relayout()")
+        except Exception:
+            core.log_swallowed()
+
     def _state(st):
         if st == "minimized":
             backend._win_before_min = getattr(backend, "_win_state", "normal")
+        elif st != getattr(backend, "_win_state", None):
+            # maximizou ou voltou: o WebView2 às vezes não redesenha a área nova (a tela fica "cortada")
+            t = threading.Timer(0.2, _relayout)
+            t.daemon = True
+            t.start()
         backend._win_state = st
     for ev, st in (("minimized", "minimized"), ("maximized", "maximized"), ("restored", "normal")):
         try:

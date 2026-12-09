@@ -308,8 +308,14 @@ $("skinModal").addEventListener("click",e=>{ if(e.target.id==="skinModal") $("sk
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("skinModal").hidden){ $("skinModal").hidden=true; e.stopPropagation(); } }, true);
 
 /* ---------------- modo compacto ---------------- */
-window.__relayout=()=>{ S.lastLiveKey=""; renderView(); document.body.style.transform="translateZ(0)"; requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.style.transform="";})); };
+// O WebView2 às vezes guarda o recorte antigo da área que rola depois que a janela muda de tamanho
+// (maximizar, voltar de minimizado, vir para a frente na seleção) e a página fica "cortada" no meio.
+// Tirar e devolver a tela ativa do layout obriga o navegador a refazer esse recorte; a rolagem é mantida.
+window.__repaint=()=>{ const v=document.querySelector(".view.on"); if(!v) return; const top=v.scrollTop;
+  v.style.display="none"; void v.offsetHeight; v.style.display=""; v.scrollTop=top; };
+window.__relayout=()=>{ S.lastLiveKey=""; renderView(); window.__repaint(); document.body.style.transform="translateZ(0)"; requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.style.transform="";})); };
 window.addEventListener("resize",()=>{ clearTimeout(S._rz); S._rz=setTimeout(()=>window.__relayout(),120); });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(()=>window.__relayout(),150); });
 function applyCompact(on){ document.body.classList.toggle("compact", !!on); if(on){ show("live"); $("v-live").scrollTop=0; } }
 async function setCompact(on){
   // animação: a janela "dobra" para o tamanho pequeno ou "abre" de volta
