@@ -35,6 +35,7 @@ import runeguide
 import lore
 import loredata
 import videos_data
+import pros_data
 import livegame
 import shop
 import stats
@@ -1062,7 +1063,7 @@ class Backend:
     def champion_creators(self, name):
         cid = self._id(self._canon(name))
         nm = self._champs[cid]["name"] if cid is not None else str(name)
-        return {"ok": True, "name": nm, **creators.for_champion(nm, self._roles(cid) if cid is not None else []), **videos_data.for_champion(nm), "auto": self._auto_videos(nm)}
+        return {"ok": True, "name": nm, **creators.for_champion(nm, self._roles(cid) if cid is not None else []), **videos_data.for_champion(nm), "auto": self._auto_videos(nm), "linked": pros_data.for_champion(nm)}
 
     def _shared_videos(self):
         """Vídeos exatos por campeão escolhidos pelo projeto (site do programa), baixados a cada 12 h."""
@@ -1128,7 +1129,7 @@ class Backend:
                       {"label": f"{nm} lore explained (inglês)", **yq(f"{nm} lore explained league of legends")},
                       {"label": f"Teorias e curiosidades sobre {nm}", **yq(f"{nm} teorias curiosidades lore league of legends")},
                       {"label": f"{nm} na wiki da comunidade (história, relações e aparições)", "url": f"https://wiki.leagueoflegends.com/en-us/{lq(nm.replace(' ', '_'))}"}]
-        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": {**creators.for_champion(nm, self._roles(cid)), **videos_data.for_champion(nm), "auto": self._auto_videos(nm)},
+        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": {**creators.for_champion(nm, self._roles(cid)), **videos_data.for_champion(nm), "auto": self._auto_videos(nm), "linked": pros_data.for_champion(nm)},
                 "region": lore.region_of(nm), "npcs": lore.npcs_of(nm), "loreLinks": lore_links, "bio": loredata.of(nm),
                 "skins": det.get("skins") or [], "ddVer": self._dd_version,
                 "hasYtKey": bool(self._cfg.get("youtube_key")),

@@ -1,3 +1,9 @@
+## Novidades da versão 5.8.0
+
+- Perfil do campeão: nova lista "Profissionais e criadores ligados" ao campeão, separada em Brasil e internacionais, com 280 ligações em 100 campeões (Faker de LeBlanc e Ryze, Canyon de Nidalee e Kindred, Keria de Rakan e Milio, Robo de Renekton, Tinowns de LeBlanc, Vento de Nidalee, Raazgriz de Cho'Gath e muitos outros).
+- Cada profissional e criador tem uma mini descrição: em que times jogou, títulos e pelo que é conhecido.
+- Os vídeos específicos de cada um entram na próxima atualização; até lá, cada nome tem um link para os vídeos dele com o campeão.
+
 ## Novidades da versão 5.7.0
 
 - Criadores e profissionais com vídeo escolhido um por um: 34 monos brasileiros (Arthur Lanches no Teemo, Gragolandia no Gragas, Keio na Evelynn, Rei do Retorno no Garen, Nagasawa na Akali e outros), profissionais do Brasil (Kaze de Sylas, Tutsz de Akali, Revolta de Lee Sin, Kami de Orianna...) e de fora (Faker de Azir, Keria de Renata, Froggen de Anivia, xPeke de Kassadin...). Tudo aparece no perfil do campeão, junto dos outros criadores.

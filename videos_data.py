@@ -113,7 +113,8 @@ PROS_INTL = {
 
 
 def _pack(rows):
-    return [{"name": n, "note": o, "id": v, "title": t, "url": f"https://www.youtube.com/watch?v={v}" if v else ""} for n, o, v, t in rows]
+    from pros_data import BIOS
+    return [{"name": n, "note": o, "bio": BIOS.get(n, ""), "id": v, "title": t, "url": f"https://www.youtube.com/watch?v={v}" if v else ""} for n, o, v, t in rows]
 
 
 def for_champion(name):

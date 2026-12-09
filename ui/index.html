@@ -1562,6 +1562,8 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .pv-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.pv-bar .inp{flex:1;min-width:220px}.pv-bar small{color:var(--muted)}
 .pv-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start}.pv-ch{border:1px solid var(--line);border-radius:12px;padding:10px;background:color-mix(in srgb,var(--deep) 70%,transparent)}.pv-ch .vc-g{grid-template-columns:1fr}.pv-chh{display:flex;align-items:center;gap:10px;margin-bottom:8px}.pv-chh img,.pv-chh .ini{width:34px;height:34px;border-radius:50%}.pv-chh b{font-size:16px}
 .vc-g.one{grid-template-columns:minmax(0,320px);margin-bottom:8px}
+.vc-bio{font-size:11px;color:var(--parch);opacity:.8;line-height:1.35}
+.lk{margin-bottom:8px}.lk-p{display:grid;gap:3px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--deep)}.lk-p small{color:var(--muted);font-size:11.5px}
 </style>
 </head>
 <body data-theme="padrao">
@@ -2637,7 +2639,7 @@ function comboSeq(seq, r){
 function vidCard(v, champ){
   return `<button class="vc" onclick="openVideo(${esc(JSON.stringify(v.url))},${esc(JSON.stringify(v.name+": "+v.title))})" title="${esc(v.title)}">
     <span class="vc-th"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><i aria-hidden="true">▶</i></span>
-    <span class="vc-t"><b>${esc(v.name)}</b><small>${esc(v.note)}</small><em>${esc(v.title)}</em></span></button>`;
+    <span class="vc-t"><b>${esc(v.name)}</b><small>${esc(v.note)}</small>${v.bio&&v.bio!==v.note?`<span class="vc-bio">${esc(v.bio)}</span>`:""}<em>${esc(v.title)}</em></span></button>`;
 }
 function creatorsHtml(c, name){
   if(!c) return "";
@@ -2650,7 +2652,11 @@ function creatorsHtml(c, name){
   const autoCards=AL.filter(([k])=>A[k]).map(([k,l])=>vidCard({...A[k], name:l, note:A[k].channel+(A[k].views?` · ${Number(A[k].views).toLocaleString("pt-BR")} visualizações`:"")}, name)).join("");
   const missing=AL.filter(([k])=>!A[k]).map(([,l])=>l);
   const guides=`<div class="cr-cur"><h4>Guias e gameplays</h4>${autoCards?`<div class="vc-g">${autoCards}</div>`:""}${missing.length?`<p class="rp-sub">${autoCards?"Ainda sendo escolhidos":"Os vídeos de guia deste campeão ainda estão sendo escolhidos"}: ${missing.join(", ").toLowerCase()}. A lista é completada todo dia.</p>`:""}</div>`;
-  return `<div class="cr"><h3>Quem joga de ${esc(name)}</h3>${curated}${guides}
+  const L=(c.linked||[]), cur2=new Set([...(c.monosBr||[]),...(c.prosBr||[]),...(c.prosIntl||[])].map(v=>v.name));
+  const lrow=v=>`<div class="lk">${v.id?vidCard({...v, note:v.bio||""}, name):`<div class="lk-p"><b>${esc(v.name)}</b><small>${esc(v.bio||"")}</small>${link("https://www.youtube.com/results?search_query="+encodeURIComponent(v.name+" "+name),"Vídeos de "+v.name+" com "+name,"")}</div>`}</div>`;
+  const lbr=L.filter(v=>v.region==="br"&&!cur2.has(v.name)), lin=L.filter(v=>v.region!=="br"&&!cur2.has(v.name));
+  const linked=lbr.length||lin.length?`<div class="cr-cur"><h4>Profissionais e criadores ligados a ${esc(name)}</h4><div class="cr-cols"><div><h4>Brasil</h4>${lbr.map(lrow).join("")||`<p class="rp-sub">Nenhum registrado.</p>`}</div><div><h4>Internacionais</h4>${lin.map(lrow).join("")||`<p class="rp-sub">Nenhum registrado.</p>`}</div></div></div>`:"";
+  return `<div class="cr"><h3>Quem joga de ${esc(name)}</h3>${curated}${linked}${guides}
     ${(c.br||[]).length||(c.people||[]).length?`<details class="cr-more"><summary>Outros profissionais e streamers da rota de ${esc(name)}</summary><div class="cr-cols">
     <div><h4>Brasileiros</h4>${(c.br||[]).length?`<div class="cr-p">${ppl(c.br)}</div>`:""}</div>
     <div><h4>Gringos</h4>${(c.people||[]).length?`<div class="cr-p">${ppl(c.people)}</div>`:""}</div></div></details>`:""}</div>`;
