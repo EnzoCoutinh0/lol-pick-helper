@@ -1,0 +1,39 @@
+/* Estilo comum do site (página inicial, termos, privacidade e resumo em inglês). */
+:root{
+  --ink:#0F1B2D;      /* fundo: azul-noite do mapa */
+  --slate:#172638;    /* superfícies */
+  --slate2:#1E3047;
+  --line:#2B405A;
+  --fog:#DCE4EE;      /* texto */
+  --muted:#93A4BC;
+  --teal:#46D2C1;     /* seu lado / ação */
+  --teal-hi:#9AF2E6;
+  --brass:#D4AE63;    /* marca */
+  --ban:#E2574C;      /* time inimigo */
+  --display:"Big Shoulders Display","Bahnschrift SemiCondensed","Arial Narrow",sans-serif;
+  --body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--fog);font:17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--teal-hi);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--teal-hi);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+.bar{display:flex;align-items:center;gap:24px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--fog);text-decoration:none;font:800 22px/1 var(--display);letter-spacing:.4px}
+.brand img{width:32px;height:32px}
+.bar nav{margin-left:auto;display:flex;gap:22px;font-size:15px}
+.bar nav a{color:var(--muted);text-decoration:none}.bar nav a:hover{color:var(--fog)}
+footer{border-top:1px solid var(--line);padding:36px 0 44px;color:var(--muted);font-size:13.5px}
+footer .links{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:12px}
+footer p{max-width:72ch;margin:0}
+
+/* páginas de texto (termos, privacidade, inglês) */
+.doc{max-width:740px;margin:0 auto;padding:24px 28px 72px}
+.doc h1{font:800 clamp(38px,6vw,56px)/1 var(--display);margin:24px 0 8px;letter-spacing:.3px}
+.doc h2{font:700 26px/1.15 var(--display);margin:36px 0 8px;color:var(--brass);letter-spacing:.3px}
+.doc p,.doc li{color:#CDD7E4}
+.doc li{margin:6px 0}
+.doc .muted{color:var(--muted);font-size:14.5px}
+.doc code{background:var(--slate);padding:1px 6px;border-radius:4px;font-size:.92em}
+@media (max-width:760px){.bar nav{display:none}}
