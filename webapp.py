@@ -30,6 +30,7 @@ import diary
 import tftmatches
 import relations
 import tftset
+import community
 import curated
 import runeguide
 import lore
@@ -69,6 +70,25 @@ class ImageCache:
                 pass
 
             def do_GET(self):
+                if self.path.startswith("/auth/callback"):
+                    q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                    code, err = (q.get("code") or [""])[0], (q.get("error_description") or q.get("error") or [""])[0]
+                    ok, msg = False, err or "O login não voltou com um código."
+                    if code:
+                        try:
+                            u = cache.backend._community.finish_login(code)
+                            ok, msg = True, f"Você entrou como {u['name']}."
+                        except community.CommunityError as e:
+                            msg = str(e)
+                    body = (f"<!doctype html><meta charset=utf-8><title>LoL Pick Helper</title>"
+                            f"<body style='font:16px system-ui;background:#0b1220;color:#e8eefc;display:grid;place-items:center;height:90vh'>"
+                            f"<div style='text-align:center'><h2>{'Pronto!' if ok else 'Não deu certo'}</h2><p>{msg}</p>"
+                            f"<p style='opacity:.7'>Pode fechar esta aba e voltar ao programa.</p></div>").encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
                 t = re.fullmatch(r"/tftimg/(set/\d{1,3}/(?:tft-champion/tiles|tft-item|tft-trait)/[A-Za-z0-9_.-]{1,80}\.(?:jpg|png|svg))",
                                  self.path.split("?")[0])
                 if t:
@@ -412,6 +432,7 @@ class Backend:
         self._summary = None
 
         self._images = ImageCache(self)
+        self._community = community.Community()
         self._mm = mymatches.MyMatches()
         self._mm.role_guess = lambda cid: (self._roles(cid) or [""])[0] if cid is not None else ""
         self._diary = diary.Diary()
@@ -4366,6 +4387,58 @@ class Backend:
         if not code:
             return {"ok": False, "msg": "O OP.GG não mandou o código dessa comp."}
         return {"ok": self.copy_text(code), "code": code}
+
+    # ---- comunidade: feedback, login e builds -------------------------------
+    def _cm(self, fn, *a):
+        try:
+            return {"ok": True, "data": fn(*a)}
+        except community.CommunityError as e:
+            return {"ok": False, "msg": str(e)}
+        except Exception as e:
+            core.log_error("comunidade")
+            return {"ok": False, "msg": f"Erro inesperado ({e})."}
+
+    def community_state(self):
+        return {"enabled": community.enabled(), "user": self._community.user()}
+
+    def feedback_send(self, kind, text, context=None):
+        """Manda o feedback. Sem a comunidade configurada, abre o formulário do GitHub já preenchido."""
+        if not community.enabled():
+            webbrowser.open(community.github_issue_url(kind, str(text or ""), context))
+            return {"ok": True, "github": True}
+        return self._cm(self._community.send_feedback, kind, text, context)
+
+    def community_login(self, provider):
+        r = self._cm(self._community.login_url, provider, self._images.base + "/auth/callback")
+        if r["ok"]:
+            webbrowser.open(r["data"])
+        return r
+
+    def community_logout(self):
+        self._community.logout()
+        return {"ok": True}
+
+    def builds_list(self, champion=None, sort="votes", mine=False):
+        r = self._cm(self._community.list_builds, self._canon(champion) if champion else None, sort, 60, bool(mine))
+        if r["ok"]:
+            for b in r["data"]:
+                b.update({k: v for k, v in self._champ_obj(b["champion"]).items() if k != "name"})
+        return r
+
+    def build_save(self, build):
+        build = dict(build or {})
+        build["champion"] = self._canon(build.get("champion") or "")
+        build.setdefault("patch", ".".join(str(self._dd_version or "").split(".")[:2]))
+        return self._cm(self._community.save_build, build)
+
+    def build_delete(self, build_id):
+        return self._cm(self._community.delete_build, str(build_id))
+
+    def build_vote(self, build_id, value):
+        return self._cm(self._community.vote, str(build_id), int(value))
+
+    def build_report(self, build_id, reason=""):
+        return self._cm(self._community.report_build, str(build_id), str(reason or ""))
 
     def open_url(self, url):
         if str(url).startswith("https://"):
