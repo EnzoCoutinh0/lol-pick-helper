@@ -1,3 +1,26 @@
+## Novidades da versão 5.9.0
+
+**TFT**
+- Sets antigos: escolha um set passado e veja unidades, traits e as comps do meta daquele set.
+- Comps de Duplas (Double Up).
+- TFT mais leve: imagens guardadas no disco, comps abrem na hora e a loja só é lida com o jogo aberto.
+
+**Builds**
+- Outras formas de jogar: builds por estilo (AD, AP, tanque, crítico...) dos melhores jogadores de cada campeão, atualizadas sozinhas.
+- Aba Builds da comunidade: monte e publique builds, vote nas dos outros e filtre por campeão (login com Discord ou Google).
+
+**Partidas e evolução**
+- Resumo depois da partida: resultado, o que mais pesou e uma coisa para treinar, com botão para salvar no diário.
+- Aba Jogador: metas da semana nos objetivos e comparação com a média do seu elo.
+- Tela inicial: aviso quando o patch novo muda campeões da sua lista.
+
+**Programa**
+- A antiga aba Estatísticas agora fica dentro das Configurações, em grupos com atalhos.
+- Opções novas: abrir junto com o Windows (minimizado), sempre abrir minimizado, trazer a janela na seleção de campeões, tela inicial, atalho para mostrar ou esconder a janela (Ctrl+Shift+L), avisos de versão com "Procurar agora", backup e restauração, limpeza das imagens guardadas.
+- Feedback direto pelo programa.
+- Listas de criadores, profissionais e vídeos atualizadas pelo site, sem precisar de versão nova.
+- Ícone e site novos.
+
 ## Novidades da versão 5.8.1
 
 - Vídeos específicos no perfil: Guiven (guia de Irelia), Kennzy (Fiddlesticks), Raazgriz (guia de Cho'Gath ADC), Faker (Zed contra Ryu e LeBlanc), MadLife (Blitzcrank), Likkrit (Brand no Mundial 2016), Tabe (Annie suporte no Mundial 2013), Kami e Dopa from Bahia (Twisted Fate) e Canyon (Nidalee).
