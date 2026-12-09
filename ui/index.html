@@ -1624,6 +1624,7 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .fb-row .rp-sub{margin:0 auto 0 0}
 .cr-fb{margin-top:10px}
 </style>
+<script src="i18n.js"></script>
 </head>
 <body data-theme="padrao">
 <div class="app">
@@ -1913,6 +1914,11 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
           <h2>Efeitos visuais</h2>
           <p>Completos mostram partículas, abertura animada e cards em 3D. Leves deixam o programa mais simples para computadores mais fracos.</p>
           <div class="seg fx-choice" id="fxSeg"><button data-fx="full">Completos</button><button data-fx="lite">Leves</button></div>
+        </div>
+        <div class="panel" translate="no" hidden><!-- idiomas: em andamento -->
+          <h2>Idioma · Language · Idioma</h2>
+          <p>Português, English, Español. Os nomes de campeões, itens e runas seguem o idioma oficial do jogo.</p>
+          <div class="seg fx-choice" id="langSeg"><button data-lang="pt">Português</button><button data-lang="en">English</button><button data-lang="es">Español</button></div>
         </div>
         <div class="panel">
           <h2>O que pesa mais na nota</h2>
@@ -3238,6 +3244,8 @@ async function poll(){
       else if(!rr && el) el.remove(); }
     if(st.newPatch && st.newPatch.to!==S.newPatchSeen){ const first=S.newPatchSeen===undefined; S.newPatchSeen=st.newPatch.to;
       if(!first || Date.now()/1000-st.newPatch.t<600){ api("patch_notes_index", true).then(r=>{ const v=r.ok&&r.patches[0]?r.patches[0].v:st.newPatch.to.split(".").slice(0,2).join("."); toast(`Patch novo (${v}): as notas completas estão em Histórico → Notas do patch.`); S.ph.sel=null; S.ph.idx=null; S.ph.notes={}; if(S.histTab==="patch") loadPatches(); }); } }
+    if(S.lang === undefined){ S.lang = st.lang||"pt"; document.querySelectorAll("#langSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===S.lang)));
+      if(S.lang!=="pt"){ const names = await api("i18n_names", S.lang); I18N.start(S.lang, names); } }
     if(st.fx !== S.fx){ S.fx = st.fx; setFxLevel(st.fx); document.querySelectorAll("#fxSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.fx===st.fx))); }
     if(started && S.view!=="live") show("live");   // seleção começou: vai para a tela certa
     renderStatus(); fillForms(); renderView();
@@ -4838,6 +4846,9 @@ async function cbEdClick(e){
   }
   drawCBEditor();
 }
+
+$("langSeg").addEventListener("click", async e=>{ const b=e.target.closest("button"); if(!b||b.dataset.lang===S.lang) return;
+  await api("set_lang", b.dataset.lang); location.reload(); });
 </script>
 </body>
 </html>

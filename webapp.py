@@ -1171,6 +1171,9 @@ class Backend:
                       {"label": f"{nm} lore explained (inglês)", **yq(f"{nm} lore explained league of legends")},
                       {"label": f"Teorias e curiosidades sobre {nm}", **yq(f"{nm} teorias curiosidades lore league of legends")},
                       {"label": f"{nm} na wiki da comunidade (história, relações e aparições)", "url": f"https://wiki.leagueoflegends.com/en-us/{lq(nm.replace(' ', '_'))}"}]
+        loc = self._localized_lore(cid)
+        if loc:
+            det = {**det, **loc}
         return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": {**curated.creators_for(nm, self._roles(cid)), **curated.videos_for(nm), "auto": self._auto_videos(nm), "linked": curated.linked_pros(nm)},
                 "region": lore.region_of(nm), "npcs": lore.npcs_of(nm), "loreLinks": lore_links, "bio": loredata.of(nm),
                 "skins": det.get("skins") or [], "ddVer": self._dd_version,
@@ -1178,7 +1181,23 @@ class Backend:
                 "sameRegion": [self._champ_obj(c["name"]) for c in sorted(self._champs.values(), key=lambda c: c["name"])
                                if c["name"] != nm and lore.REGION_OF.get(c["name"]) and lore.REGION_OF.get(c["name"]) == lore.REGION_OF.get(nm)][:24],
                 "lore": det.get("lore") or det.get("blurb") or "", "loading": not det, "relations": rel, "videos": videos,
-                "universe": f"https://universe.leagueoflegends.com/pt_BR/champion/{(self._champs[cid].get('alias') or nm).lower()}/"}
+                "universe": f"https://universe.leagueoflegends.com/{self.LANGS.get(self._cfg.get('lang', 'pt'), 'pt_BR')}/champion/{(self._champs[cid].get('alias') or nm).lower()}/"}
+
+    def _localized_lore(self, cid):
+        """Título e história oficiais no idioma escolhido (Data Dragon), quando não é português."""
+        code = self.LANGS.get(self._cfg.get("lang", "pt"))
+        if not code or code == "pt_BR" or not self._dd_version:
+            return None
+        cache = self.__dict__.setdefault("_lore_loc", {})
+        key = (code, cid)
+        if key not in cache:
+            alias = self._champs[cid].get("alias")
+            try:
+                d = sources.http_get(f"{core.DDRAGON}/cdn/{self._dd_version}/data/{code}/champion/{alias}.json")["data"][alias]
+                cache[key] = {"title": d.get("title") or "", "lore": d.get("lore") or d.get("blurb") or ""}
+            except (urllib.error.URLError, OSError, ValueError, KeyError):
+                return None
+        return cache[key]
 
     def champion_explain(self, name):
         """Explicação do campeão: função, habilidades, pontos fortes e fracos, como jogar contra e combos."""
@@ -1990,6 +2009,46 @@ class Backend:
             with self._lock:
                 self._cfg["skin_palette"] = None
 
+    # ---- idioma da interface ------------------------------------------------
+    LANGS = {"pt": "pt_BR", "en": "en_US", "es": "es_ES"}
+
+    def set_lang(self, lang):
+        with self._lock:
+            self._cfg["lang"] = lang if lang in self.LANGS else "pt"
+            self._save()
+        return True
+
+    def i18n_names(self, lang):
+        """Nomes oficiais de campeões, itens, runas e feitiços: {nome em português: nome no idioma}.
+        Os dados do programa continuam em português; a tela troca os nomes por estes."""
+        code = self.LANGS.get(lang)
+        if not code or lang == "pt" or not self._dd_version:
+            return {}
+        path = os.path.join(core.data_dir(), f"i18n_names_{lang}.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                disk = json.load(f)
+            if disk.get("v") == self._dd_version:
+                return disk["names"]
+        except (OSError, ValueError, KeyError):
+            pass
+        base = f"{core.DDRAGON}/cdn/{self._dd_version}/data"
+        names = {}
+        try:
+            for file, pick in (("champion.json", lambda d: {k: v["name"] for k, v in d["data"].items()}),
+                               ("item.json", lambda d: {k: v["name"] for k, v in d["data"].items()}),
+                               ("summoner.json", lambda d: {k: v["name"] for k, v in d["data"].items()})):
+                a, b = pick(sources.http_get(f"{base}/pt_BR/{file}")), pick(sources.http_get(f"{base}/{code}/{file}"))
+                names.update({a[k]: b[k] for k in a if k in b and a[k] != b[k]})
+            flat = lambda trees: {str(t["id"]): t["name"] for t in trees} | {str(r["id"]): r["name"] for t in trees
+                                                                           for sl in t["slots"] for r in sl["runes"]}
+            a, b = flat(sources.http_get(f"{base}/pt_BR/runesReforged.json")), flat(sources.http_get(f"{base}/{code}/runesReforged.json"))
+            names.update({a[k]: b[k] for k in a if k in b and a[k] != b[k]})
+            core._write_json(path, {"v": self._dd_version, "names": names})
+        except (urllib.error.URLError, OSError, ValueError, KeyError):
+            core.log_error("i18n_names")
+        return names
+
     def set_fx(self, level):
         with self._lock:
             self._cfg["fx"] = "lite" if level == "lite" else "full"
@@ -2255,6 +2314,7 @@ class Backend:
                 "matchups": self._cfg["matchups"],
                 "compact": bool(self._cfg.get("compact", False)),
                 "fx": self._cfg.get("fx", "full"),
+                "lang": self._cfg.get("lang", "pt"),
                 "look": {"theme": self._cfg.get("theme", "padrao"), "bg": self._cfg.get("bg_champ", ""),
                          "bgAlias": self._alias(self._cfg.get("bg_champ")) if self._cfg.get("bg_champ") else "",
                          "bgSkin": int(self._cfg.get("bg_skin", 0) or 0),
