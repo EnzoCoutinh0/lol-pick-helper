@@ -182,6 +182,7 @@ class TFTSet:
                     result, source = r, name
                     break
             except Exception:
+                core.log_swallowed()
                 continue
         names, costs = {}, {}
         for c in (ddragon or {}).values():

@@ -1627,6 +1627,8 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .set-pick label{font-weight:600;color:var(--gold)}
 .set-pick select.inp{width:auto;min-width:260px}
 /* feedback */
+.fb-log{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.fb-log label{display:flex;align-items:center;gap:6px;cursor:pointer}
 .fb-card{width:min(520px,100%);border-radius:14px;border:1px solid var(--line);background:var(--abyss);box-shadow:0 30px 80px #000c;padding:20px 22px}
 .fb-card h2{margin:0 0 4px;font:600 22px var(--display)}
 .fb-card textarea.inp{min-height:130px;resize:vertical;font:inherit;margin:10px 0}
@@ -4738,16 +4740,18 @@ function openFeedback(kind="idea", champ=""){
   const draw=k=>{ dlg.innerHTML=`<div class="fb-card"><h2 id="fbTitle">Mandar feedback</h2><p class="rp-sub">Lemos tudo o que chega. Não mande senhas nem dados pessoais.</p>
     <div class="fb-kinds">${FB_KINDS.map(([v,l])=>`<button aria-pressed="${v===k}" data-k="${v}">${l}</button>`).join("")}</div>
     <textarea class="inp" id="fbText" maxlength="2000" placeholder="${esc(ph[k]||"")}" aria-label="Mensagem"></textarea>
+    ${k==="bug"?`<div class="fb-log"><label><input type="checkbox" id="fbLog" checked> Mandar junto o registro de erros do programa (sem o nome do seu usuário do Windows)</label><button class="link" id="fbCopyLog">Copiar registro</button></div>`:""}
     <div class="fb-row"><span class="rp-sub" id="fbNote"></span><button class="btn" data-close>Cancelar</button><button class="btn primary" id="fbSend">Enviar</button></div></div>`;
     dlg.dataset.k=k; setTimeout(()=>$("fbText").focus(),0); };
   draw(kind);
   dlg.addEventListener("click",async e=>{
     if(e.target===dlg||e.target.closest("[data-close]")){ dlg.remove(); return; }
     const kb=e.target.closest("[data-k]"); if(kb){ const t=$("fbText").value; draw(kb.dataset.k); $("fbText").value=t; return; }
+    if(e.target.id==="fbCopyLog"){ const r=await api("copy_log"); toast(r.empty?"O registro de erros está vazio.":r.ok?"Registro de erros copiado.":"Não consegui copiar o registro.", !r.ok&&!r.empty); return; }
     if(e.target.id==="fbSend"){
       const text=$("fbText").value.trim(); if(text.length<3){ $("fbNote").textContent="Escreva um pouco mais."; return; }
       e.target.disabled=true; $("fbNote").innerHTML=`<span class="spin"></span>Enviando…`;
-      const r=await api("feedback_send", dlg.dataset.k, text, {champ, view:S.view});
+      const r=await api("feedback_send", dlg.dataset.k, text, {champ, view:S.view}, !!($("fbLog")&&$("fbLog").checked));
       if(r.ok){ dlg.remove(); toast(r.github?"Abrimos o formulário do GitHub no navegador, já preenchido. É só enviar por lá.":"Obrigado! Feedback enviado."); }
       else { e.target.disabled=false; $("fbNote").textContent=r.msg||"Não consegui enviar."; }
     }

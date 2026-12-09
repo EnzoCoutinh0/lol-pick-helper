@@ -4,13 +4,12 @@ Ponto de entrada do LoL Pick Helper.
 Abre a interface nova (HTML). Se o computador não tiver o componente
 necessário (Microsoft Edge WebView2), abre a interface clássica.
 """
-import traceback
 
 import core
 
 
 def _crash_logging():
-    """Registra em erro.log qualquer erro não tratado, inclusive os que fecham o programa."""
+    """Registra em log.txt qualquer erro não tratado; travamentos do Python vão para travamento.log."""
     import os
     import sys
     import threading
@@ -33,6 +32,8 @@ def _crash_logging():
 
 
 def main():
+    core.setup_logging()
+    core.log.info("abrindo o programa")
     _crash_logging()
     try:
         import webapp
@@ -53,18 +54,13 @@ def _classic():
     msg = ("A janela do LoL Pick Helper não conseguiu abrir.\n\n"
            "Quase sempre é porque falta o Microsoft Edge WebView2 Runtime no Windows. "
            "Clique em OK para abrir a página de download, instale e abra o programa de novo.\n\n"
-           "Detalhes do erro: %APPDATA%\\LoLPickHelper\\erro_interface.log")
+           "Detalhes do erro: %APPDATA%\\LoLPickHelper\\log.txt")
     if ctypes.windll.user32.MessageBoxW(None, msg, "LoL Pick Helper", 0x31) == 1:  # OK/Cancelar, ícone de aviso
         webbrowser.open("https://developer.microsoft.com/microsoft-edge/webview2/")
 
 
 def _log_error():
-    try:
-        import os
-        with open(os.path.join(core.data_dir(), "erro_interface.log"), "a", encoding="utf-8") as f:
-            f.write(traceback.format_exc() + "\n")
-    except OSError:
-        pass
+    core.log_error("interface")
 
 
 if __name__ == "__main__":

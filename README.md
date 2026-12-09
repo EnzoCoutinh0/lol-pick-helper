@@ -96,7 +96,7 @@ Com Python 3 e Inno Setup 6 instalados, rode `build.bat`. O instalador fica na p
 - **Configurações:** fonte dos dados e chave da API, temas, arte de fundo, sons, pesos da nota, pasta do jogo, assistente, abrir com o Windows (minimizado), trazer a janela na seleção, tela inicial, atalho para mostrar/esconder (Ctrl+Shift+L), avisos de versão, backup e limpeza de imagens. Tudo é salvo na hora.
 - **Depois da partida:** um resumo com o que mais pesou e uma coisa para treinar, que dá para salvar no diário. Na aba Jogador, metas da semana nos objetivos e a comparação com a média do seu elo. Na tela inicial, aviso quando o patch novo muda campeões da sua lista.
 
-A interface usa o Microsoft Edge WebView2, que já vem no Windows 10 e 11. Se o seu PC não tiver, o programa abre a interface simples da versão anterior (e grava o motivo em `%APPDATA%\LoLPickHelper\erro_interface.log`).
+A interface usa o Microsoft Edge WebView2, que já vem no Windows 10 e 11. Se o seu PC não tiver, o programa avisa e abre a página de download do WebView2 (o motivo fica em `%APPDATA%\LoLPickHelper\log.txt`).
 
 As artes são baixadas uma vez (do Data Dragon da Riot ou do próprio cliente do LoL) e ficam guardadas em `%APPDATA%\LoLPickHelper\images`, aparecendo depois mesmo sem internet.
 

@@ -6,6 +6,8 @@ Ele nunca escolhe, declara ou trava campeões.
 """
 import base64
 import json
+import logging
+import logging.handlers
 import os
 import re
 import shutil
@@ -74,17 +76,79 @@ def data_dir():
     return d
 
 
-def log_error(where=""):
-    """Guarda o erro em erro.log (na pasta de dados), para descobrir travamentos depois."""
+# --------------------------------------------------------------------------
+# Registro de erros (log.txt na pasta de dados, até 3 arquivos de 1 MB)
+# --------------------------------------------------------------------------
+log = logging.getLogger("lolpick")
+LOG_FILE = "log.txt"
+_log_lock = threading.Lock()
+_log_seen = {}  # (arquivo, linha, tipo do erro) -> última vez registrado
+LOG_REPEAT_SECONDS = 600
+
+
+def setup_logging():
+    """Liga o registro em log.txt. Pode ser chamada mais de uma vez."""
+    with _log_lock:
+        if getattr(setup_logging, "done", False):
+            return
+        setup_logging.done = True
+    log.setLevel(logging.INFO)
+    log.propagate = False
     try:
-        import traceback
-        path = os.path.join(data_dir(), "erro.log")
-        if os.path.exists(path) and os.path.getsize(path) > 512 * 1024:
-            os.replace(path, path + ".old")
-        with open(path, "a", encoding="utf-8") as f:
-            f.write(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} v{APP_VERSION} {where}\n{traceback.format_exc()}\n")
+        h = logging.handlers.RotatingFileHandler(os.path.join(data_dir(), LOG_FILE), maxBytes=1024 * 1024,
+                                                 backupCount=2, encoding="utf-8", delay=True)
+    except OSError:
+        return
+    h.setFormatter(logging.Formatter(f"%(asctime)s v{APP_VERSION} %(levelname)s %(threadName)s: %(message)s",
+                                     "%Y-%m-%d %H:%M:%S"))
+    log.addHandler(h)
+
+
+def log_error(where=""):
+    """Registra o erro que está sendo tratado agora (chame dentro de um except)."""
+    setup_logging()
+    try:
+        log.error("%s", where or "erro", exc_info=True)
+    except Exception:  # registrar nunca pode derrubar o programa
+        pass
+
+
+def log_swallowed():
+    """Para os except que seguem em frente (sem internet, cliente fechado, dado faltando...).
+
+    Registra o erro com o lugar onde aconteceu, mas no máximo uma vez a cada 10 minutos por lugar e
+    tipo de erro, para um laço que roda toda hora não encher o arquivo.
+    """
+    try:
+        exc = sys.exc_info()[1]
+        f = sys._getframe(1)
+        key = (f.f_code.co_filename, f.f_lineno, type(exc).__name__)
+        now = time.time()
+        with _log_lock:
+            if now - _log_seen.get(key, 0) < LOG_REPEAT_SECONDS:
+                return
+            _log_seen[key] = now
+        setup_logging()
+        log.warning("%s (%s:%d) seguiu em frente depois de %s: %s", f.f_code.co_name,
+                    os.path.basename(f.f_code.co_filename), f.f_lineno, type(exc).__name__, exc,
+                    exc_info=exc is not None)
     except Exception:
         pass
+
+
+def log_tail(max_chars=6000):
+    """Fim do log.txt para mandar junto com um relato de problema, sem o nome do usuário do Windows."""
+    try:
+        with open(os.path.join(data_dir(), LOG_FILE), encoding="utf-8", errors="replace") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - max_chars * 2))
+            text = f.read()[-max_chars:]
+    except OSError:
+        return ""
+    home = os.path.expanduser("~")
+    if home and home not in ("~", "/"):
+        text = text.replace(home, "%USERPROFILE%")
+    return re.sub(r"(?i)([a-z]:\\users\\)[^\\\s]+", r"\1<usuario>", text)
 
 
 def resource_path(name):
