@@ -26,6 +26,7 @@ import core
 DATASETS = {
     "modes":        {"file": "modes.json",        "ttl": 6 * 3600,  "fallback": "metabot", "needs_key": True},
     "videos":       {"file": "videos.json",       "ttl": 12 * 3600, "fallback": None,      "needs_key": False},
+    "curated":      {"file": "curated.json",      "ttl": 12 * 3600, "fallback": None,      "needs_key": False},
     "builds":       {"file": "builds.json",       "ttl": 6 * 3600,  "fallback": "opgg",    "needs_key": False},
     "tft_doubles":  {"file": "tft_doubles.json",  "ttl": 6 * 3600,  "fallback": None,      "needs_key": False},
     "tft_archive":  {"file": "tft_archive.json",  "ttl": 24 * 3600, "fallback": None,      "needs_key": False},

@@ -30,12 +30,10 @@ import diary
 import tftmatches
 import relations
 import tftset
-import creators
+import curated
 import runeguide
 import lore
 import loredata
-import videos_data
-import pros_data
 import livegame
 import shop
 import sources
@@ -1030,7 +1028,7 @@ class Backend:
                         "examples": [self._champ_obj(n) for n in info.get("examples", []) if self._id(self._canon(n)) is not None], "slots": slots})
         return {"ok": True, "version": disk.get("v"), "trees": out, "how": runeguide.HOW,
                 "shards": [{"title": a, "text": b} for a, b in runeguide.SHARDS],
-                "general": creators.for_champion("")["general"]}
+                "general": curated.creators_for("")["general"]}
 
     # ---- vídeos do YouTube (API oficial com a chave da própria pessoa) -------
     def set_youtube_key(self, key):
@@ -1110,7 +1108,7 @@ class Backend:
     def champion_creators(self, name):
         cid = self._id(self._canon(name))
         nm = self._champs[cid]["name"] if cid is not None else str(name)
-        return {"ok": True, "name": nm, **creators.for_champion(nm, self._roles(cid) if cid is not None else []), **videos_data.for_champion(nm), "auto": self._auto_videos(nm), "linked": pros_data.for_champion(nm)}
+        return {"ok": True, "name": nm, **curated.creators_for(nm, self._roles(cid) if cid is not None else []), **curated.videos_for(nm), "auto": self._auto_videos(nm), "linked": curated.linked_pros(nm)}
 
     def _shared_videos(self):
         """Vídeos escolhidos automaticamente (publicados no site do projeto)."""
@@ -1126,7 +1124,7 @@ class Backend:
     def pro_videos(self):
         """Todos os vídeos escolhidos de profissionais e monos, para a aba Vídeos."""
         rows = []
-        for v in videos_data.all_pros():
+        for v in curated.all_pro_videos():
             if self._id(self._canon(v["champ"])) is not None:
                 rows.append({**v, **{k: x for k, x in self._champ_obj(self._canon(v["champ"])).items() if k != "name"}})
             else:
@@ -1152,7 +1150,7 @@ class Backend:
                       {"label": f"{nm} lore explained (inglês)", **yq(f"{nm} lore explained league of legends")},
                       {"label": f"Teorias e curiosidades sobre {nm}", **yq(f"{nm} teorias curiosidades lore league of legends")},
                       {"label": f"{nm} na wiki da comunidade (história, relações e aparições)", "url": f"https://wiki.leagueoflegends.com/en-us/{lq(nm.replace(' ', '_'))}"}]
-        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": {**creators.for_champion(nm, self._roles(cid)), **videos_data.for_champion(nm), "auto": self._auto_videos(nm), "linked": pros_data.for_champion(nm)},
+        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": {**curated.creators_for(nm, self._roles(cid)), **curated.videos_for(nm), "auto": self._auto_videos(nm), "linked": curated.linked_pros(nm)},
                 "region": lore.region_of(nm), "npcs": lore.npcs_of(nm), "loreLinks": lore_links, "bio": loredata.of(nm),
                 "skins": det.get("skins") or [], "ddVer": self._dd_version,
                 "hasYtKey": bool(self._cfg.get("youtube_key")),

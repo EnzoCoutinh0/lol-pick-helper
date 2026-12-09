@@ -3141,7 +3141,10 @@ async function loadChamps(){
 async function poll(){
   try{
     const st = await api("get_state");
-    if(st.champsRev !== S.champsRev){ S.champsRev = st.champsRev; await loadChamps(); S.lastPoolKey=""; S.lastLiveKey=""; }
+    if(st.champsRev !== S.champsRev){ const patch=S.champsRev!==-1; S.champsRev = st.champsRev; await loadChamps(); S.lastPoolKey=""; S.lastLiveKey="";
+      if(patch){ S.tft=null; S.tset=null; S.taug=null; if(S.it) S.it.data=null; } }  // patch novo: esquece o que foi baixado antes
+    // comps do TFT com mais de 3 h nesta sessão: busca de novo na próxima vez que abrir a página
+    if(S.tft && S.tftAt && Date.now()-S.tftAt>3*3600e3){ S.tftAt=0; if(S.view==="tft") loadTft(true); else S.tft=null; }
     const started = !(S.state && S.state.live) && st.live;
     S.state = st;
     if(st.look && JSON.stringify(st.look)!==S.lookKey){ S.lookKey=JSON.stringify(st.look); applyLook(st.look); }
@@ -3940,7 +3943,7 @@ async function loadTft(force){
   let r; try{ r=await api("tft_meta"); }catch(e){ r={ok:false,msg:String(e)}; }
   if(!r.ok){ $("tftOut").innerHTML=`<p class="cmp-empty">${esc(r.msg)}</p>`; return; }
   if(!r.set){ const m=/TFTSet(\d+)/.exec((r.decks[0]||{}).teamCode||""); r.set=m?+m[1]:19; }
-  S.tft=r; renderTft();
+  S.tft=r; S.tftAt=Date.now(); renderTft();
 }
 function renderTft(){
   const r=S.tft; if(!r) return;

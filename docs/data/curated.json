@@ -1,0 +1,2533 @@
+{
+ "version": 2,
+ "creators": {
+  "specialists": {
+   "Sion": [
+    {
+     "name": "Thebausffs",
+     "where": "Twitch e YouTube",
+     "note": "famoso pelo Sion de estilo agressivo"
+    }
+   ],
+   "Draven": [
+    {
+     "name": "Tyler1",
+     "where": "Twitch e YouTube",
+     "note": "um dos Dravens mais conhecidos"
+    }
+   ],
+   "Teemo": [
+    {
+     "name": "Foggedftw2",
+     "where": "Twitch e YouTube",
+     "note": "especialista em Teemo"
+    }
+   ],
+   "Katarina": [
+    {
+     "name": "Katevolved",
+     "where": "Twitch e YouTube",
+     "note": "especialista em Katarina, com guias"
+    }
+   ],
+   "Shaco": [
+    {
+     "name": "Pink Ward",
+     "where": "Twitch e YouTube",
+     "note": "especialista em Shaco"
+    }
+   ],
+   "Zed": [
+    {
+     "name": "LL Stylish",
+     "where": "Twitch e YouTube",
+     "note": "especialista em Zed"
+    }
+   ],
+   "Master Yi": [
+    {
+     "name": "Tarzaned",
+     "where": "Twitch e YouTube",
+     "note": "joga muito de Master Yi na selva"
+    }
+   ],
+   "Gangplank": [
+    {
+     "name": "Solarbacca",
+     "where": "Twitch e YouTube",
+     "note": "especialista em Gangplank"
+    }
+   ],
+   "Riven": [
+    {
+     "name": "Adrian Riven",
+     "where": "Twitch e YouTube",
+     "note": "especialista em Riven"
+    }
+   ],
+   "Yasuo": [
+    {
+     "name": "Dzukill",
+     "where": "Twitch e YouTube",
+     "note": "conhecido pelo Yasuo e Yone"
+    }
+   ],
+   "Yone": [
+    {
+     "name": "Dzukill",
+     "where": "Twitch e YouTube",
+     "note": "conhecido pelo Yasuo e Yone"
+    }
+   ],
+   "Irelia": [
+    {
+     "name": "Irelking",
+     "where": "Twitch e YouTube",
+     "note": "especialista em Irelia"
+    }
+   ],
+   "Jax": [
+    {
+     "name": "Hashinshin",
+     "where": "Twitch e YouTube",
+     "note": "conhecido pelo Jax na rota do topo"
+    }
+   ]
+  },
+  "br_specialists": {
+   "Irelia": [
+    {
+     "name": "Guiven",
+     "where": "YouTube e Twitch",
+     "note": "mono Irelia brasileiro"
+    }
+   ]
+  },
+  "role_br": {
+   "top": [
+    {
+     "name": "Robo",
+     "where": "Twitch e YouTube",
+     "note": "maior campeão da história do CBLOL, jogador do topo"
+    },
+    {
+     "name": "Ayel",
+     "where": "Twitch",
+     "note": "jogador do topo, já foi top 1 do servidor BR"
+    }
+   ],
+   "jungle": [
+    {
+     "name": "Revolta",
+     "where": "Twitch e YouTube",
+     "note": "lenda do CBLOL na selva"
+    },
+    {
+     "name": "Shini",
+     "where": "Twitch",
+     "note": "caçador campeão do CBLOL"
+    }
+   ],
+   "middle": [
+    {
+     "name": "YoDa",
+     "where": "Twitch e YouTube",
+     "note": "um dos maiores streamers de LoL do Brasil, joga muito no meio"
+    },
+    {
+     "name": "Tockers",
+     "where": "Twitch",
+     "note": "considerado um dos melhores meios da história do Brasil"
+    }
+   ],
+   "bottom": [
+    {
+     "name": "micaO",
+     "where": "Twitch e YouTube",
+     "note": "ex-atirador da INTZ, vários vídeos jogando com atiradores"
+    },
+    {
+     "name": "brTT",
+     "where": "Twitch e YouTube",
+     "note": "maior nome da rota inferior do Brasil"
+    }
+   ],
+   "utility": [
+    {
+     "name": "esA",
+     "where": "Twitch e YouTube",
+     "note": "suporte da paiN, gameplays de solo queue"
+    },
+    {
+     "name": "Ceos",
+     "where": "Twitch",
+     "note": "um dos melhores suportes do CBLOL"
+    }
+   ]
+  },
+  "role_intl": {
+   "top": [
+    {
+     "name": "Thebausffs",
+     "where": "Twitch e YouTube",
+     "note": "estilo agressivo no topo"
+    },
+    {
+     "name": "Hashinshin",
+     "where": "Twitch e YouTube",
+     "note": "lutadores do topo"
+    }
+   ],
+   "jungle": [
+    {
+     "name": "Tarzaned",
+     "where": "Twitch e YouTube",
+     "note": "caçador de alto elo"
+    },
+    {
+     "name": "Agurin",
+     "where": "Twitch e YouTube",
+     "note": "um dos caçadores mais altos da Europa"
+    }
+   ],
+   "middle": [
+    {
+     "name": "Faker",
+     "where": "Twitch e YouTube",
+     "note": "o maior jogador da história, meio da T1"
+    },
+    {
+     "name": "LL Stylish",
+     "where": "Twitch e YouTube",
+     "note": "assassinos do meio"
+    }
+   ],
+   "bottom": [
+    {
+     "name": "Doublelift",
+     "where": "Twitch e YouTube",
+     "note": "lenda dos atiradores na América do Norte"
+    },
+    {
+     "name": "Rekkles",
+     "where": "Twitch e YouTube",
+     "note": "um dos maiores atiradores da Europa"
+    }
+   ],
+   "utility": [
+    {
+     "name": "Aphromoo",
+     "where": "Twitch e YouTube",
+     "note": "suporte campeão da LCS"
+    },
+    {
+     "name": "CoreJJ",
+     "where": "Twitch",
+     "note": "suporte campeão mundial"
+    }
+   ]
+  },
+  "br_all": [
+   {
+    "name": "Mylon",
+    "where": "Twitch e YouTube",
+    "note": "streamer brasileiro que joga com vários campeões e rotas"
+   }
+  ],
+  "general": [
+   {
+    "name": "Skill Capped",
+    "where": "YouTube",
+    "note": "guias curtos de campeões, rotas e fundamentos (em inglês)"
+   },
+   {
+    "name": "Coach Curtis",
+    "where": "YouTube",
+    "note": "análises de partidas e dicas para subir de elo (em inglês)"
+   }
+  ]
+ },
+ "pros": {
+  "bios": {
+   "Faker": "Meio da T1 (Coreia) desde 2013. Maior vencedor da história, com vários títulos mundiais.",
+   "Keria": "Suporte da T1 (Coreia), campeão mundial e famoso por escolhas criativas.",
+   "Chovy": "Meio da Gen.G (Coreia), conhecido pelo farm perfeito e pela fase de rotas.",
+   "Knight": "Meio da BLG e da TES (China), um dos melhores meios da LPL.",
+   "ShowMaker": "Meio da DWG KIA (Coreia), campeão mundial em 2020.",
+   "Canyon": "Caçador da DWG KIA e da Gen.G (Coreia), campeão mundial em 2020.",
+   "Oner": "Caçador da T1 (Coreia), campeão mundial.",
+   "TheShy": "Topo da Invictus Gaming (China), campeão mundial em 2018.",
+   "Zeus": "Topo da T1 e da HLE (Coreia), campeão mundial.",
+   "Bin": "Topo da BLG (China), famoso pela mecânica e pelos duelos.",
+   "Kiin": "Topo da Gen.G e da Afreeca (Coreia), muito sólido em campeões de duelo.",
+   "Kingen": "Topo da DRX (Coreia), campeão mundial em 2022.",
+   "Ruler": "Atirador da Samsung, da JDG e da Gen.G, campeão mundial em 2017.",
+   "Viper": "Atirador da EDG e da HLE, campeão mundial em 2021.",
+   "Gumayusi": "Atirador da T1 (Coreia), campeão mundial.",
+   "Deft": "Atirador da DRX (Coreia), campeão mundial em 2022.",
+   "Peyz": "Atirador da Gen.G (Coreia), da nova geração da LCK.",
+   "Uzi": "Atirador da RNG (China), um dos maiores atiradores da história.",
+   "JackeyLove": "Atirador da IG e da TES (China), campeão mundial em 2018.",
+   "Rekkles": "Atirador da Fnatic (Europa), um dos maiores da história europeia.",
+   "Hans Sama": "Atirador da Rogue, da G2 e da Team Liquid (Europa e América do Norte).",
+   "Bang": "Atirador da SKT (Coreia), bicampeão mundial em 2015 e 2016.",
+   "Imp": "Atirador da Samsung White (Coreia), campeão mundial em 2014.",
+   "Doinb": "Meio da FPX (China), campeão mundial em 2019, famoso por campeões fora do comum no meio.",
+   "Rookie": "Meio da Invictus Gaming (China), campeão mundial em 2018.",
+   "Crown": "Meio da Samsung Galaxy (Coreia), campeão mundial em 2017.",
+   "Scout": "Meio da EDG (China), campeão mundial em 2021.",
+   "Jensen": "Meio da Cloud9 e da Team Liquid (América do Norte).",
+   "Caps": "Meio da G2 (Europa), vários títulos europeus e finais mundiais.",
+   "Froggen": "Meio histórico da Europa (CLG.EU e Alliance), famoso pela Anivia.",
+   "Bjergsen": "Meio da TSM e da Team Liquid (América do Norte), vários títulos da LCS.",
+   "xPeke": "Meio da Fnatic (Europa), campeão mundial na primeira temporada.",
+   "Westdoor": "Meio da ahq (Taiwan), conhecido pelo Fizz.",
+   "BeryL": "Suporte da DRX e da DWG KIA (Coreia), bicampeão mundial.",
+   "Ming": "Suporte da RNG (China), campeão do MSI.",
+   "Meiko": "Suporte da EDG (China), campeão mundial em 2021.",
+   "CoreJJ": "Suporte da Samsung e da Team Liquid, campeão mundial em 2017.",
+   "Lehends": "Suporte da Gen.G e da Griffin (Coreia), conhecido por escolhas incomuns.",
+   "Hylissang": "Suporte da Fnatic (Europa), estilo agressivo e iniciações arriscadas.",
+   "Wolf": "Suporte da SKT (Coreia), bicampeão mundial.",
+   "Missing": "Suporte da JDG (China), campeão da LPL.",
+   "MadLife": "Suporte histórico da CJ Entus (Coreia), lenda dos puxões de Blitzcrank e Thresh.",
+   "Peanut": "Caçador da SKT, da Gen.G e da HLE (Coreia).",
+   "Kanavi": "Caçador da JDG (China), campeão da LPL e do MSI.",
+   "Clearlove": "Caçador histórico da EDG (China), vários títulos na LPL.",
+   "Bengi": "Caçador da SKT (Coreia), tricampeão mundial.",
+   "Ambition": "Ex-meio e caçador da Samsung Galaxy, campeão mundial em 2017.",
+   "Inspired": "Caçador da Rogue e da FlyQuest (Europa e América do Norte).",
+   "InSec": "Caçador da KT (Coreia), criador do famoso 'insec' de Lee Sin.",
+   "Meteos": "Caçador da Cloud9 (América do Norte), vários títulos da LCS.",
+   "Malrang": "Caçador da Rogue e da Gen.G.",
+   "Levi": "Caçador da GAM (Vietnã), o jogador mais famoso do Vietnã.",
+   "Selfmade": "Caçador da Fnatic (Europa), conhecido pela Evelynn.",
+   "Reignover": "Caçador da Fnatic e da Immortals.",
+   "Xmithie": "Caçador da CLG e da Team Liquid (América do Norte).",
+   "Wei": "Caçador da RNG (China), campeão do MSI.",
+   "Pyosik": "Caçador da DRX (Coreia), campeão mundial em 2022.",
+   "Kikis": "Caçador e topo europeu, conhecido por escolhas inesperadas.",
+   "Shanji": "Caçador da LPL conhecido pelo Udyr.",
+   "Impact": "Topo da SKT e da Team Liquid, campeão mundial em 2013.",
+   "Letme": "Topo da RNG (China), referência em tanques.",
+   "369": "Topo da JDG e da TES (China), campeão da LPL.",
+   "Wunder": "Topo da G2 e da Fnatic (Europa).",
+   "Khan": "Topo da Longzhu e da SKT (Coreia).",
+   "Smeb": "Topo da ROX Tigers e da KT (Coreia).",
+   "Nuguri": "Topo da DWG KIA (Coreia), campeão mundial em 2020.",
+   "MaRin": "Topo da SKT (Coreia), campeão e MVP do Mundial de 2015.",
+   "CuVee": "Topo da Samsung Galaxy (Coreia), campeão mundial em 2017.",
+   "Looper": "Topo da Samsung White (Coreia), campeão mundial em 2014.",
+   "Adam": "Topo europeu da BDS e da Fnatic, famoso pelo Garen.",
+   "Bwipo": "Topo e caçador da Fnatic e da Team Liquid.",
+   "Tabe": "Suporte chinês que popularizou a Annie suporte no Mundial de 2013.",
+   "Likkrit": "Suporte da Albus NoX Luna (Rússia), sensação do Mundial de 2016 de Brand.",
+   "Alex Ich": "Meio da Moscow Five e da Gambit Gaming (Rússia), famoso pelo Kha'Zix no meio.",
+   "Genja": "Atirador da Gambit Gaming (Rússia), conhecido pelo Kog'Maw.",
+   "Diamondprox": "Caçador da Gambit Gaming (Rússia).",
+   "Edward": "Suporte da Gambit Gaming (Rússia), conhecido pela Sona.",
+   "Gryffinn": "Caçador da América do Norte, conhecido pela Shyvana.",
+   "Xerxe": "Caçador europeu da Unicorns of Love e da Splyce.",
+   "Ikssu": "Topo coreano conhecido pela Illaoi.",
+   "Ning": "Caçador da Invictus Gaming (China), campeão mundial em 2018.",
+   "Bdd": "Meio da Gen.G e da KT (Coreia).",
+   "Huhi": "Meio da CLG (América do Norte), primeiro Aurelion Sol num Mundial.",
+   "Fly": "Meio coreano conhecido pelo Aurelion Sol.",
+   "Yike": "Caçador da G2 (Europa).",
+   "Zeka": "Meio da DRX e da HLE (Coreia), campeão mundial em 2022.",
+   "Mireu": "Meio coreano conhecido pelo Sylas.",
+   "Doran": "Topo da T1 (Coreia).",
+   "Ghost": "Atirador da Samsung e da DWG KIA (Coreia), campeão mundial em 2020.",
+   "Shy": "Jogador lembrado por jogadas com Singed e Malphite em eventos internacionais.",
+   "Drututt": "Ex-profissional e streamer europeu, popularizou o Akshan.",
+   "Agurin": "Caçador e streamer europeu, já foi top 1 do servidor europeu de Elise e Jarvan IV.",
+   "Godly Polo": "Criador de conteúdo focado em Kindred.",
+   "Harambe": "Criador da América do Norte dedicado ao Wukong.",
+   "Airflash": "Criador de conteúdo de Wukong.",
+   "Federals1": "Criador norte-americano especialista em Mordekaiser.",
+   "Tinjus": "Criador de guias de Kha'Zix na selva.",
+   "Damir": "Criador de guias de caçadores.",
+   "Kronos": "Criador de conteúdo de Malzahar.",
+   "Balagan": "Criador de conteúdo de Malzahar.",
+   "Robo": "Topo da paiN Gaming, maior campeão da história do CBLOL, com 7 títulos.",
+   "Tinowns": "Meio da paiN Gaming, hexacampeão brasileiro.",
+   "Kami": "Meio histórico da paiN Gaming, ícone do LoL brasileiro.",
+   "Revolta": "Caçador histórico da paiN Gaming, lenda do cenário nacional.",
+   "brTT": "Atirador hexacampeão brasileiro (paiN, RED Canids, Flamengo).",
+   "TitaN": "Atirador pentacampeão brasileiro, estilo agressivo.",
+   "micaO": "Ex-atirador da INTZ, campeão do CBLOL e destaque no Mundial de 2016.",
+   "DudsTheBoy": "Atirador do CBLOL.",
+   "Netuno": "Atirador da nova geração do CBLOL.",
+   "Duduhh": "Atirador da LOS, campeão em 2026.",
+   "RedBert": "Suporte pentacampeão brasileiro.",
+   "Ceos": "Suporte da paiN Gaming, um dos melhores suportes do CBLOL.",
+   "Loop": "Suporte histórico do CBLOL.",
+   "Damage": "Suporte do CBLOL.",
+   "Professor": "Suporte do CBLOL.",
+   "esA": "Suporte da paiN Gaming e streamer de solo queue.",
+   "JoJo": "Meio e suporte do CBLOL (FURIA), conhecido pelos magos.",
+   "Ackerman": "Suporte da LOS, campeão em 2026.",
+   "Yang": "Topo multicampeão pela INTZ.",
+   "Guigo": "Topo do CBLOL, muito sólido em tanques.",
+   "fNb": "Topo do CBLOL.",
+   "Tay": "Topo do CBLOL.",
+   "Zest": "Topo da LOS, destaque em 2026.",
+   "CarioK": "Caçador da paiN Gaming.",
+   "Aegis": "Caçador do CBLOL.",
+   "Yampi": "Caçador do CBLOL.",
+   "Minerva": "Caçador do CBLOL.",
+   "Ranger": "Caçador bicampeão do CBLOL pela KaBuM!.",
+   "dyNquedo": "Meio do CBLOL, aposentado em 2025.",
+   "Envy": "Meio do CBLOL.",
+   "Grevthar": "Meio do CBLOL.",
+   "Hauz": "Meio do CBLOL.",
+   "Jukes": "Ex-meio do CBLOL e streamer, famoso pela Riven e pela Irelia.",
+   "Guiven": "Criador de conteúdo brasileiro, mono Irelia.",
+   "Kennzy": "Criador de conteúdo brasileiro, conhecido pelo Fiddlesticks.",
+   "Berg": "Streamer brasileiro, referência na selva de Fiddlesticks.",
+   "Dick LOL": "Criador brasileiro de guias de Fiddlesticks.",
+   "Raazgriz": "Criador brasileiro, o mais conhecido jogando de Cho'Gath no alto elo.",
+   "Ekko Mineiro": "Criador brasileiro de vídeos educativos de Ekko.",
+   "Kaizer Morde": "Criador brasileiro especialista em Mordekaiser.",
+   "Mestre dos Magos": "Streamer brasileiro associado ao Nocturne.",
+   "Vento": "Mono Nidalee brasileiro, referência histórica na selva.",
+   "Brunox": "Streamer brasileiro que joga quase só de Zac.",
+   "Keio": "Criador brasileiro, mono Evelynn e Nunu, já foi desafiante.",
+   "Baracck Oganja": "Criador brasileiro, especialista em Graves e Fiora.",
+   "MatheusBT": "Criador brasileiro, top 1 Master Yi e referência em Singed.",
+   "Dupa From Bahia": "Mono Twisted Fate brasileiro que chegou ao topo da tabela.",
+   "QiyanaZedZed": "Mono Qiyana brasileiro do alto elo.",
+   "Jovirone": "Streamer brasileiro de Kha'Zix e Nidalee na selva.",
+   "Nicole Diretora": "Streamer brasileira associada à LeBlanc.",
+   "Riyuuka": "Criadora brasileira de conteúdo de suporte, com Nami."
+  },
+  "links": {
+   "Annie": [
+    {
+     "name": "Tabe",
+     "region": "intl",
+     "id": "WR-9aFOkJKM",
+     "title": "Royal Club vs Fnatic, jogo 4 da semifinal do Mundial 2013 (Annie suporte)"
+    }
+   ],
+   "Brand": [
+    {
+     "name": "Likkrit",
+     "region": "intl",
+     "id": "3I9dDl10W1A",
+     "title": "Worlds Feature: Likkrit Sets Worlds On Fire"
+    }
+   ],
+   "Briar": [
+    {
+     "name": "Canyon",
+     "region": "intl"
+    },
+    {
+     "name": "Oner",
+     "region": "intl"
+    }
+   ],
+   "Cassiopeia": [
+    {
+     "name": "Chovy",
+     "region": "intl"
+    },
+    {
+     "name": "Faker",
+     "region": "intl"
+    },
+    {
+     "name": "dyNquedo",
+     "region": "br"
+    },
+    {
+     "name": "Envy",
+     "region": "br"
+    }
+   ],
+   "Cho'Gath": [
+    {
+     "name": "Raazgriz",
+     "region": "br",
+     "id": "gVXNuHcew78",
+     "title": "Guia definitivo: como jogar de Cho'Gath ADC"
+    },
+    {
+     "name": "Letme",
+     "region": "intl"
+    },
+    {
+     "name": "Impact",
+     "region": "intl"
+    }
+   ],
+   "Corki": [
+    {
+     "name": "Chovy",
+     "region": "intl"
+    },
+    {
+     "name": "Knight",
+     "region": "intl"
+    },
+    {
+     "name": "Faker",
+     "region": "intl"
+    }
+   ],
+   "Dr. Mundo": [
+    {
+     "name": "Kiin",
+     "region": "intl"
+    },
+    {
+     "name": "Kingen",
+     "region": "intl"
+    }
+   ],
+   "Ekko": [
+    {
+     "name": "Ekko Mineiro",
+     "region": "br"
+    },
+    {
+     "name": "Jensen",
+     "region": "intl"
+    },
+    {
+     "name": "Knight",
+     "region": "intl"
+    }
+   ],
+   "Elise": [
+    {
+     "name": "Minerva",
+     "region": "br"
+    },
+    {
+     "name": "Ranger",
+     "region": "br"
+    },
+    {
+     "name": "Bengi",
+     "region": "intl"
+    },
+    {
+     "name": "Meteos",
+     "region": "intl"
+    },
+    {
+     "name": "Agurin",
+     "region": "intl"
+    }
+   ],
+   "Fiddlesticks": [
+    {
+     "name": "Kennzy",
+     "region": "br",
+     "id": "kxrgXafhMs0",
+     "title": "Como me tornei o top 1 Fiddlesticks (sem segredos)"
+    },
+    {
+     "name": "Berg",
+     "region": "br"
+    },
+    {
+     "name": "Dick LOL",
+     "region": "br"
+    },
+    {
+     "name": "Inspired",
+     "region": "intl"
+    },
+    {
+     "name": "InSec",
+     "region": "intl"
+    }
+   ],
+   "Heimerdinger": [
+    {
+     "name": "BeryL",
+     "region": "intl"
+    },
+    {
+     "name": "Keria",
+     "region": "intl"
+    }
+   ],
+   "Hwei": [
+    {
+     "name": "Chovy",
+     "region": "intl"
+    },
+    {
+     "name": "Knight",
+     "region": "intl"
+    }
+   ],
+   "Irelia": [
+    {
+     "name": "Guiven",
+     "region": "br",
+     "id": "xcZc93HTS-0",
+     "title": "O guia definitivo pra você subir de elo com Irelia"
+    },
+    {
+     "name": "Jukes",
+     "region": "br"
+    },
+    {
+     "name": "Chovy",
+     "region": "intl"
+    },
+    {
+     "name": "TheShy",
+     "region": "intl"
+    }
+   ],
+   "Ivern": [
+    {
+     "name": "Malrang",
+     "region": "intl"
+    },
+    {
+     "name": "Levi",
+     "region": "intl"
+    }
+   ],
+   "Jarvan IV": [
+    {
+     "name": "Revolta",
+     "region": "br"
+    },
+    {
+     "name": "Ambition",
+     "region": "intl"
+    },
+    {
+     "name": "Canyon",
+     "region": "intl"
+    }
+   ],
+   "Karthus": [
+    {
+     "name": "Canyon",
+     "region": "intl"
+    },
+    {
+     "name": "Selfmade",
+     "region": "intl"
+    }
+   ],
+   "Kennen": [
+    {
+     "name": "Yang",
+     "region": "br"
+    },
+    {
+     "name": "Smeb",
+     "region": "intl"
+    },
+    {
+     "name": "Nuguri",
+     "region": "intl"
+    }
+   ],
+   "Kha'Zix": [
+    {
+     "name": "Jovirone",
+     "region": "br"
+    },
+    {
+     "name": "Minerva",
+     "region": "br"
+    },
+    {
+     "name": "Ambition",
+     "region": "intl"
+    },
+    {
+     "name": "Alex Ich",
+     "region": "intl"
+    },
+    {
+     "name": "Tinjus",
+     "region": "intl"
+    },
+    {
+     "name": "Damir",
+     "region": "intl"
+    }
+   ],
+   "Kled": [
+    {
+     "name": "Doinb",
+     "region": "intl"
+    }
+   ],
+   "Leona": [
+    {
+     "name": "RedBert",
+     "region": "br"
+    },
+    {
+     "name": "Ceos",
+     "region": "br"
+    },
+    {
+     "name": "BeryL",
+     "region": "intl"
+    },
+    {
+     "name": "Ming",
+     "region": "intl"
+    }
+   ],
+   "Lillia": [
+    {
+     "name": "CarioK",
+     "region": "br"
+    },
+    {
+     "name": "Canyon",
+     "region": "intl"
+    },
+    {
+     "name": "Kanavi",
+     "region": "intl"
+    }
+   ],
+   "Lissandra": [
+    {
+     "name": "Tinowns",
+     "region": "br"
+    },
+    {
+     "name": "Grevthar",
+     "region": "br"
+    },
+    {
+     "name": "Faker",
+     "region": "intl"
+    },
+    {
+     "name": "ShowMaker",
+     "region": "intl"
+    }
+   ],
+   "Malphite": [
+    {
+     "name": "Impact",
+     "region": "intl"
+    },
+    {
+     "name": "Shy",
+     "region": "intl"
+    }
+   ],
+   "Malzahar": [
+    {
+     "name": "Crown",
+     "region": "intl"
+    },
+    {
+     "name": "Kronos",
+     "region": "intl"
+    },
+    {
+     "name": "Balagan",
+     "region": "intl"
+    }
+   ],
+   "Mel": [
+    {
+     "name": "Chovy",
+     "region": "intl"
+    },
+    {
+     "name": "Faker",
+     "region": "intl"
+    }
+   ],
+   "Milio": [
+    {
+     "name": "Keria",
+     "region": "intl"
+    },
+    {
+     "name": "Missing",
+     "region": "intl"
+    }
+   ],
+   "Mordekaiser": [
+    {
+     "name": "Kaizer Morde",
+     "region": "br"
+    },
+    {
+     "name": "369",
+     "region": "intl"
+    },
+    {
+     "name": "Wunder",
+     "region": "intl"
+    },
+    {
+     "name": "Federals1",
+     "region": "intl"
+    }
+   ],
+   "Morgana": [
+    {
+     "name": "Professor",
+     "region": "br"
+    },
+    {
+     "name": "esA",
+     "region": "br"
+    },
+    {
+     "name": "CoreJJ",
+     "region": "intl"
+    },
+    {
+     "name": "Keria",
+     "region": "intl"
+    }
+   ],
+   "Naafiri": [
+    {
+     "name": "Chovy",
+     "region": "intl"
+    },
+    {
+     "name": "ShowMaker",
+     "region": "intl"
+    }
+   ],
+   "Nami": [
+    {
+     "name": "Riyuuka",
+     "region": "br"
+    },
+    {
+     "name": "JoJo",
+     "region": "br"
+    },
+    {
+     "name": "Keria",
+     "region": "intl"
+    },
+    {
+     "name": "Meiko",
+     "region": "intl"
+    }
+   ],
+   "Nasus": [
+    {
+     "name": "Khan",
+     "region": "intl"
+    }
+   ],
+   "Nautilus": [
+    {
+     "name": "RedBert",
+     "region": "br"
+    },
+    {
+     "name": "Doinb",
+     "region": "intl"
+    },
+    {
+     "name": "Ming",
+     "region": "intl"
+    }
+   ],
+   "Neeko": [
+    {
+     "name": "ShowMaker",
+     "region": "intl"
+    },
+    {
+     "name": "Faker",
+     "region": "intl"
+    }
+   ],
+   "Nilah": [
+    {
+     "name": "Netuno",
+     "region": "br"
+    },
+    {
+     "name": "Gumayusi",
+     "region": "intl"
+    },
+    {
+     "name": "Hans Sama",
+     "region": "intl"
+    }
+   ],
+   "Nocturne": [
+    {
+     "name": "Mestre dos Magos",
+     "region": "br"
+    },
+    {
+     "name": "Aegis",
+     "region": "br"
+    },
+    {
+     "name": "CarioK",
+     "region": "br"
+    },
+    {
+     "name": "Oner",
+     "region": "intl"
+    },
+    {
+     "name": "Levi",
+     "region": "intl"
+    },
+    {
+     "name": "Yampi",
+     "region": "br"
+    }
+   ],
+   "Nunu e Willump": [
+    {
+     "name": "Keio",
+     "region": "br"
+    },
+    {
+     "name": "Bengi",
+     "region": "intl"
+    }
+   ],
+   "Olaf": [
+    {
+     "name": "Robo",
+     "region": "br"
+    },
+    {
+     "name": "Reignover",
+     "region": "intl"
+    },
+    {
+     "name": "Adam",
+     "region": "intl"
+    }
+   ],
+   "Pantheon": [
+    {
+     "name": "BeryL",
+     "region": "intl"
+    },
+    {
+     "name": "Doinb",
+     "region": "intl"
+    }
+   ],
+   "Qiyana": [
+    {
+     "name": "QiyanaZedZed",
+     "region": "br"
+    },
+    {
+     "name": "ShowMaker",
+     "region": "intl"
+    },
+    {
+     "name": "Canyon",
+     "region": "intl"
+    }
+   ],
+   "Quinn": [
+    {
+     "name": "TheShy",
+     "region": "intl"
+    },
+    {
+     "name": "Khan",
+     "region": "intl"
+    }
+   ],
+   "Rek'Sai": [
+    {
+     "name": "Clearlove",
+     "region": "intl"
+    },
+    {
+     "name": "Peanut",
+     "region": "intl"
+    }
+   ],
+   "Rell": [
+    {
+     "name": "Keria",
+     "region": "intl"
+    },
+    {
+     "name": "Ming",
+     "region": "intl"
+    }
+   ],
+   "Rumble": [
+    {
+     "name": "Yang",
+     "region": "br"
+    },
+    {
+     "name": "MaRin",
+     "region": "intl"
+    },
+    {
+     "name": "TheShy",
+     "region": "intl"
+    }
+   ],
+   "Samira": [
+    {
+     "name": "Duduhh",
+     "region": "br"
+    },
+    {
+     "name": "JackeyLove",
+     "region": "intl"
+    },
+    {
+     "name": "Hans Sama",
+     "region": "intl"
+    }
+   ],
+   "Sejuani": [
+    {
+     "name": "Revolta",
+     "region": "br"
+    },
+    {
+     "name": "Xmithie",
+     "region": "intl"
+    },
+    {
+     "name": "Oner",
+     "region": "intl"
+    }
+   ],
+   "Senna": [
+    {
+     "name": "DudsTheBoy",
+     "region": "br"
+    },
+    {
+     "name": "Rekkles",
+     "region": "intl"
+    },
+    {
+     "name": "Gumayusi",
+     "region": "intl"
+    }
+   ],
+   "Sett": [
+    {
+     "name": "BeryL",
+     "region": "intl"
+    },
+    {
+     "name": "Zeus",
+     "region": "intl"
+    }
+   ],
+   "Shaco": [
+    {
+     "name": "Kikis",
+     "region": "intl"
+    }
+   ],
+   "Shen": [
+    {
+     "name": "Guigo",
+     "region": "br"
+    },
+    {
+     "name": "Impact",
+     "region": "intl"
+    },
+    {
+     "name": "Kiin",
+     "region": "intl"
+    }
+   ],
+   "Singed": [
+    {
+     "name": "MatheusBT",
+     "region": "br"
+    },
+    {
+     "name": "Looper",
+     "region": "intl"
+    },
+    {
+     "name": "Lehends",
+     "region": "intl"
+    }
+   ],
+   "Sivir": [
+    {
+     "name": "brTT",
+     "region": "br"
+    },
+    {
+     "name": "Rekkles",
+     "region": "intl"
+    },
+    {
+     "name": "Bang",
+     "region": "intl"
+    }
+   ],
+   "Smolder": [
+    {
+     "name": "Chovy",
+     "region": "intl"
+    },
+    {
+     "name": "Peyz",
+     "region": "intl"
+    }
+   ],
+   "Soraka": [
+    {
+     "name": "JoJo",
+     "region": "br"
+    },
+    {
+     "name": "Lehends",
+     "region": "intl"
+    },
+    {
+     "name": "Hylissang",
+     "region": "intl"
+    }
+   ],
+   "Swain": [
+    {
+     "name": "Bwipo",
+     "region": "intl"
+    },
+    {
+     "name": "Viper",
+     "region": "intl"
+    }
+   ],
+   "Tahm Kench": [
+    {
+     "name": "Loop",
+     "region": "br"
+    },
+    {
+     "name": "CoreJJ",
+     "region": "intl"
+    },
+    {
+     "name": "Meiko",
+     "region": "intl"
+    }
+   ],
+   "Taric": [
+    {
+     "name": "BeryL",
+     "region": "intl"
+    },
+    {
+     "name": "CoreJJ",
+     "region": "intl"
+    }
+   ],
+   "Tristana": [
+    {
+     "name": "TitaN",
+     "region": "br"
+    },
+    {
+     "name": "Chovy",
+     "region": "intl"
+    },
+    {
+     "name": "Ruler",
+     "region": "intl"
+    }
+   ],
+   "Trundle": [
+    {
+     "name": "Canyon",
+     "region": "intl"
+    },
+    {
+     "name": "Zeus",
+     "region": "intl"
+    }
+   ],
+   "Tryndamere": [
+    {
+     "name": "Chovy",
+     "region": "intl"
+    },
+    {
+     "name": "Adam",
+     "region": "intl"
+    }
+   ],
+   "Vex": [
+    {
+     "name": "ShowMaker",
+     "region": "intl"
+    },
+    {
+     "name": "Faker",
+     "region": "intl"
+    }
+   ],
+   "Wukong": [
+    {
+     "name": "Aegis",
+     "region": "br"
+    },
+    {
+     "name": "Canyon",
+     "region": "intl"
+    },
+    {
+     "name": "Oner",
+     "region": "intl"
+    },
+    {
+     "name": "Harambe",
+     "region": "intl"
+    },
+    {
+     "name": "Airflash",
+     "region": "intl"
+    },
+    {
+     "name": "Yampi",
+     "region": "br"
+    }
+   ],
+   "Xerath": [
+    {
+     "name": "Faker",
+     "region": "intl"
+    },
+    {
+     "name": "Crown",
+     "region": "intl"
+    }
+   ],
+   "Xin Zhao": [
+    {
+     "name": "Revolta",
+     "region": "br"
+    },
+    {
+     "name": "Wei",
+     "region": "intl"
+    },
+    {
+     "name": "Oner",
+     "region": "intl"
+    }
+   ],
+   "Yorick": [
+    {
+     "name": "Bwipo",
+     "region": "intl"
+    },
+    {
+     "name": "Wunder",
+     "region": "intl"
+    }
+   ],
+   "Yuumi": [
+    {
+     "name": "Ackerman",
+     "region": "br"
+    },
+    {
+     "name": "Meiko",
+     "region": "intl"
+    },
+    {
+     "name": "BeryL",
+     "region": "intl"
+    }
+   ],
+   "Zac": [
+    {
+     "name": "Brunox",
+     "region": "br"
+    },
+    {
+     "name": "Meteos",
+     "region": "intl"
+    },
+    {
+     "name": "Peanut",
+     "region": "intl"
+    }
+   ],
+   "Ziggs": [
+    {
+     "name": "Ghost",
+     "region": "intl"
+    },
+    {
+     "name": "Deft",
+     "region": "intl"
+    }
+   ],
+   "Zyra": [
+    {
+     "name": "CoreJJ",
+     "region": "intl"
+    },
+    {
+     "name": "Wolf",
+     "region": "intl"
+    }
+   ],
+   "Akshan": [
+    {
+     "name": "Zeus",
+     "region": "intl"
+    },
+    {
+     "name": "Drututt",
+     "region": "intl"
+    }
+   ],
+   "Blitzcrank": [
+    {
+     "name": "Professor",
+     "region": "br"
+    },
+    {
+     "name": "MadLife",
+     "region": "intl",
+     "id": "5aaTaJ64wWw",
+     "title": "Best of MadLife"
+    }
+   ],
+   "Braum": [
+    {
+     "name": "Loop",
+     "region": "br"
+    },
+    {
+     "name": "Keria",
+     "region": "intl"
+    },
+    {
+     "name": "Hylissang",
+     "region": "intl"
+    }
+   ],
+   "Caitlyn": [
+    {
+     "name": "TitaN",
+     "region": "br"
+    },
+    {
+     "name": "Gumayusi",
+     "region": "intl"
+    },
+    {
+     "name": "Deft",
+     "region": "intl"
+    }
+   ],
+   "Diana": [
+    {
+     "name": "Canyon",
+     "region": "intl"
+    }
+   ],
+   "Fiora": [
+    {
+     "name": "Baracck Oganja",
+     "region": "br"
+    },
+    {
+     "name": "Tay",
+     "region": "br"
+    },
+    {
+     "name": "TheShy",
+     "region": "intl"
+    },
+    {
+     "name": "Bin",
+     "region": "intl"
+    }
+   ],
+   "Galio": [
+    {
+     "name": "Tinowns",
+     "region": "br"
+    },
+    {
+     "name": "Grevthar",
+     "region": "br"
+    },
+    {
+     "name": "Faker",
+     "region": "intl"
+    }
+   ],
+   "Gangplank": [
+    {
+     "name": "Zest",
+     "region": "br"
+    },
+    {
+     "name": "Bin",
+     "region": "intl"
+    },
+    {
+     "name": "Kiin",
+     "region": "intl"
+    }
+   ],
+   "Gnar": [
+    {
+     "name": "Robo",
+     "region": "br"
+    },
+    {
+     "name": "Zeus",
+     "region": "intl"
+    },
+    {
+     "name": "CuVee",
+     "region": "intl"
+    }
+   ],
+   "Jayce": [
+    {
+     "name": "Zeus",
+     "region": "intl"
+    },
+    {
+     "name": "TheShy",
+     "region": "intl"
+    },
+    {
+     "name": "Rookie",
+     "region": "intl"
+    }
+   ],
+   "Jhin": [
+    {
+     "name": "Ruler",
+     "region": "intl"
+    },
+    {
+     "name": "Viper",
+     "region": "intl"
+    }
+   ],
+   "Jinx": [
+    {
+     "name": "brTT",
+     "region": "br"
+    },
+    {
+     "name": "Deft",
+     "region": "intl"
+    },
+    {
+     "name": "Gumayusi",
+     "region": "intl"
+    }
+   ],
+   "Kindred": [
+    {
+     "name": "CarioK",
+     "region": "br"
+    },
+    {
+     "name": "Pyosik",
+     "region": "intl"
+    },
+    {
+     "name": "Canyon",
+     "region": "intl"
+    },
+    {
+     "name": "Godly Polo",
+     "region": "intl"
+    }
+   ],
+   "LeBlanc": [
+    {
+     "name": "Nicole Diretora",
+     "region": "br"
+    },
+    {
+     "name": "Tinowns",
+     "region": "br"
+    },
+    {
+     "name": "Faker",
+     "region": "intl",
+     "id": "pz-rj1P3ybA",
+     "title": "SKT T1 Faker LeBlanc Highlights 2014"
+    },
+    {
+     "name": "Rookie",
+     "region": "intl"
+    }
+   ],
+   "Lucian": [
+    {
+     "name": "TitaN",
+     "region": "br"
+    },
+    {
+     "name": "Ruler",
+     "region": "intl"
+    },
+    {
+     "name": "Viper",
+     "region": "intl"
+    },
+    {
+     "name": "Uzi",
+     "region": "intl"
+    }
+   ],
+   "Nidalee": [
+    {
+     "name": "Vento",
+     "region": "br"
+    },
+    {
+     "name": "Jovirone",
+     "region": "br"
+    },
+    {
+     "name": "CarioK",
+     "region": "br"
+    },
+    {
+     "name": "Canyon",
+     "region": "intl",
+     "id": "KBS0tQyd6G0",
+     "title": "Canyon de Nidalee na selva contra Lee Sin, Challenger da Coreia"
+    },
+    {
+     "name": "Peanut",
+     "region": "intl"
+    }
+   ],
+   "Ornn": [
+    {
+     "name": "Guigo",
+     "region": "br"
+    },
+    {
+     "name": "fNb",
+     "region": "br"
+    },
+    {
+     "name": "369",
+     "region": "intl"
+    },
+    {
+     "name": "Letme",
+     "region": "intl"
+    }
+   ],
+   "Rakan": [
+    {
+     "name": "RedBert",
+     "region": "br"
+    },
+    {
+     "name": "Keria",
+     "region": "intl"
+    },
+    {
+     "name": "BeryL",
+     "region": "intl"
+    }
+   ],
+   "Renekton": [
+    {
+     "name": "Robo",
+     "region": "br"
+    },
+    {
+     "name": "369",
+     "region": "intl"
+    },
+    {
+     "name": "Bin",
+     "region": "intl"
+    }
+   ],
+   "Ryze": [
+    {
+     "name": "Tinowns",
+     "region": "br"
+    },
+    {
+     "name": "Faker",
+     "region": "intl"
+    },
+    {
+     "name": "Doinb",
+     "region": "intl"
+    }
+   ],
+   "Syndra": [
+    {
+     "name": "Tinowns",
+     "region": "br"
+    },
+    {
+     "name": "Knight",
+     "region": "intl"
+    },
+    {
+     "name": "Chovy",
+     "region": "intl"
+    }
+   ],
+   "Taliyah": [
+    {
+     "name": "Tinowns",
+     "region": "br"
+    },
+    {
+     "name": "dyNquedo",
+     "region": "br"
+    },
+    {
+     "name": "ShowMaker",
+     "region": "intl"
+    },
+    {
+     "name": "Chovy",
+     "region": "intl"
+    }
+   ],
+   "Twisted Fate": [
+    {
+     "name": "Dupa From Bahia",
+     "region": "br",
+     "id": "Qz46XIjIihE",
+     "title": "Twisted Fate jogado por Dopa from Bahia, Grão-Mestre BR"
+    },
+    {
+     "name": "Kami",
+     "region": "br",
+     "id": "x0876rVLAYk",
+     "title": "Quando o Kami resolve jogar de TF com a build lendária"
+    },
+    {
+     "name": "Faker",
+     "region": "intl"
+    },
+    {
+     "name": "ShowMaker",
+     "region": "intl"
+    },
+    {
+     "name": "Doinb",
+     "region": "intl"
+    }
+   ],
+   "Vi": [
+    {
+     "name": "Aegis",
+     "region": "br"
+    },
+    {
+     "name": "Oner",
+     "region": "intl"
+    },
+    {
+     "name": "Canyon",
+     "region": "intl"
+    },
+    {
+     "name": "Yampi",
+     "region": "br"
+    }
+   ],
+   "Viktor": [
+    {
+     "name": "Crown",
+     "region": "intl"
+    },
+    {
+     "name": "Chovy",
+     "region": "intl"
+    }
+   ],
+   "Xayah": [
+    {
+     "name": "micaO",
+     "region": "br"
+    },
+    {
+     "name": "Ruler",
+     "region": "intl"
+    },
+    {
+     "name": "Viper",
+     "region": "intl"
+    }
+   ],
+   "Zed": [
+    {
+     "name": "Faker",
+     "region": "intl",
+     "id": "ZPCfoCVCx3U",
+     "title": "Faker com Zed contra o Zed do Ryu (final da OGN 2013)"
+    }
+   ],
+   "Zeri": [
+    {
+     "name": "Netuno",
+     "region": "br"
+    },
+    {
+     "name": "Ruler",
+     "region": "intl"
+    },
+    {
+     "name": "Peyz",
+     "region": "intl"
+    }
+   ],
+   "Zoe": [
+    {
+     "name": "dyNquedo",
+     "region": "br"
+    },
+    {
+     "name": "Scout",
+     "region": "intl"
+    },
+    {
+     "name": "ShowMaker",
+     "region": "intl"
+    }
+   ],
+   "Twitch": [
+    {
+     "name": "brTT",
+     "region": "br"
+    }
+   ],
+   "Kassadin": [
+    {
+     "name": "Kami",
+     "region": "br"
+    }
+   ],
+   "Zilean": [
+    {
+     "name": "Kami",
+     "region": "br"
+    }
+   ]
+  }
+ },
+ "videos": {
+  "monos_br": {
+   "Teemo": [
+    {
+     "name": "Arthur Lanches",
+     "note": "mono Teemo, já foi top 1 do BR",
+     "id": "q3hKCP7xpTo",
+     "title": "A runa mais danuda pro Teemo"
+    }
+   ],
+   "Graves": [
+    {
+     "name": "Baracck Oganja",
+     "note": "inventor do Graves em todas as rotas",
+     "id": "hOR3_-t07UY",
+     "title": "Oganja, o inventor do Graves em rota"
+    }
+   ],
+   "Darius": [
+    {
+     "name": "Dogashow",
+     "note": "um dos melhores Darius do Brasil",
+     "id": "CIhSTLRLJTE",
+     "title": "Shygo joga duo com o Dogashow"
+    }
+   ],
+   "Lux": [
+    {
+     "name": "Daenerysz",
+     "note": "mono Lux challenger",
+     "id": "yY5kx2UfBWw",
+     "title": "Carregando de Lux no high elo"
+    }
+   ],
+   "Gragas": [
+    {
+     "name": "Gragolandia",
+     "note": "mono Gragas",
+     "id": "xapmajTW_n8",
+     "title": "Essa é a build mais forte do Gragas"
+    }
+   ],
+   "Bard": [
+    {
+     "name": "Cheed",
+     "note": "mono Bardo",
+     "id": "F2yaOsW3GN4",
+     "title": "Com o Cheed fica fácil"
+    }
+   ],
+   "Evelynn": [
+    {
+     "name": "Keio",
+     "note": "mono Evelynn challenger",
+     "id": "70adnhsG9-0",
+     "title": "Como jogar de Evelynn (explicativa)"
+    }
+   ],
+   "Rammus": [
+    {
+     "name": "Lord Semi",
+     "note": "mono Rammus",
+     "id": "VPcpojmGdzc",
+     "title": "Como jogar de Rammus: tutorial completo"
+    }
+   ],
+   "Master Yi": [
+    {
+     "name": "MatheusBT",
+     "note": "top 1 Master Yi do BR",
+     "id": "TRcTSpjahDk",
+     "title": "A melhor runa e build para o Master Yi"
+    }
+   ],
+   "Aurelion Sol": [
+    {
+     "name": "Olkaida",
+     "note": "mono Aurelion Sol",
+     "id": "aJ4TP4SSPGw",
+     "title": "Como realmente jogar de Aurelion e subir de elo"
+    }
+   ],
+   "Talon": [
+    {
+     "name": "Toih",
+     "note": "mono Talon",
+     "id": "8r2dLyeI-RI",
+     "title": "Toih Talon montage"
+    }
+   ],
+   "Janna": [
+    {
+     "name": "Vento Ventania",
+     "note": "mono Janna",
+     "id": "5FHK1Z456nY",
+     "title": "Vento Ventania nas streams"
+    }
+   ],
+   "Jax": [
+    {
+     "name": "Nick Link",
+     "note": "mono Jax",
+     "id": "2VxgyahIO8U",
+     "title": "Como jogar de Jax: o melhor guia"
+    }
+   ],
+   "Twitch": [
+    {
+     "name": "Buero",
+     "note": "mono Twitch",
+     "id": "rhb-ezZMwlw",
+     "title": "Como realmente o Buero joga"
+    }
+   ],
+   "Vayne": [
+    {
+     "name": "Clovão Bengala",
+     "note": "mono Vayne",
+     "id": "PNUO2CqsamQ",
+     "title": "Aqui que pediram 1v9 de Vayne?"
+    },
+    {
+     "name": "Gut3ra",
+     "note": "mono Vayne, gameplays explicativas",
+     "id": "NPfHiDGGnDU",
+     "title": "Como carregar no low elo jogando de Vayne (explicativa)"
+    }
+   ],
+   "Poppy": [
+    {
+     "name": "Filipoppy",
+     "note": "mono Poppy",
+     "id": "mdWyn2yAtsw",
+     "title": "A Poppy mais diferenciada do planeta (Mylon reage)"
+    }
+   ],
+   "Kayn": [
+    {
+     "name": "Luqque",
+     "note": "mono Kayn",
+     "id": "WZ7K3NuI8K0",
+     "title": "Rhaast ou Kayn tanto faz pra ele"
+    }
+   ],
+   "Anivia": [
+    {
+     "name": "Raul Mono Anivia",
+     "note": "mono Anivia",
+     "id": "eXnDBjcz73s",
+     "title": "Takas investiga: o segredo de Raul Mono Anivia"
+    }
+   ],
+   "Ezreal": [
+    {
+     "name": "Ezreality",
+     "note": "mono Ezreal",
+     "id": "pJJQ2ikZUxQ",
+     "title": "Como acabar com um jogo de Ezreal"
+    }
+   ],
+   "Riven": [
+    {
+     "name": "Ungtyrker",
+     "note": "mono Riven",
+     "id": "dHtSQwx-rc4",
+     "title": "Montage do Ungtyrker"
+    }
+   ],
+   "Hecarim": [
+    {
+     "name": "Jugger",
+     "note": "mono Hecarim",
+     "id": "spIwWOZAiM0",
+     "title": "Guia definitivo de Hecarim de Eletrocutar"
+    }
+   ],
+   "Katarina": [
+    {
+     "name": "Paradies",
+     "note": "mono Katarina challenger",
+     "id": "Mc2fG8msKKw",
+     "title": "Paradies Katarina montage"
+    }
+   ],
+   "Vladimir": [
+    {
+     "name": "Kina",
+     "note": "mono Vladimir",
+     "id": "WAbzk2-ZpD8",
+     "title": "Esse é o Kina mono Vladimir"
+    }
+   ],
+   "Taric": [
+    {
+     "name": "Dimilol",
+     "note": "mono Taric",
+     "id": "",
+     "title": ""
+    }
+   ],
+   "Elise": [
+    {
+     "name": "Gabriel Jesus",
+     "note": "mono Elise",
+     "id": "",
+     "title": ""
+    }
+   ],
+   "Karthus": [
+    {
+     "name": "Inferiores",
+     "note": "mono Karthus",
+     "id": "",
+     "title": ""
+    }
+   ],
+   "Thresh": [
+    {
+     "name": "Frepz",
+     "note": "mono Thresh",
+     "id": "F0x4yfehaD8",
+     "title": "Frepz é muito bom de Thresh"
+    }
+   ],
+   "Rengar": [
+    {
+     "name": "Arlon",
+     "note": "mono Rengar",
+     "id": "MgJx157qPlA",
+     "title": "Rengar top do lixo ao luxo"
+    }
+   ],
+   "Azir": [
+    {
+     "name": "iMaaasTeR",
+     "note": "mono Azir",
+     "id": "S64W76CAIjk",
+     "title": "Assim que se carrega um jogo de Azir"
+    }
+   ],
+   "Udyr": [
+    {
+     "name": "Joseph",
+     "note": "mono Udyr e Volibear",
+     "id": "3nFRuUM6M7o",
+     "title": "Como um Udyr pensa para stompar no high elo (explicativa)"
+    }
+   ],
+   "Volibear": [
+    {
+     "name": "Joseph",
+     "note": "mono Udyr e Volibear",
+     "id": "x259tehlgQo",
+     "title": "Volibear AD é muito melhor do que eu pensava"
+    }
+   ],
+   "Garen": [
+    {
+     "name": "Rei do Retorno",
+     "note": "mono Garen challenger",
+     "id": "x73I1PNP9qA",
+     "title": "Guia completo de Garen: dicas, builds e truques"
+    }
+   ],
+   "Draven": [
+    {
+     "name": "DHenr1",
+     "note": "mono Draven",
+     "id": "2yMq9FBrBz8",
+     "title": "Faça isso no nível 1 de Draven e vença mais"
+    },
+    {
+     "name": "Super Xandão",
+     "note": "Draven com gameplay engraçada",
+     "id": "pzcWualaiOc",
+     "title": "O melhor Draven do LoL está de volta"
+    }
+   ],
+   "Aatrox": [
+    {
+     "name": "Inefavel",
+     "note": "mono Aatrox",
+     "id": "GvkSvs6iD3M",
+     "title": "O que você pode aprender com o melhor Aatrox BR"
+    }
+   ],
+   "Akali": [
+    {
+     "name": "Nagasawa",
+     "note": "mono Akali",
+     "id": "el-8cR8SUao",
+     "title": "Como carregar de Akali em 2026"
+    }
+   ]
+  },
+  "pros_br": {
+   "Seraphine": [
+    {
+     "name": "JoJo",
+     "note": "meio do CBLOL",
+     "id": "evDl0b8ZWpY",
+     "title": "O JoJo de Seraphine no CBLOL"
+    }
+   ],
+   "Karma": [
+    {
+     "name": "JoJo",
+     "note": "magos no bot",
+     "id": "WSfdRLLYYyU",
+     "title": "JoJo e os seus maguinhos no bot"
+    }
+   ],
+   "Lulu": [
+    {
+     "name": "JoJo",
+     "note": "magos no bot",
+     "id": "WSfdRLLYYyU",
+     "title": "JoJo e os seus maguinhos no bot"
+    }
+   ],
+   "Kalista": [
+    {
+     "name": "Ceo",
+     "note": "atirador da LOUD",
+     "id": "6O9Yl2aOHhk",
+     "title": "Ceo dando aula de Kalista"
+    }
+   ],
+   "Kai'Sa": [
+    {
+     "name": "Ceo",
+     "note": "atirador da LOUD",
+     "id": "VcIdV-PA6iY",
+     "title": "Ceo, La Víbora (LTA Sul 2025)"
+    }
+   ],
+   "Skarner": [
+    {
+     "name": "Tatu",
+     "note": "caçador da FURIA",
+     "id": "Y7kuEVWq7RQ",
+     "title": "O Tatu de Skarner é o problema da divisão?"
+    }
+   ],
+   "Maokai": [
+    {
+     "name": "CarioK",
+     "note": "caçador da paiN",
+     "id": "u0WRdDhljw0",
+     "title": "CarioK fala sobre o Maokai"
+    }
+   ],
+   "Camille": [
+    {
+     "name": "Guigo",
+     "note": "topo do CBLOL",
+     "id": "d1uwXjspiZU",
+     "title": "Guigo solando de Camille"
+    }
+   ],
+   "Sion": [
+    {
+     "name": "Guigo",
+     "note": "topo do CBLOL",
+     "id": "6ArcO5U5dEI",
+     "title": "Guigo esmaga no CBLOL"
+    }
+   ],
+   "K'Sante": [
+    {
+     "name": "Guigo",
+     "note": "topo do CBLOL",
+     "id": "6ArcO5U5dEI",
+     "title": "Guigo esmaga no CBLOL"
+    }
+   ],
+   "Akali": [
+    {
+     "name": "Tutsz",
+     "note": "meio da FURIA",
+     "id": "UY27oy3SNGs",
+     "title": "Inhouse clean de Akali"
+    }
+   ],
+   "Sylas": [
+    {
+     "name": "Kaze",
+     "note": "meio da LOUD",
+     "id": "0XQWC0RySKY",
+     "title": "Como jogar de Sylas com o Kaze"
+    }
+   ],
+   "Alistar": [
+    {
+     "name": "Ackerman",
+     "note": "suporte",
+     "id": "iD4Z6G9toK8",
+     "title": "Ackerman de Alistar se preparando para o jogo"
+    }
+   ],
+   "Yunara": [
+    {
+     "name": "Ayu",
+     "note": "atirador da FURIA",
+     "id": "7tO_1WGuFUw",
+     "title": "A Yunara do Ayu está em dia"
+    }
+   ],
+   "Ashe": [
+    {
+     "name": "Ayu",
+     "note": "atirador da FURIA",
+     "id": "zopdSlVS_gc",
+     "title": "Dano absurdo do Ayu, quadra kill"
+    }
+   ],
+   "Miss Fortune": [
+    {
+     "name": "Ayu",
+     "note": "atirador da FURIA",
+     "id": "zopdSlVS_gc",
+     "title": "Dano absurdo do Ayu, quadra kill"
+    }
+   ],
+   "Varus": [
+    {
+     "name": "Morttheus",
+     "note": "atirador do CBLOL",
+     "id": "Be12RqYf8e4",
+     "title": "O Varus do Morttheus foi forte"
+    }
+   ],
+   "Riven": [
+    {
+     "name": "Jukes",
+     "note": "ex-meio do CBLOL",
+     "id": "HDxLLHysJGA",
+     "title": "Jukera, a própria Riven"
+    }
+   ],
+   "Lee Sin": [
+    {
+     "name": "Revolta",
+     "note": "lenda do CBLOL na selva",
+     "id": "lU15quGMY48",
+     "title": "Lee Sin na primeira do dia funciona?"
+    }
+   ],
+   "Orianna": [
+    {
+     "name": "Kami",
+     "note": "lenda do CBLOL no meio",
+     "id": "mIcVA4trsgc",
+     "title": "O jogo perfeito de Orianna"
+    }
+   ],
+   "Ahri": [
+    {
+     "name": "Kami",
+     "note": "lenda do CBLOL no meio",
+     "id": "kw8UxyEZD3Y",
+     "title": "A build mais popular da Ahri tem um problema"
+    }
+   ],
+   "Zilean": [
+    {
+     "name": "Rakin",
+     "note": "suporte e streamer",
+     "id": "xROG42ENE8o",
+     "title": "Meu Zilean está voltando a dar trabalho (explicativa)"
+    }
+   ],
+   "Draven": [
+    {
+     "name": "brTT",
+     "note": "maior nome da rota inferior do Brasil",
+     "id": "sL_85cM1dVQ",
+     "title": "Doublelift provoca e o brTT responde pegando Draven no Mundial"
+    }
+   ]
+  },
+  "pros_intl": {
+   "Azir": [
+    {
+     "name": "Faker",
+     "note": "T1, Coreia",
+     "id": "ib1XETfU_8Q",
+     "title": "Faker e as ultimates perfeitas de Azir"
+    }
+   ],
+   "Ahri": [
+    {
+     "name": "Faker",
+     "note": "T1, Coreia",
+     "id": "IT0mlafrYEM",
+     "title": "Faker de Ahri (canal oficial)"
+    }
+   ],
+   "Renata Glasc": [
+    {
+     "name": "Keria",
+     "note": "T1, Coreia",
+     "id": "jKZ9Ab_zJcc",
+     "title": "Keria de Renata"
+    }
+   ],
+   "Bard": [
+    {
+     "name": "Keria",
+     "note": "T1, Coreia",
+     "id": "KGzN8QxPO0c",
+     "title": "Keria e o seu Bardo icônico"
+    }
+   ],
+   "Jax": [
+    {
+     "name": "Bin",
+     "note": "BLG, China",
+     "id": "CJ6WtPJkn8U",
+     "title": "Bin de Jax: 8 jogos, 8 vitórias"
+    }
+   ],
+   "Fizz": [
+    {
+     "name": "Westdoor",
+     "note": "ahq, Taiwan",
+     "id": "bnEFxQwg_5U",
+     "title": "Westdoor mata o Faker duas vezes no mesmo jogo"
+    }
+   ],
+   "Ambessa": [
+    {
+     "name": "Doran",
+     "note": "T1, Coreia",
+     "id": "OkLYvu3mnIo",
+     "title": "A Ambessa do Doran é insana"
+    }
+   ],
+   "Gwen": [
+    {
+     "name": "Zeus",
+     "note": "HLE, Coreia",
+     "id": "nvzK_8-55MQ",
+     "title": "Zeus de Gwen"
+    }
+   ],
+   "Twitch": [
+    {
+     "name": "Bang",
+     "note": "SKT, Coreia",
+     "id": "e7JF8Kam5jE",
+     "title": "Pentakill de Twitch do Bang"
+    },
+    {
+     "name": "Imp",
+     "note": "Samsung, Coreia",
+     "id": "5NZGZ_1VCYs",
+     "title": "Pentakill de Twitch do Imp no Mundial 2014"
+    }
+   ],
+   "Kog'Maw": [
+    {
+     "name": "Genja",
+     "note": "Gambit Gaming, Europa",
+     "id": "_WuKI2YyxYs",
+     "title": "Pentakill do Genja de Kog'Maw no Mundial 2013"
+    }
+   ],
+   "Vel'Koz": [
+    {
+     "name": "Crown",
+     "note": "Samsung e Gen.G, Coreia",
+     "id": "CJZYQ5vml2k",
+     "title": "Aula de Vel'Koz do Crown (Gen.G)"
+    }
+   ],
+   "Anivia": [
+    {
+     "name": "Froggen",
+     "note": "Europa",
+     "id": "qVqZWW6Yw88",
+     "title": "Froggen ensina a usar a Anivia contra meios corpo a corpo"
+    }
+   ],
+   "Zilean": [
+    {
+     "name": "Bjergsen",
+     "note": "América do Norte",
+     "id": "walIWh-UgkY",
+     "title": "Só o Bjergsen joga de Zilean assim"
+    }
+   ],
+   "Pyke": [
+    {
+     "name": "Hylissang",
+     "note": "Europa",
+     "id": "NQrKR0Yj1VY",
+     "title": "Hylissang domina a G2 de Pyke"
+    }
+   ],
+   "Garen": [
+    {
+     "name": "Adam",
+     "note": "Europa",
+     "id": "UWV2FqEg23c",
+     "title": "O Garen do Adam"
+    }
+   ],
+   "Yasuo": [
+    {
+     "name": "Caps",
+     "note": "G2, Europa",
+     "id": "48HXCGdOnBI",
+     "title": "Caps de Yasuo vence o Ryze do Xiaohu no 1x1"
+    }
+   ],
+   "Draven": [
+    {
+     "name": "Hans Sama",
+     "note": "Europa",
+     "id": "qGFvt6XMlj0",
+     "title": "Pentakill de Draven do Hans Sama na LEC"
+    },
+    {
+     "name": "JackeyLove",
+     "note": "China",
+     "id": "mdDZqVj5ij0",
+     "title": "JackeyLove de Draven pegando fogo"
+    }
+   ],
+   "Kassadin": [
+    {
+     "name": "xPeke",
+     "note": "Fnatic, Europa",
+     "id": "XdN67NuhMW4",
+     "title": "O backdoor histórico do xPeke de Kassadin"
+    }
+   ],
+   "Akali": [
+    {
+     "name": "Voyboy",
+     "note": "América do Norte",
+     "id": "g-17YBT515A",
+     "title": "Pentakill de Akali do Voyboy"
+    }
+   ],
+   "Shyvana": [
+    {
+     "name": "Gryffinn",
+     "note": "América do Norte",
+     "id": "NQp1E-FhxJU",
+     "title": "O primeiro pentakill de Shyvana do Gryffinn"
+    }
+   ],
+   "Warwick": [
+    {
+     "name": "Xerxe",
+     "note": "Europa",
+     "id": "tOTvthEy76A",
+     "title": "Xerxe de Warwick na liga"
+    }
+   ],
+   "Illaoi": [
+    {
+     "name": "Ikssu",
+     "note": "Coreia",
+     "id": "6eBvhvyr320",
+     "title": "Ikssu de Illaoi no topo"
+    }
+   ],
+   "Evelynn": [
+    {
+     "name": "Selfmade",
+     "note": "Europa",
+     "id": "UCDIGAeHi-E",
+     "title": "Como o Selfmade joga de Evelynn"
+    }
+   ],
+   "Kayn": [
+    {
+     "name": "Ning",
+     "note": "IG, China",
+     "id": "wRbln2l3k2k",
+     "title": "Ning prova que o Kayn é forte (LPL 2019)"
+    }
+   ],
+   "Veigar": [
+    {
+     "name": "Bdd",
+     "note": "KT, Coreia",
+     "id": "cpeQh6Nzrzo",
+     "title": "Bdd de Veigar contra Fizz"
+    }
+   ],
+   "Aurelion Sol": [
+    {
+     "name": "Huhi",
+     "note": "CLG, América do Norte",
+     "id": "Fl2Eg0_IS9g",
+     "title": "Primeiro Aurelion Sol em um Mundial (2016)"
+    }
+   ],
+   "Kayle": [
+    {
+     "name": "TheShy",
+     "note": "IG, China",
+     "id": "AIJS606QC4I",
+     "title": "TheShy de Kayle contra a FPX (2019)"
+    }
+   ],
+   "Bel'Veth": [
+    {
+     "name": "Yike",
+     "note": "G2, Europa",
+     "id": "pno1HdttIhk",
+     "title": "A melhor Bel'Veth do mundo?"
+    }
+   ],
+   "Viego": [
+    {
+     "name": "Oner",
+     "note": "T1, Coreia",
+     "id": "qxxpsnl1waM",
+     "title": "Oner de Viego com sequência de resets"
+    }
+   ],
+   "Aphelios": [
+    {
+     "name": "Gumayusi",
+     "note": "Coreia",
+     "id": "_Ae4aYhi5HU",
+     "title": "Gumayusi está insano de Aphelios"
+    }
+   ],
+   "Sona": [
+    {
+     "name": "Edward",
+     "note": "Europa",
+     "id": "57MO6ccFI2w",
+     "title": "Edward de Sona"
+    }
+   ],
+   "Amumu": [
+    {
+     "name": "Diamondprox",
+     "note": "Gambit Gaming, Europa",
+     "id": "lA6JyYkZsMQ",
+     "title": "Diamondprox de Amumu na EU LCS"
+    }
+   ],
+   "Urgot": [
+    {
+     "name": "Bwipo",
+     "note": "Europa",
+     "id": "5hUjCZ37rZ8",
+     "title": "Por que o Urgot do Bwipo sempre ganha a rota"
+    }
+   ],
+   "Yone": [
+    {
+     "name": "Zeka",
+     "note": "HLE, Coreia",
+     "id": "wJtTpDNKfxw",
+     "title": "O Yone do Zeka mata o Faker em 2 segundos"
+    }
+   ],
+   "Aurora": [
+    {
+     "name": "Knight",
+     "note": "BLG, China",
+     "id": "wLoeU-ymS_M",
+     "title": "Knight de Aurora: jogadas sem resposta"
+    }
+   ],
+   "Sylas": [
+    {
+     "name": "Mireu",
+     "note": "Coreia",
+     "id": "3LQAMWDEcfc",
+     "title": "Mireu de Sylas, pentakill"
+    }
+   ]
+  }
+ }
+}

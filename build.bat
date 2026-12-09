@@ -14,7 +14,7 @@ if errorlevel 1 goto fail
 
 echo.
 echo [2/3] Criando o programa (.exe)...
-py -m PyInstaller --noconfirm --clean --onedir --windowed --name LoLPickHelper --icon app.ico --add-data "default_config.json;." --add-data "ui;ui" --collect-all webview --collect-submodules winrt --hidden-import shop --hidden-import PIL.ImageGrab --hidden-import app main.py
+py -m PyInstaller --noconfirm --clean --onedir --windowed --name LoLPickHelper --icon app.ico --add-data "default_config.json;." --add-data "ui;ui" --add-data "docs\data\curated.json;docs\data" --collect-all webview --collect-submodules winrt --hidden-import shop --hidden-import PIL.ImageGrab --hidden-import app main.py
 if errorlevel 1 goto fail
 
 echo.
