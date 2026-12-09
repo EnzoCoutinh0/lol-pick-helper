@@ -3,114 +3,210 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LoL Pick Helper: recomendações de campeão, builds e análise das suas partidas</title>
-<meta name="description" content="Programa gratuito para Windows que recomenda o melhor campeão da sua lista na seleção, mostra runas e builds, analisa composições e as suas partidas de League of Legends.">
+<title>LoL Pick Helper: o melhor campeão da sua lista, na hora da seleção</title>
+<meta name="description" content="Programa gratuito para Windows: recomenda o melhor campeão da sua lista contra o time inimigo, mostra runas e builds, ajuda durante a partida e analisa os seus jogos de League of Legends e TFT.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:image" content="icon-256.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
 <style>
-:root{--abyss:#0B0F14;--deep:#131A21;--deep2:#1A232C;--line:#283542;--gold:#4FD8C4;--gold-hi:#A6F0E5;--gold-dim:#1E6F66;--parch:#E7EEF4;--muted:#9AA7BB;--good:#9BE15D;
-  --display:"Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow","Segoe UI",system-ui,sans-serif;--body:"Segoe UI",system-ui,-apple-system,sans-serif}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--abyss);color:var(--parch);font:16px/1.6 var(--body)}
-a{color:var(--gold-hi)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--abyss) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:20px;height:60px}
-.brand{display:flex;align-items:center;gap:10px;font:700 19px var(--display);color:var(--parch);text-decoration:none;letter-spacing:.3px}
-.brand i{width:34px;height:34px;background:url(icon.svg) center/contain no-repeat}
-nav .links{margin-left:auto;display:flex;gap:18px;font-size:14px}nav .links a{color:var(--muted);text-decoration:none}nav .links a:hover{color:var(--parch)}
-.hero{position:relative;overflow:hidden;padding:84px 0 72px;border-bottom:1px solid var(--line);
-  background:radial-gradient(70% 90% at 85% 10%,#16345a 0%,transparent 60%),radial-gradient(60% 70% at 0% 100%,#0f2440 0%,transparent 60%)}
-.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
-h1{font:700 clamp(36px,5.2vw,58px)/1.03 var(--display);margin:0 0 18px;letter-spacing:.2px}
-h1 em{font-style:normal;color:var(--gold-hi)}
-.lead{font-size:19px;color:#D5DCE7;max-width:560px;margin:0 0 28px}
-.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--parch);background:var(--deep)}
-.btn.primary{background:linear-gradient(180deg,var(--gold-hi),var(--gold) 50%,#23907F);color:#04140F;border-color:var(--gold-hi);box-shadow:0 8px 28px #4FD8C433}
-.btn:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
-.small{font-size:13px;color:var(--muted)}
-.mock{border:1px solid var(--gold-dim);border-radius:16px;background:linear-gradient(170deg,var(--deep2),var(--abyss));padding:20px;box-shadow:0 30px 80px #000a}
-.mock .k{font-size:12px;color:var(--gold)}.mock h3{font:700 34px/1 var(--display);margin:4px 0 6px}
-.mock .score{font:700 30px var(--display);color:var(--good)}
-.mock .bar{display:grid;grid-template-columns:120px 1fr 44px;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin:7px 0}
-.mock .bar i{height:7px;border-radius:4px;background:linear-gradient(90deg,var(--good) var(--w),var(--line) var(--w))}
-.mock .bar b{color:var(--good);text-align:right}
-.mock .chips{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.mock .chips span{font-size:11.5px;padding:3px 9px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
-section{padding:72px 0;border-bottom:1px solid var(--line)}
-h2{font:700 34px/1.1 var(--display);margin:0 0 10px}
-.sub{color:var(--muted);max-width:640px;margin:0 0 34px}
-.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.f{border:1px solid var(--line);border-radius:14px;background:var(--deep);padding:20px}
-.f h3{font:600 19px var(--display);margin:0 0 6px;color:var(--parch)}.f p{margin:0;color:var(--muted);font-size:14.5px}
-.f.big{grid-column:span 2;background:linear-gradient(150deg,var(--deep2),var(--deep))}
-.how{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;counter-reset:s}
-.how div{position:relative;padding-left:46px}.how div::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:32px;height:36px;display:grid;place-items:center;
-  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--gold);color:#04140F;font:700 15px var(--display)}
-.how b{display:block;margin-bottom:4px}.how p{margin:0;color:var(--muted);font-size:14.5px}
-.faq details{border:1px solid var(--line);border-radius:12px;background:var(--deep);padding:14px 18px;margin-bottom:10px}
-.faq summary{cursor:pointer;font-weight:600}.faq p{color:var(--muted);margin:10px 0 0}
-footer{padding:36px 0;color:var(--muted);font-size:13px}
-footer .wrap{display:grid;gap:10px}footer .links{display:flex;gap:16px;flex-wrap:wrap}
-@media (max-width:860px){.hero .wrap,.feat,.how{grid-template-columns:1fr}.f.big{grid-column:auto}nav .links{display:none}}
-@media (prefers-reduced-motion:no-preference){.mock{animation:rise .8s .1s cubic-bezier(.2,.8,.2,1) both}@keyframes rise{from{opacity:0;transform:translateY(16px)}}}
+/* ---------- seleção de campeões (abertura) ---------- */
+.hero{padding:40px 0 64px;background:
+  radial-gradient(60% 80% at 50% 115%,#123a4a 0%,transparent 70%),
+  linear-gradient(180deg,var(--ink),#0C1726)}
+.hero h1{font:800 clamp(52px,9vw,112px)/.88 var(--display);margin:24px 0 18px;letter-spacing:.5px;max-width:9ch}
+.hero .lead{font-size:19px;max-width:56ch;color:#CDD7E4;margin:0 0 26px}
+.cta{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:8px;font:700 16px var(--body);text-decoration:none;color:var(--fog);border:1px solid var(--line)}
+.btn.primary{background:var(--teal);color:#06231F;border-color:var(--teal)}
+.btn.primary:hover{background:var(--teal-hi)}
+.btn:not(.primary):hover{border-color:var(--muted)}
+.note{color:var(--muted);font-size:14.5px;margin:14px 0 0}
+
+.draft{margin-top:52px;display:grid;grid-template-columns:1fr minmax(300px,1.15fr) 1fr;gap:22px;align-items:stretch}
+.side h2{font:700 20px var(--display);letter-spacing:.4px;margin:0 0 10px;color:var(--teal)}
+.side.enemy h2{color:var(--ban);text-align:right}
+.slot{display:flex;align-items:center;gap:12px;height:62px;padding:0 12px;margin-bottom:8px;border-radius:8px;background:var(--slate);border-left:3px solid var(--teal)}
+.enemy .slot{flex-direction:row-reverse;text-align:right;border-left:0;border-right:3px solid var(--ban)}
+.slot .pic{width:44px;height:44px;border-radius:6px;background:var(--slate2) center/cover;flex:none}
+.slot b{display:block;font-size:15px}.slot small{color:var(--muted);font-size:13px}
+.slot.you{background:var(--slate2);outline:1px dashed var(--teal);outline-offset:-1px}
+.slot.you .pic{background:none;border:2px dashed var(--teal)}
+/* inimigos travando um por um */
+.enemy .slot .pick{display:block}
+.enemy .slot .wait{display:none}
+.pick-card{border-radius:12px;background:linear-gradient(180deg,var(--slate2),var(--slate));padding:22px;border:1px solid var(--line);display:flex;flex-direction:column}
+.pick-card .k{color:var(--muted);font-size:14px}
+.pick-card .who{display:flex;align-items:center;gap:14px;margin:8px 0 14px}
+.pick-card .who .pic{width:64px;height:64px;border-radius:10px;background:var(--slate2) center/cover;box-shadow:0 0 0 2px var(--brass)}
+.pick-card .who strong{font:800 44px/1 var(--display);letter-spacing:.4px}
+.pick-card .score{margin-left:auto;font:800 36px var(--display);color:var(--teal)}
+.why{display:grid;gap:8px;margin:0 0 14px}
+.why div{display:grid;grid-template-columns:1fr 90px 46px;gap:10px;align-items:center;font-size:14px;color:#C2CDDB}
+.why i{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--teal) var(--w),var(--line) var(--w))}
+.why b{text-align:right;color:var(--teal)}
+.pick-card p{margin:auto 0 0;font-size:14.5px;color:#C2CDDB}
+
+@media (prefers-reduced-motion:no-preference){
+  .enemy .slot{animation:lockin .35s both}
+  .enemy .slot:nth-child(2){animation-delay:.5s}.enemy .slot:nth-child(3){animation-delay:.9s}
+  .enemy .slot:nth-child(4){animation-delay:1.3s}.enemy .slot:nth-child(5){animation-delay:1.7s}.enemy .slot:nth-child(6){animation-delay:2.1s}
+  @keyframes lockin{from{opacity:.25;transform:translateX(14px);border-right-color:var(--line)}}
+  .pick-card .reveal{animation:reveal .5s 2.6s both}
+  @keyframes reveal{from{opacity:0;transform:translateY(8px)}}
+  .slot.you{animation:pulse 1.6s ease-in-out 3}
+  @keyframes pulse{50%{outline-color:transparent}}
+}
+
+/* ---------- partes da página ---------- */
+.part{padding:80px 0;border-top:1px solid var(--line)}
+.part h2{font:800 clamp(36px,5vw,56px)/.95 var(--display);margin:0 0 12px;letter-spacing:.4px}
+.part .intro{color:var(--muted);max-width:60ch;margin:0 0 44px;font-size:18px}
+
+/* a partida em três momentos: é uma sequência de verdade */
+.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;position:relative;list-style:none;padding:0;margin:0;counter-reset:ph}
+.phases::before{content:"";position:absolute;left:22px;right:22px;top:22px;height:2px;background:linear-gradient(90deg,var(--teal),var(--brass))}
+.phases li{position:relative;counter-increment:ph}
+.phases li::before{content:counter(ph);display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--ink);border:2px solid var(--teal);font:800 22px var(--display);color:var(--teal);position:relative;margin-bottom:18px}
+.phases li:nth-child(3)::before{border-color:var(--brass);color:var(--brass)}
+.phases h3{font:700 28px/1 var(--display);margin:0 0 10px;letter-spacing:.3px}
+.phases ul{margin:0;padding:0 0 0 18px;color:#C2CDDB}
+.phases ul li{margin:7px 0}
+.phases ul li::before{display:none}
+
+.more{display:grid;grid-template-columns:repeat(2,1fr);gap:0 48px;margin:0}
+.more div{padding:18px 0;border-top:1px solid var(--line)}
+.more dt{font:700 22px var(--display);letter-spacing:.3px;margin:0 0 4px;color:var(--brass)}
+.more dd{margin:0;color:#C2CDDB}
+
+.promise{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+.promise p{margin:0;color:#C2CDDB}
+.promise strong{display:block;font:700 24px/1.1 var(--display);color:var(--fog);margin-bottom:6px;letter-spacing:.3px}
+
+.faq details{border-top:1px solid var(--line);padding:16px 0}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::after{content:"+";color:var(--teal);font:800 24px/1 var(--display)}
+.faq details[open] summary::after{content:"–"}
+.faq summary::-webkit-details-marker{display:none}
+.faq p{color:#C2CDDB;margin:10px 0 0;max-width:70ch}
+.final{text-align:left}
+
+@media (max-width:900px){
+  .draft{grid-template-columns:1fr}
+  .side.enemy h2{text-align:left}
+  .enemy .slot{flex-direction:row;text-align:left;border-right:0;border-left:3px solid var(--ban)}
+  .phases,.more,.promise{grid-template-columns:1fr}
+  .phases::before{left:22px;right:auto;top:22px;bottom:22px;width:2px;height:auto;background:linear-gradient(180deg,var(--teal),var(--brass))}
+  .phases li{padding-left:66px}.phases li::before{position:absolute;left:0;top:0}
+}
 </style>
 </head>
 <body>
-<nav><div class="wrap"><a class="brand" href="#"><i aria-hidden="true"></i>LoL Pick Helper</a>
-  <div class="links"><a href="#recursos">Recursos</a><a href="#como">Como funciona</a><a href="#faq">Perguntas</a><a href="termos.html">Termos</a><a href="privacidade.html">Privacidade</a></div></div></nav>
+<header class="wrap bar"><a class="brand" href="#"><img src="icon.svg" alt="">LoL Pick Helper</a>
+  <nav aria-label="Seções"><a href="#partida">O que ele faz</a><a href="#faq">Perguntas</a><a href="https://github.com/EnzoCoutinh0/lol-pick-helper">GitHub</a><a href="en.html">English</a></nav></header>
 
-<header class="hero"><div class="wrap">
-  <div>
-    <h1>O campeão certo, <em>antes de travar.</em></h1>
-    <p class="lead">O LoL Pick Helper olha a seleção de campeões, o time inimigo e o seu histórico, e diz qual campeão da sua lista tem mais chance de vencer. Mostra runas, build e como jogar contra o adversário, e depois da partida mostra onde ela foi decidida.</p>
-    <div class="cta"><a class="btn primary" href="https://github.com/EnzoCoutinh0/lol-pick-helper/releases/latest">Baixar para Windows</a><a class="btn" href="#recursos">Ver o que ele faz</a></div>
-    <p class="small" style="margin-top:14px">Gratuito. Windows 10 ou 11. Em português.</p>
-  </div>
-  <div class="mock" aria-hidden="true">
-    <div class="k">Melhor escolha para você agora</div><h3>Malzahar</h3><div class="score">+16,7</div>
-    <div class="bar"><span>Matchup de rota</span><i style="--w:78%"></i><b>+5,6</b></div>
-    <div class="bar"><span>Seu histórico</span><i style="--w:92%"></i><b>+7,2</b></div>
-    <div class="bar"><span>Força no patch</span><i style="--w:44%"></i><b>+2,4</b></div>
-    <div class="chips"><span>Engage 1</span><span>Linha de frente 2</span><span>Controle 3</span><span>Físico 50% · Mágico 50%</span></div>
-  </div>
-</div></header>
+<section class="hero"><div class="wrap">
+  <h1>Sua vez de escolher.</h1>
+  <p class="lead">O LoL Pick Helper acompanha a seleção de campeões e mostra qual campeão da sua lista tem mais chance contra o time inimigo, com o motivo, as runas e a build. Você decide e trava.</p>
+  <div class="cta"><a class="btn primary" href="https://github.com/EnzoCoutinh0/lol-pick-helper/releases/latest">Baixar para Windows</a><a class="btn" href="#partida">Ver o que ele faz</a></div>
+  <p class="note">Gratuito e de código aberto. Windows 10 ou 11.</p>
 
-<section id="recursos"><div class="wrap">
-  <h2>Tudo o que importa na hora de escolher</h2>
-  <p class="sub">Dados do OP.GG e da Riot, cruzados com as suas partidas e com a sua lista de campeões.</p>
-  <div class="feat">
-    <div class="f big"><h3>Seleção de campeões</h3><p>Recomenda o melhor campeão da sua lista contra o time inimigo, explica o porquê, analisa as duas composições (engage, linha de frente, dano físico e mágico, controle, como cada time vence) e ensina a jogar contra o adversário: habilidades para respeitar, primeiros níveis, trocas e quando chamar o jungler.</p></div>
-    <div class="f"><h3>Runas e build</h3><p>Melhores runas, feitiços, itens e ordem de habilidades, com aplicação das runas no cliente em um clique.</p></div>
-    <div class="f"><h3>Análise das suas partidas</h3><p>Lê a linha do tempo de cada jogo e aponta os momentos que pesaram, além dos padrões que se repetem nas derrotas.</p></div>
-    <div class="f"><h3>Assistente na partida</h3><p>Uma janelinha com objetivos, ouro pelos itens, seu farm e opções de itens, só com o que o jogo já mostra.</p></div>
-    <div class="f"><h3>ARAM, ARAM: Caos e Arena</h3><p>Rankings de campeões, aprimoramentos e itens prismáticos ranqueados para cada campeão.</p></div>
-    <div class="f"><h3>TFT</h3><p>Comps do meta por nível, itens a montar, prioridade no carrossel e destaque das unidades na loja.</p></div>
-    <div class="f"><h3>Histórico de patches</h3><p>Um ano de mudanças de todos os campeões, com o que melhorou e o que piorou em cada patch.</p></div>
+  <div class="draft" aria-label="Exemplo de recomendação durante a seleção de campeões">
+    <div class="side">
+      <h2>Seu time</h2>
+      <div class="slot"><span class="pic" data-c="Garen"></span><div><b>Garen</b><small>Top</small></div></div>
+      <div class="slot"><span class="pic" data-c="LeeSin"></span><div><b>Lee Sin</b><small>Selva</small></div></div>
+      <div class="slot you"><span class="pic"></span><div><b>Você</b><small>Mid, escolhendo</small></div></div>
+      <div class="slot"><span class="pic" data-c="Jinx"></span><div><b>Jinx</b><small>Atirador</small></div></div>
+      <div class="slot"><span class="pic" data-c="Thresh"></span><div><b>Thresh</b><small>Suporte</small></div></div>
+    </div>
+    <div class="pick-card">
+      <span class="k">Melhor da sua lista contra eles</span>
+      <div class="reveal">
+        <div class="who"><span class="pic" data-c="Malzahar"></span><strong>Malzahar</strong><span class="score">+16,7</span></div>
+        <div class="why">
+          <div><span>Contra Zed na rota</span><i style="--w:70%"></i><b>+5,6</b></div>
+          <div><span>Seu histórico com ele</span><i style="--w:90%"></i><b>+7,2</b></div>
+          <div><span>Força no patch</span><i style="--w:35%"></i><b>+2,4</b></div>
+          <div><span>Encaixe no seu time</span><i style="--w:25%"></i><b>+1,5</b></div>
+        </div>
+      </div>
+      <p class="reveal">O time deles mergulha com Vi, Zed e Leona. A ultimate do Malzahar segura quem entra, e você já venceu 9 de 12 partidas com ele.</p>
+    </div>
+    <div class="side enemy">
+      <h2>Time inimigo</h2>
+      <div class="slot"><span class="pic" data-c="Darius"></span><div><b>Darius</b><small>Top</small></div></div>
+      <div class="slot"><span class="pic" data-c="Vi"></span><div><b>Vi</b><small>Selva</small></div></div>
+      <div class="slot"><span class="pic" data-c="Zed"></span><div><b>Zed</b><small>Mid</small></div></div>
+      <div class="slot"><span class="pic" data-c="Caitlyn"></span><div><b>Caitlyn</b><small>Atirador</small></div></div>
+      <div class="slot"><span class="pic" data-c="Leona"></span><div><b>Leona</b><small>Suporte</small></div></div>
+    </div>
   </div>
 </div></section>
 
-<section id="como"><div class="wrap">
-  <h2>Como funciona</h2>
-  <p class="sub">O programa roda no seu computador e conversa só com o cliente do LoL e com fontes públicas de estatísticas.</p>
-  <div class="how">
-    <div><b>Abra junto com o LoL</b><p>Ele encontra o cliente sozinho e acompanha a seleção de campeões em tempo real.</p></div>
-    <div><b>Monte a sua lista</b><p>Os campeões que você joga em cada rota entram sozinhos pelo seu histórico, e você ajusta o domínio de cada um.</p></div>
-    <div><b>Escolha com informação</b><p>Na seleção, a recomendação aparece na hora. Você decide e trava: o programa nunca escolhe, bane ou aceita por você.</p></div>
+<section class="part" id="partida"><div class="wrap">
+  <h2>Do primeiro pick ao fim da partida</h2>
+  <p class="intro">Ele usa as suas partidas, a sua lista de campeões e estatísticas públicas do OP.GG e da Riot, e ajuda em cada momento do jogo.</p>
+  <ol class="phases">
+    <li><h3>Na seleção</h3><ul>
+      <li>O melhor campeão da sua lista contra o time inimigo, com o motivo.</li>
+      <li>Análise das duas composições: quem inicia, quem segura dano, dano físico e mágico.</li>
+      <li>Como jogar contra o seu adversário de rota.</li>
+      <li>Runas e feitiços aplicados no cliente em um clique.</li>
+      <li>Builds diferentes, como Akali AD ou Ezreal AP, e builds feitas pela comunidade.</li></ul></li>
+    <li><h3>Durante o jogo</h3><ul>
+      <li>Uma janela pequena com objetivos, ouro pelos itens, seu farm e opções de itens.</li>
+      <li>Só usa o que o próprio jogo já mostra.</li>
+      <li>No TFT, a comp escolhida fica por cima do jogo e as unidades dela aparecem marcadas na loja.</li></ul></li>
+    <li><h3>Depois</h3><ul>
+      <li>Os momentos que decidiram cada partida, lidos da linha do tempo.</li>
+      <li>O que se repete nas suas derrotas.</li>
+      <li>Sua evolução por semana e por campeão.</li>
+      <li>Um diário para anotar o que treinar.</li></ul></li>
+  </ol>
+</div></section>
+
+<section class="part"><div class="wrap">
+  <h2>E fora da fila</h2>
+  <p class="intro">O que mais vem no programa, tudo atualizado sozinho.</p>
+  <dl class="more">
+    <div><dt>TFT</dt><dd>Comps do meta, comps de Duplas, sets antigos com as comps da época, itens e aumentos.</dd></div>
+    <div><dt>ARAM, ARAM: Caos e Arena</dt><dd>Os campeões mais fortes de cada modo e os melhores aprimoramentos para cada um.</dd></div>
+    <div><dt>Builds da comunidade</dt><dd>Monte builds de itens, runas e feitiços, publique e vote nas dos outros jogadores.</dd></div>
+    <div><dt>Histórico de patches</dt><dd>Um ano de mudanças em todos os campeões e itens, com o que melhorou e o que piorou.</dd></div>
+    <div><dt>Campeões</dt><dd>História, região, relações entre personagens e quem joga bem com cada um.</dd></div>
+    <div><dt>Vídeos</dt><dd>Jogadas e aulas de profissionais e de monos brasileiros, tocando dentro do programa.</dd></div>
+  </dl>
+</div></section>
+
+<section class="part"><div class="wrap">
+  <div class="promise">
+    <p><strong>Você decide</strong>Ele nunca escolhe, bane, trava ou aceita partida por você.</p>
+    <p><strong>Só o permitido</strong>Usa as interfaces oficiais da Riot para aplicativos. Não lê a memória do jogo nem mostra o que o jogo esconde.</p>
+    <p><strong>Gratuito e aberto</strong>Sem anúncios, sem rastreadores. O código está no GitHub.</p>
   </div>
 </div></section>
 
-<section id="faq" class="faq"><div class="wrap">
+<section class="part faq" id="faq"><div class="wrap">
   <h2>Perguntas</h2>
-  <details><summary>Pode dar ban?</summary><p>O programa usa só as interfaces oficiais que a Riot disponibiliza para aplicativos (o cliente do LoL e a API do jogo em andamento). Ele não lê a memória do jogo, não automatiza ações e não mostra informação que o jogo esconde.</p></details>
+  <details><summary>Pode dar ban?</summary><p>O programa usa só as interfaces oficiais que a Riot disponibiliza para aplicativos: o cliente do LoL e a API do jogo em andamento. Ele não lê a memória do jogo, não automatiza ações e não mostra informação escondida.</p></details>
   <details><summary>É pago?</summary><p>Não. É gratuito e o código é aberto no GitHub.</p></details>
-  <details><summary>O Windows avisou que o arquivo é desconhecido. E agora?</summary><p>Como o instalador é novo e não tem assinatura paga, o Windows pode avisar. Em "Mais informações", escolha "Executar assim mesmo". Se o Defender apagar o arquivo, vá em Histórico de proteção e escolha "Permitir no dispositivo".</p></details>
-  <details><summary>Quais dados ele usa?</summary><p>Estatísticas públicas do OP.GG e do MetaBot.GG, dados oficiais da Riot (Data Dragon e, se você quiser, a API com a sua chave) e as suas partidas guardadas no cliente do LoL. Detalhes na <a href="privacidade.html">Política de Privacidade</a>.</p></details>
+  <details><summary>O Windows avisou que o arquivo é desconhecido. E agora?</summary><p>Como o instalador não tem assinatura paga, o Windows pode avisar. Em "Mais informações", escolha "Executar assim mesmo". Se o Defender apagar o arquivo, vá em Histórico de proteção e escolha "Permitir no dispositivo".</p></details>
+  <details><summary>Preciso criar conta?</summary><p>Não. Só para publicar builds ou votar nas builds da comunidade você entra com Discord ou Google.</p></details>
+  <details><summary>Quais dados ele usa?</summary><p>Estatísticas públicas do OP.GG e do MetaBot.GG, dados oficiais da Riot e as suas partidas guardadas no cliente do LoL. Os detalhes estão na <a href="privacidade.html">Política de Privacidade</a>.</p></details>
+  <p class="final" style="margin-top:40px"><a class="btn primary" href="https://github.com/EnzoCoutinh0/lol-pick-helper/releases/latest">Baixar para Windows</a></p>
 </div></section>
 
-<footer><div class="wrap">
-  <div class="links"><a href="https://github.com/EnzoCoutinh0/lol-pick-helper">Código no GitHub</a><a href="termos.html">Termos de Uso</a><a href="privacidade.html">Política de Privacidade</a><a href="en.html">English</a></div>
-  <p>LoL Pick Helper isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
-</div></footer>
+<footer><div class="wrap"><div class="links"><a href="https://github.com/EnzoCoutinh0/lol-pick-helper">Código no GitHub</a><a href="termos.html">Termos de Uso</a><a href="privacidade.html">Política de Privacidade</a><a href="en.html">English</a></div>
+<p>LoL Pick Helper isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></div></footer>
+
+<script>
+// ícones dos campeões do exemplo, da versão atual do Data Dragon (sem eles, os espaços ficam lisos)
+fetch("https://ddragon.leagueoflegends.com/api/versions.json").then(r=>r.json()).then(v=>{
+  document.querySelectorAll(".pic[data-c]").forEach(e=>{ e.style.backgroundImage=`url(https://ddragon.leagueoflegends.com/cdn/${v[0]}/img/champion/${e.dataset.c}.png)`; });
+}).catch(()=>{});
+</script>
 </body>
 </html>

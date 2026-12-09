@@ -5,28 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>About, Terms and Privacy (English) · LoL Pick Helper</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<style>
-:root{--abyss:#0B0F14;--deep:#131A21;--line:#283542;--gold:#4FD8C4;--gold-hi:#A6F0E5;--parch:#E7EEF4;--muted:#9AA7BB;
-  --display:"Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow","Segoe UI",system-ui,sans-serif;--body:"Segoe UI",system-ui,-apple-system,sans-serif}
-body{margin:0;background:var(--abyss);color:var(--parch);font:16px/1.65 var(--body)}
-a{color:var(--gold-hi)}
-.wrap{max-width:760px;margin:0 auto;padding:40px 24px 64px}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;font-size:14px}
-.top a.brand{font:700 18px var(--display);color:var(--parch);text-decoration:none}
-h1{font:700 38px/1.1 var(--display);margin:0 0 6px}
-h2{font:600 21px var(--display);margin:30px 0 6px;color:var(--gold-hi)}
-p,li{color:#D5DCE7}.muted{color:var(--muted);font-size:14px}
-hr{border:0;border-top:1px solid var(--line);margin:40px 0}
-footer{color:var(--muted);font-size:13px;margin-top:40px}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
 </head>
-<body><div class="wrap">
-<div class="top"><a class="brand" href="index.html">LoL Pick Helper</a><span><a href="termos.html">Termos</a> · <a href="privacidade.html">Privacidade</a> · <a href="en.html">English</a></span></div>
-<h1>LoL Pick Helper</h1><p class="muted">English summary of the product, Terms of Use and Privacy Policy · Last updated: December 8, 2026</p>
+<body>
+<header class="wrap bar"><a class="brand" href="index.html"><img src="icon.svg" alt="">LoL Pick Helper</a>
+  <nav aria-label="Pages"><a href="index.html">Home</a><a href="termos.html">Termos</a><a href="privacidade.html">Privacidade</a><a href="en.html">English</a></nav></header>
+<main class="doc">
+<h1>LoL Pick Helper</h1><p class="muted">English summary of the product, Terms of Use and Privacy Policy · Last updated: December 9, 2026</p>
 <h2>About</h2><p>LoL Pick Helper is a free, open-source Windows desktop app (Portuguese UI) for League of Legends and Teamfight Tactics players. During champion select it recommends the best champion from the player's own pool against the enemy team, explains why, analyzes both team compositions, and shows runes, builds and a matchup guide. After games it analyzes the player's own matches (timeline-based review and recurring loss patterns) and shows per-champion progress. It also offers ARAM/Arena/ARAM: Mayhem champion rankings and per-champion augment orderings (without displaying augment win rates), a TFT comp guide, a patch history of champion changes and a small in-game assistant limited to information already visible in the game.</p>
 <p>The app never picks, bans, locks in or accepts queues for the player, does not read game memory, and does not display information hidden by the game. It uses the League Client API, the Live Client Data API, Data Dragon, Community Dragon and, optionally, the Riot API with a key provided by the user.</p>
-<h2>Terms of Use</h2><ul><li>Free for personal use; source code available on GitHub.</li><li>Recommendations are statistical estimates, provided "as is", without warranties.</li><li>Users are responsible for complying with Riot Games' Terms of Service.</li><li>Optional Riot API keys are created by the user, stored only on the user's computer and used only to request match data from the official API.</li></ul>
-<h2>Privacy Policy</h2><ul><li>No accounts, no developer servers, no ads, no trackers. Data is never sold or shared.</li><li>Settings, champion pool, recommendation history, the player's own match data read from the League client, caches and the optional API key are stored locally in <code>%APPDATA%\LoLPickHelper</code> and can be deleted at any time.</li><li>Network requests go only to the League client and game (local), OP.GG and MetaBot.GG (public statistics; the Riot ID entered by the user is used to look up their public profile), Riot Games (Data Dragon and, optionally, the official API), Community Dragon (public game files) and GitHub (update check).</li><li>The app never asks for account passwords.</li></ul>
+<h2>Terms of Use</h2><ul><li>Free for personal use; source code available on GitHub.</li><li>Recommendations are statistical estimates, provided "as is", without warranties.</li><li>Users are responsible for the builds they publish; reported builds may be hidden or removed.</li><li>Users are responsible for complying with Riot Games' Terms of Service.</li><li>Optional Riot API keys are created by the user, stored only on the user's computer and used only to request match data from the official API.</li></ul>
+<h2>Privacy Policy</h2><ul><li>No account is needed to use the app. No ads, no trackers. Data is never sold or shared.</li><li>Optional community features (sharing builds, voting, sending feedback) use Discord or Google sign-in and store the display name, an account identifier, published builds, votes, reports and feedback text in a Supabase database. Users can delete their builds at any time and request account deletion.</li><li>Settings, champion pool, recommendation history, the player's own match data read from the League client, caches and the optional API key are stored locally in <code>%APPDATA%\LoLPickHelper</code> and can be deleted at any time.</li><li>Network requests go only to the League client and game (local), OP.GG and MetaBot.GG (public statistics; the Riot ID entered by the user is used to look up their public profile), Riot Games (Data Dragon and, optionally, the official API), Community Dragon (public game files) and GitHub (update check and data published by the project), YouTube (optional, with the user's own key) and, only for community features, Supabase, Discord and Google.</li><li>The app never asks for account passwords.</li></ul>
 <h2>Contact</h2><p><a href="https://github.com/EnzoCoutinh0/lol-pick-helper/issues">github.com/EnzoCoutinh0/lol-pick-helper/issues</a></p>
-<footer>LoL Pick Helper isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
-</div></body></html>
+</main>
+<footer><div class="wrap"><div class="links"><a href="https://github.com/EnzoCoutinh0/lol-pick-helper">Código no GitHub</a><a href="termos.html">Termos de Uso</a><a href="privacidade.html">Política de Privacidade</a><a href="en.html">English</a></div>
+<p>LoL Pick Helper isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></div></footer>
+</body>
+</html>
