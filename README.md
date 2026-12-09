@@ -86,14 +86,15 @@ Com Python 3 e Inno Setup 6 instalados, rode `build.bat`. O instalador fica na p
 - **Comparar matchup:** escolha dois campeões e a rota e veja a taxa de vitória de cada um no confronto, quem ganha a rota, a força de cada um, a vitória por duração da partida e a build mais usada contra o outro. Na Seleção, clique num inimigo para abrir direto essa comparação.
 - **ARAM e Arena:** três abas.
   - *ARAM:* ranking completo do OP.GG, com a build de cada campeão e os itens fortes do modo.
-  - *ARAM: Caos* e *Arena:* ranking de campeões, aprimoramentos e itens por campeão e duplas da Arena, calculados com partidas baixadas pela API da Riot. Coloque a sua chave em Estatísticas e use **Baixar partidas** na própria aba. Quanto mais partidas, mais certo o ranking.
+  - *ARAM: Caos* e *Arena:* ranking de campeões, aprimoramentos e itens por campeão e duplas da Arena, calculados com partidas baixadas pela API da Riot. Coloque a sua chave em Configurações → Conta e estatísticas e use **Baixar partidas** na própria aba. Quanto mais partidas, mais certo o ranking.
 - **Comps de TFT:** as composições do meta, com tier, colocação média, top 4, vitória e escolha; unidades com estrelas e itens, traços e posicionamento. **Usar no jogo** escolhe a comp para a janela do TFT, e **Passar para o jogo** copia o código do Planejador de Time (no TFT: Planejador de Time → Importar → Ctrl+V).
 - **Janela de TFT no jogo:** abre por cima do jogo com as unidades e o tabuleiro de cada nível, itens, traços, a loja lida da tela, itens a montar, prioridade no carrossel e, no modo Detalhes, os aumentos da comp. O "–" minimiza; volte pela barra de tarefas.
 - **Destaque na loja (beta):** o programa tira uma imagem só da faixa da loja e lê os nomes das cartas com o reconhecimento de texto do Windows. Ele não lê a memória do jogo, não clica e não compra nada por você. Deixe o TFT em tela cheia sem bordas ou em janela; se a marcação ficar fora do lugar, use **Testar leitura** e ajuste a altura da loja.
 - **Assistente da partida:** abre sozinho nas partidas de Summoner's Rift (desligue em Ajustes) ou pelo botão **Abrir assistente agora**.
 - **Histórico:** abas *Partidas* (recomendado × jogado × resultado), *Análise* (momentos de cada partida e padrões nas derrotas), *Evolução*, *Comparar com amigo* e *Notas do patch*.
 - **Modo compacto:** deixa só a recomendação numa janela pequena; *Expandir* volta ao normal (Ctrl+M liga e desliga, Esc sai).
-- **Estatísticas** e **Ajustes:** fonte dos dados, chave da API, pesos da nota, temas, arte de fundo, sons, pasta do jogo e o assistente. Tudo é salvo na hora.
+- **Configurações:** fonte dos dados e chave da API, temas, arte de fundo, sons, pesos da nota, pasta do jogo, assistente, abrir com o Windows (minimizado), trazer a janela na seleção, tela inicial, atalho para mostrar/esconder (Ctrl+Shift+L), avisos de versão, backup e limpeza de imagens. Tudo é salvo na hora.
+- **Depois da partida:** um resumo com o que mais pesou e uma coisa para treinar, que dá para salvar no diário. Na aba Jogador, metas da semana nos objetivos e a comparação com a média do seu elo. Na tela inicial, aviso quando o patch novo muda campeões da sua lista.
 
 A interface usa o Microsoft Edge WebView2, que já vem no Windows 10 e 11. Se o seu PC não tiver, o programa abre a interface simples da versão anterior (e grava o motivo em `%APPDATA%\LoLPickHelper\erro_interface.log`).
 
@@ -122,8 +123,8 @@ Se você clicar nas estrelas, o campeão vira **seu ajuste** e não é mais muda
 
 Necessária só para o ranking da Arena e do ARAM: Caos e para montar a sua própria base de matchups:
 
-1. Em **Estatísticas**, clique em **Pegar chave**, entre com a sua conta Riot e copie a *Development API Key* (grátis, vale 24 horas). Para uso próprio sem precisar renovar todo dia, dá para pedir uma *Personal API Key* no mesmo portal.
-2. Cole a chave em **Estatísticas**. Na tela **ARAM e Arena**, use **Baixar partidas**; em Estatísticas, **Baixar partidas** e **Importar meu histórico** montam a base de matchups do Summoner's Rift.
+1. Em **Configurações → Conta e estatísticas**, clique em **Pegar chave**, entre com a sua conta Riot e copie a *Development API Key* (grátis, vale 24 horas). Para uso próprio sem precisar renovar todo dia, dá para pedir uma *Personal API Key* no mesmo portal.
+2. Cole a chave no mesmo lugar. Na tela **ARAM e Arena**, use **Baixar partidas**; nas Configurações, **Baixar partidas** e **Importar meu histórico** montam a base de matchups do Summoner's Rift.
 
 A chave fica só no seu computador. Não coloque a chave em código nem compartilhe a pasta de dados.
 
@@ -137,7 +138,7 @@ Para cada campeão da sua lista, na sua posição:
 - **Seu histórico:** se você ganha mais (ou menos) que a média com esse campeão e o seu recorde contra o adversário de rota.
 - **Seu domínio** (1 a 5) e o **ajuste manual**, se você discordar das estatísticas em algum matchup.
 
-O resultado aparece como **vantagem estimada**: +5 é um pick bem favorável, −5 é bem desfavorável. Em **Ajustes** você escolhe se quer dar mais peso ao seu domínio ou às estatísticas.
+O resultado aparece como **vantagem estimada**: +5 é um pick bem favorável, −5 é bem desfavorável. Em **Configurações** você escolhe se quer dar mais peso ao seu domínio ou às estatísticas.
 
 ### Bom saber
 
