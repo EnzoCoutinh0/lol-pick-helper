@@ -260,7 +260,7 @@ function boardHtml(src, title, cur, est){
 const tftCore=k=>String(k).replace(/^DA_\d+_/,"").replace(/^DA_|^TFT\d+_/,"").replace(/\d+/g,"").replace(/^_+|_+$/g,"").replace(/__+/g,"_");
 const kebab=x=>x.replace(/_/g,"-").replace(/([a-z0-9])([A-Z])/g,"$1-$2").replace(/([A-Z]+)([A-Z][a-z])/g,"$1-$2").toLowerCase();
 const human=x=>x.replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").trim();
-const IMG=()=>`https://c-tft-api.op.gg/img/set/${(S.st&&S.st.set)||19}`;
+const IMG=()=>`${(S.st&&S.st.imgBase)?S.st.imgBase+"/tftimg":"https://c-tft-api.op.gg/img"}/set/${(S.st&&S.st.set)||19}`;
 const initials=n=>String(n||"?").replace(/[^A-Za-zÀ-ÿ ]/g," ").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
 function imgFail(img){const t=+(img.dataset.tries||0);img.dataset.tries=t+1;
   const alts=(img.dataset.alt||"").split("|").filter(Boolean); if(t<alts.length){img.src=alts[t];return;}

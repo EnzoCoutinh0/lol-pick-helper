@@ -71,6 +71,22 @@ class ImageCache:
                 pass
 
             def do_GET(self):
+                t = re.fullmatch(r"/tftimg/(set/\d{1,3}/(?:tft-champion/tiles|tft-item|tft-trait)/[A-Za-z0-9_.-]{1,80}\.(?:jpg|png|svg))",
+                                 self.path.split("?")[0])
+                if t:
+                    data = cache.tft_image(t.group(1))
+                    if not data:
+                        self.send_response(404)
+                        self.send_header("Cache-Control", "max-age=3600")
+                        self.end_headers()
+                        return
+                    ext = t.group(1).rsplit(".", 1)[1]
+                    self.send_response(200)
+                    self.send_header("Content-Type", {"svg": "image/svg+xml", "png": "image/png"}.get(ext, "image/jpeg"))
+                    self.send_header("Cache-Control", "max-age=2592000")
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
                 m = re.fullmatch(r"/img/(icon|tiles|loading|splash|item|rune|spell|skinsplash|skinload)/([A-Za-z0-9_]{1,48})", self.path.split("?")[0])
                 data = cache.get_fast(m.group(1), m.group(2)) if m else None
                 temporary = False
@@ -98,6 +114,36 @@ class ImageCache:
         with self._slots:
             with urllib.request.urlopen(req, timeout=25) as r:
                 return r.read()
+
+    TFT_IMG = "https://c-tft-api.op.gg/img/"
+
+    def tft_image(self, rel):
+        """Imagem do TFT (unidade, item ou trait) guardada em disco; baixa na primeira vez.
+        Imagens que não existem ficam marcadas por 1 dia para não tentar de novo a cada tela."""
+        path = os.path.join(self.dir, "tft", *rel.split("/"))
+        if os.path.isfile(path):
+            if os.path.getsize(path) > 0:
+                with open(path, "rb") as f:
+                    return f.read()
+            if time.time() - os.path.getmtime(path) < 86400:
+                return None
+        with self._guard:
+            lock = self._locks.setdefault(("tft", rel), threading.Lock())
+        with lock:
+            if os.path.isfile(path) and os.path.getsize(path) > 0:
+                with open(path, "rb") as f:
+                    return f.read()
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            try:
+                data = self._download(self.TFT_IMG + rel)
+            except urllib.error.HTTPError as e:
+                data = b"" if e.code == 404 else None
+            except (urllib.error.URLError, OSError):
+                data = None
+            if data is not None:
+                with open(path, "wb") as f:
+                    f.write(data)
+            return data or None
 
     def local_icon(self, alias, only_client=False):
         """Ícone salvo do cliente do LoL (pasta icons), usado como substituto temporário."""
@@ -3897,8 +3943,9 @@ class Backend:
                     self._tft_in_game = True
                 elif not playing and self._tft_in_game and not overlay_open:
                     self._tft_in_game = False
+                # a loja só existe com a janela do jogo aberta: sem ela, não tira imagens da tela à toa
                 run = (self._cfg.get("tft_shop_reader", True) and self._cfg.get("tft_deck")
-                       and (overlay_open or self._tft_in_game))
+                       and bool(win) and (overlay_open or self._tft_in_game))
                 if run:
                     self._shop.start()      # não faz nada se já estiver lendo
                 elif self._shop.state.get("running"):
@@ -4027,7 +4074,7 @@ class Backend:
                 for u in (deck.get(phase) or {}).get("units", []):
                     names[u["characterId"]] = self.tft_unit_name(u["characterId"])
         return {
-            "deck": deck, "names": names, "items": (meta or {}).get("items", {}), "set": (meta or {}).get("set"),
+            "deck": deck, "names": names, "items": (meta or {}).get("items", {}), "set": (meta or {}).get("set"), "imgBase": self._images.base,
             "recipes": (meta or {}).get("recipes", {}), "components": (meta or {}).get("components", {}),
             "decks": [{"id": d.get("id"), "name": (d.get("name") or {}).get("pt_BR") or (d.get("name") or {}).get("en_US"),
                        "tier": (d.get("stat") or {}).get("opTier")} for d in (meta or {}).get("decks", [])],

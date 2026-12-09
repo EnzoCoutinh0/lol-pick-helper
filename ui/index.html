@@ -529,6 +529,8 @@ main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index
 .card:hover::after,.comp:hover::after{animation:shine .9s ease}
 @keyframes shine{to{background-position:-60% 0}}
 .comp{position:relative;overflow:hidden}
+/* cards fora da tela não são desenhados até chegarem perto (deixa a rolagem leve) */
+#tftOut .comp,#expList .tcomp{content-visibility:auto;contain-intrinsic-size:auto 260px}
 .comp:hover{border-color:var(--gold-dim);box-shadow:0 10px 30px #0008,0 0 22px color-mix(in srgb,var(--gold) 11%,transparent)}
 .cand:hover{transform:translateX(3px);border-color:#2E4A70}
 .cand.best{position:relative;background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 12%,transparent),var(--deep) 55%);box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 27%,transparent),0 0 24px color-mix(in srgb,var(--gold) 13%,transparent)}
@@ -3904,7 +3906,7 @@ async function openStyles(champ, pos){
 
 /* ---------------- TFT ---------------- */
 S.tft=null; S.tftTier="all"; S.tftOpen={}; S.tftPhase={};
-const TFTIMG = () => `https://c-tft-api.op.gg/img/set/${(S.tft&&S.tft.set)||19}`;
+const TFTIMG = () => `${(S.state&&S.state.imgBase)?S.state.imgBase+"/tftimg":"https://c-tft-api.op.gg/img"}/set/${(S.tft&&S.tft.set)||19}`;
 const tftCore = k => String(k).replace(/^DA_\d+_/,"").replace(/^DA_|^TFT\d+_/,"").replace(/\d+/g,"").replace(/^_+|_+$/g,"").replace(/__+/g,"_");
 const kebab = x => x.replace(/_/g,"-").replace(/([a-z0-9])([A-Z])/g,"$1-$2").replace(/([A-Z]+)([A-Z][a-z])/g,"$1-$2").toLowerCase();
 const human = x => x.replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").trim();
@@ -3919,11 +3921,11 @@ function unitName(k){
 }
 function unitImg(k, cls){
   const core=tftCore(k), main=`${TFTIMG()}/tft-champion/tiles/${kebab(core)}.jpg`, alt=`${TFTIMG()}/tft-champion/tiles/${core.split("_")[0].toLowerCase()}.jpg`;
-  return `<img src="${main}" data-main="${main}" data-alt="${alt}" data-ini="${esc(initials(unitName(k)))}" alt="" loading="lazy" onerror="imgFail(this)">`;
+  return `<img src="${main}" data-main="${main}" data-alt="${alt}" data-ini="${esc(initials(unitName(k)))}" alt="" loading="lazy" decoding="async" onerror="imgFail(this)">`;
 }
 function tftItem(id){
   const name=(S.tft&&S.tft.items&&S.tft.items[id])||human(tftCore(id)), main=`${TFTIMG()}/tft-item/${id}.png`;
-  return `<img src="${main}" data-main="${main}" data-ini="${esc(String(name).slice(0,2))}" title="${esc(name)}" alt="" loading="lazy" onerror="imgFail(this)">`;
+  return `<img src="${main}" data-main="${main}" data-ini="${esc(String(name).slice(0,2))}" title="${esc(name)}" alt="" loading="lazy" decoding="async" onerror="imgFail(this)">`;
 }
 function traitChip(t){
   const core=tftCore(t.key), url=`${TFTIMG()}/tft-trait/${kebab(core)}.svg`, tt=tsTrait(t.key);
@@ -3958,7 +3960,7 @@ function compHtml(d){
   const diff=badge.difficulty!=null?["fácil","média","difícil"][Math.max(0,Math.min(2,badge.difficulty-1))]:null;
   const units=[...(d.units||[])].sort((a,b)=>(b.isCore-a.isCore)||((a.priority||9)-(b.priority||9)));
   const open=S.tftOpen[d.id];
-  return `<div class="comp"><div class="comp-top"><div class="tierb ${esc(t)}">${esc(t)}</div>
+  return `<div class="comp" data-comp="${esc(d.id)}"><div class="comp-top"><div class="tierb ${esc(t)}">${esc(t)}</div>
       <div><h3>${esc(name)}</h3><div class="badges">${diff?`<span class="badge">dificuldade ${diff}</span>`:""}${badge.reroll?`<span class="badge">reroll no nível ${badge.reroll}</span>`:""}${badge.honey?`<span class="badge">comp de mel</span>`:""}</div></div>
       <div class="cstats"><div><b>${s.avgPlacement!=null?String(s.avgPlacement).replace(".",","):"–"}</b><span>colocação média</span></div>
         <div><b>${pctT(s.top4Rate)}</b><span>top 4</span></div><div><b>${pctT(s.winRate)}</b><span>vitória</span></div><div><b>${pctT(s.pickRate)}</b><span>escolha</span></div></div></div>
@@ -3977,13 +3979,19 @@ function boardHtml(d){
   const src= ph==="final" ? {units:(d.units||[]).map(u=>({characterId:u.key,cell:u.cell})), level:null} : d[ph];
   const cells={}; for(const u of src.units||[]) if(u.cell) cells[`${u.cell.x},${u.cell.y}`]=u.characterId;
   let rows=""; for(let y=4;y>=1;y--){ let row=""; for(let x=1;x<=7;x++){ const k=cells[`${x},${y}`]; row+=`<div class="hexc" title="${k?esc(unitName(k)):""}">${k?unitImg(k):""}</div>`; } rows+=`<div class="brow${y%2===0?" odd":""}">${row}</div>`; }
-  return `<div class="seg" style="margin-top:12px">${phases.map(([k,l])=>`<button aria-pressed="${k===ph}" onclick="S.tftPhase['${esc(d.id)}']='${k}';renderTft()">${l}${k!=="final"&&d[k]&&d[k].level?` (nível ${esc(d[k].level)})`:""}</button>`).join("")}</div>
+  return `<div class="seg" style="margin-top:12px">${phases.map(([k,l])=>`<button aria-pressed="${k===ph}" onclick="S.tftPhase['${esc(d.id)}']='${k}';redrawComp('${esc(d.id)}')">${l}${k!=="final"&&d[k]&&d[k].level?` (nível ${esc(d[k].level)})`:""}</button>`).join("")}</div>
     <div class="board-wrap"><div class="board">${rows}</div><div class="ubuilds" id="ub-${esc(d.id)}"><p class="rp-sub">Clique numa unidade para ver os melhores itens dela.</p></div></div>`;
 }
-async function useComp(id){ await api("tft_select", id); await api("open_tft_overlay"); if(S.state) S.state.tftDeck=id; renderTft(); toast("Comp escolhida. A janela de TFT fica por cima do jogo."); }
-function toggleComp(id){ S.tftOpen[id]=!S.tftOpen[id]; renderTft(); }
+// redesenha só o card de uma comp (sem refazer a lista inteira e recarregar todas as imagens)
+function redrawComp(id){
+  const d=S.tft&&S.tft.decks.find(x=>x.id===id), el=document.querySelector(`#tftOut .comp[data-comp="${CSS.escape(id)}"]`);
+  if(!d||!el){ renderTft(); return; }
+  const t=document.createElement("template"); t.innerHTML=compHtml(d).trim(); el.replaceWith(t.content.firstChild);
+}
+async function useComp(id){ await api("tft_select", id); await api("open_tft_overlay"); const old=S.state&&S.state.tftDeck; if(S.state) S.state.tftDeck=id; if(old) redrawComp(old); redrawComp(id); toast("Comp escolhida. A janela de TFT fica por cima do jogo."); }
+function toggleComp(id){ S.tftOpen[id]=!S.tftOpen[id]; redrawComp(id); }
 async function tftUnit(deckId, key){
-  if(!S.tftOpen[deckId]){ S.tftOpen[deckId]=true; renderTft(); }
+  if(!S.tftOpen[deckId]){ S.tftOpen[deckId]=true; redrawComp(deckId); }
   const box=$("ub-"+deckId); if(!box) return;
   box.innerHTML=`<p class="rp-sub"><span class="spin"></span>Buscando itens de ${esc(unitName(key))}…</p>`;
   let r; try{ r=await api("tft_unit_items", key); }catch(e){ r={ok:false,msg:String(e)}; }
@@ -4083,26 +4091,35 @@ function miniComp(c, i){
     <div class="traits">${tr.map(traitChip).join("")}</div>
     <div class="tc-act"><button class="btn primary" data-exp-open="${i}">Abrir no montador</button><button class="btn" data-exp-code="${i}">Passar para o jogo</button></div></div>`;
 }
-function renderExplore(){
-  const box=$("tftExplore"); if(!S.tset||S.tset.loading||S.tset.err){ box.innerHTML=tsetNote(); return; }
+function expFiltered(){
   const all=genComps(), f=S.tExp, q=norm(f.q);
   const list=all.filter(c=>{ if(f.src==="opgg"&&c.origin==="app") return false; if(f.src==="app"&&c.origin!=="app") return false;
     if(f.traits.length){ const act=new Set(activeTraits(c.keys,c.items).filter(t=>t.style>0).map(t=>t.key)); if(!f.traits.every(t=>act.has(t))) return false; }
-    if(q){ const hay=norm(c.name+" "+c.keys.map(tsName).join(" ")+" "+activeTraits(c.keys).map(t=>tsTraitName(t.key)).join(" ")); if(!q.split(/\s+/).every(w=>hay.includes(w))) return false; }
+    if(q){ const hay=c._hay||(c._hay=norm(c.name+" "+c.keys.map(tsName).join(" ")+" "+activeTraits(c.keys).map(t=>tsTraitName(t.key)).join(" "))); if(!q.split(/\s+/).every(w=>hay.includes(w))) return false; }
     return true; });
+  return {all,list};
+}
+// só a lista e a contagem (a barra de busca e os traits ficam como estão)
+function renderExpList(){
+  const {all,list}=expFiltered(), f=S.tExp; S.tExpList=list;
+  $("expCount").textContent=`${list.length} de ${all.length} comps${f.traits.length?` com ${f.traits.map(tsTraitName).join(" + ")} ativo`:""}. As montadas pelo app combinam as unidades para ativar o máximo de traits e não têm estatísticas.`;
+  $("expList").innerHTML=list.slice(0,60).map((c,i)=>miniComp(c,i)).join("")||`<p class="cmp-empty">Nenhuma comp com esse filtro. Tente tirar um trait ou monte a sua na aba Montar comp.</p>`;
+}
+function renderExplore(){
+  const box=$("tftExplore"); if(!S.tset||S.tset.loading||S.tset.err){ box.innerHTML=tsetNote(); return; }
+  const f=S.tExp;
   const traits=S.tset.traits.filter(t=>t.breaks.some(b=>b.min>=2)).sort((a,b)=>tsTraitName(a.key).localeCompare(tsTraitName(b.key)));
-  S.tExpList=list;
   box.innerHTML=`${tsetNote()}<div class="exp-bar"><input class="inp" id="expQ" type="search" placeholder="Procure por unidade, trait ou nome da comp" value="${esc(f.q)}" aria-label="Procurar comps">
       <div class="seg" id="expSrc">${[["all","Todas"],["opgg","Do OP.GG"],["app","Montadas pelo app"]].map(([k,l])=>`<button aria-pressed="${f.src===k}" data-src="${k}">${l}</button>`).join("")}</div></div>
     <div class="exp-traits" id="expTraits" aria-label="Filtrar por trait">${traits.map(t=>{ const nm=tsTraitName(t.key), on=f.traits.includes(t.key); return `<button class="xt${on?" on":""}" aria-pressed="${on}" data-tr="${esc(t.key)}" title="${esc(nm)}${t.breaks&&t.breaks.length?": ativa com "+t.breaks.map(b=>b.min).join(" / "):""}"><span class="xt-hex"><img src="${TFTIMG()}/tft-trait/${kebab(tftCore(t.key))}.svg" alt="" onerror="this.parentNode.textContent='${esc(nm.slice(0,1))}'"></span><span class="xt-n">${esc(nm)}</span>${t.breaks&&t.breaks.length?`<span class="xt-b">${t.breaks.map(b=>b.min).join("·")}</span>`:""}</button>`; }).join("")}</div>
-    <p class="rp-sub">${list.length} de ${all.length} comps${f.traits.length?` com ${f.traits.map(tsTraitName).join(" + ")} ativo`:""}. As montadas pelo app combinam as unidades para ativar o máximo de traits e não têm estatísticas.</p>
-    <div id="expList">${list.slice(0,60).map((c,i)=>miniComp(c,i)).join("")||`<p class="cmp-empty">Nenhuma comp com esse filtro. Tente tirar um trait ou monte a sua na aba Montar comp.</p>`}</div>`;
-  const qi=$("expQ"); qi.addEventListener("input",()=>{ clearTimeout(qi._t); qi._t=setTimeout(()=>{ S.tExp.q=qi.value; renderExplore(); const n=$("expQ"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); },250); });
+    <p class="rp-sub" id="expCount"></p><div id="expList"></div>`;
+  renderExpList();
+  const qi=$("expQ"); qi.addEventListener("input",()=>{ clearTimeout(qi._t); qi._t=setTimeout(()=>{ S.tExp.q=qi.value; renderExpList(); },200); });
 }
 $("tftExplore").addEventListener("click", async e=>{
   const b=e.target.closest("button"); if(!b) return;
-  if(b.dataset.src){ S.tExp.src=b.dataset.src; renderExplore(); }
-  else if(b.dataset.tr){ const t=b.dataset.tr, a=S.tExp.traits; S.tExp.traits=a.includes(t)?a.filter(x=>x!==t):[...a,t]; renderExplore(); }
+  if(b.dataset.src){ S.tExp.src=b.dataset.src; for(const x of $("expSrc").children) x.setAttribute("aria-pressed", String(x===b)); renderExpList(); }
+  else if(b.dataset.tr){ const t=b.dataset.tr, a=S.tExp.traits, on=!a.includes(t); S.tExp.traits=on?[...a,t]:a.filter(x=>x!==t); b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); renderExpList(); }
   else if(b.dataset.expOpen){ const c=S.tExpList[+b.dataset.expOpen]; S.tb={id:null,name:c.name.slice(0,60),units:c.keys.slice(0,10).map(k=>({key:k,stars:1,items:((c.items||{})[k]||[]).slice(0,3)})),augments:[]}; S.tbSel=null; setTftTab("build"); }
   else if(b.dataset.expCode){ const c=S.tExpList[+b.dataset.expCode]; copyKeys(c.keys,b); }
 });

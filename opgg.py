@@ -1468,11 +1468,41 @@ class Provider:
             self._compare_client = Client(endpoint=self.client.endpoint)
         return self._compare_client
 
+    TFT_META_TTL = 3 * 3600
+
+    def _tft_meta_path(self):
+        return os.path.join(core.data_dir(), "tft_meta.json")
+
     def tft_meta(self):
-        """Comps do meta de TFT, com nomes de itens e aprimoramentos em português (cache de 3 h)."""
+        """Comps do meta de TFT, com nomes de itens em português.
+        Responde na hora com a última cópia (memória ou disco) e atualiza por trás a cada 3 h."""
         hit = self._compare_cache.get(("tft",))
-        if hit and time.time() - hit[0] < 3 * 3600:
+        if hit is None:
+            try:
+                with open(self._tft_meta_path(), encoding="utf-8") as f:
+                    disk = json.load(f)
+                hit = (disk["t"], disk["data"])
+                self._compare_cache[("tft",)] = hit
+            except (OSError, ValueError, KeyError):
+                hit = None
+        if hit and time.time() - hit[0] < self.TFT_META_TTL:
             return hit[1]
+        if hit:
+            if not getattr(self, "_tft_meta_busy", False):
+                self._tft_meta_busy = True
+
+                def bg():
+                    try:
+                        self._fetch_tft_meta()
+                    except Exception:
+                        pass
+                    finally:
+                        self._tft_meta_busy = False
+                threading.Thread(target=bg, daemon=True).start()
+            return hit[1]
+        return self._fetch_tft_meta()
+
+    def _fetch_tft_meta(self):
         cl = self._tft_client()
         decks = cl.call("tft_list_meta_decks", {})
         try:
@@ -1492,6 +1522,10 @@ class Provider:
         result = {"decks": decks.get("data") or [], "meta": decks.get("metadata") or {}, "items": item_names, "set": tft_set,
                   "components": components, "recipes": recipes}
         self._compare_cache[("tft",)] = (time.time(), result)
+        try:
+            core._write_json(self._tft_meta_path(), {"t": time.time(), "data": result})
+        except OSError:
+            pass
         return result
 
     def synergy_list(self, cid, my_pos, syn_pos):
