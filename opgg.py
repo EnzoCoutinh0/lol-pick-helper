@@ -1545,6 +1545,19 @@ class Provider:
         return [{"id": int(s["id"]), "play": s.get("play") or 0, "win": s.get("win") or 0}
                 for s in ((summ.get("ranked_most_champions") or {}).get("my_champion_stats") or []) if s.get("id") is not None]
 
+    def tft_items(self):
+        """Todos os itens do TFT com descrição, categoria e receita (cache de 12 h)."""
+        hit = self._compare_cache.get(("tftitems",))
+        if hit and time.time() - hit[0] < 12 * 3600:
+            return hit[1]
+        d = self._tft_client().call("tft_list_item_combinations", {"lang": "pt_BR"})
+        rows = [{"key": i.get("apiName"), "name": i.get("name") or "", "cat": i.get("category") or "outros",
+                 "desc": i.get("desc") or "", "comp": i.get("composition") or [], "unique": bool(i.get("unique")),
+                 "traits": i.get("associatedTraits") or []} for i in d.get("data") or [] if i.get("apiName") and i.get("name")]
+        result = {"set": d.get("set"), "items": rows}
+        self._compare_cache[("tftitems",)] = (time.time(), result)
+        return result
+
     def tft_augments(self):
         """Todos os aumentos do TFT (nome, descrição, nível e imagem), cache de 12 h."""
         hit = self._compare_cache.get(("tftaug",))

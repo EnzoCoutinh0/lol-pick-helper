@@ -1,3 +1,13 @@
+## Novidades da versão 5.3.0
+
+- Logo novo: cristal azul numa moldura dourada, no app, no ícone do programa e no site.
+- Notas do patch refeitas: agora vêm das notas oficiais da Riot, com o número certo (26.x) e atualização automática quando sai patch novo. Resumo no estilo das notas oficiais (pioraram, melhoraram, ajustes, itens e novidades) e divisões para campeões, itens, runas, modos de jogo, sistemas, skins e correções. A busca mostra o histórico de um campeão, item ou skin nos últimos patches.
+- Itens: corrigidos o botão quebrado, os itens repetidos e os atributos que não apareciam. Os itens do Summoner's Rift estão separados por classe (atirador, lutador, assassino, mago, tanque, suporte, botas, iniciais e componentes), com os principais atributos em cada card e a taxa de combinação na receita. Novas abas com os itens que só existem na Arena, no ARAM e ARAM: Caos, e os itens do TFT por categoria (componentes, combinados, radiantes, artefatos do Ornn, emblemas, suporte e itens de trait), com o que cada um faz.
+- Minigame "Monte o item": compre os componentes certos com o ouro exato para montar o item, como na loja do jogo.
+- Página de runas: todas as árvores e runas, com explicação simples, quando usar, exemplos de campeões e a descrição oficial completa.
+- Criadores de conteúdo: o perfil do campeão e a página do campeão mostram jogadores famosos que jogam com ele (quando conhecidos) e buscas prontas de guias e partidas.
+- Montador de comps do TFT: vagas extras no time para aprimoramentos e itens do Tático (até 18 unidades), e escolha de itens por categoria, incluindo artefatos, radiantes e emblemas.
+
 ## Novidades da versão 5.2.0
 
 - Abertura com as cores do seu tema: a animação inicial usa o tema salvo no app (Grafite, Arcane, a paleta da skin e os outros).

@@ -30,6 +30,8 @@ import diary
 import tftmatches
 import relations
 import tftset
+import creators
+import runeguide
 import livegame
 import shop
 import stats
@@ -274,7 +276,8 @@ ITEM_STAT_KEYS = [  # (chave, como aparece na descrição em pt-BR)
     ("haste", "aceleração de habilidade"), ("lethality", "letalidade"), ("armorpen", "penetração de armadura"),
     ("magicpen", "penetração mágica"), ("mana", "mana"), ("ms", "velocidade de movimento"),
     ("lifesteal", "roubo de vida"), ("omnivamp", "omnivampirismo"), ("hpregen", "regeneração de vida base"),
-    ("manaregen", "regeneração de mana base"), ("heal", "poder de cura e escudo"), ("tenacity", "tenacidade"),
+    ("manaregen", "regeneração de mana base"), ("heal", "poder de cura e escudo"), ("heal", "cura e resistência do escudo"),
+    ("tenacity", "tenacidade"), ("hpregen", "regeneração de vida"), ("manaregen", "regeneração de mana"), ("lifesteal", "vampirismo"),
 ]
 
 
@@ -720,17 +723,17 @@ class Backend:
             self._items_cache = {}
         return self._items_cache
 
-    def _item_tree(self):
-        """Receitas dos itens do Summoner's Rift (Data Dragon): nome, preço total, de que é feito e no que vira."""
+    def _item_all(self):
+        """Todos os itens do Data Dragon (todos os mapas e modos), com atributos, preço, receita e mapas."""
         st = getattr(self, "_itree", None)
         if st is None:
             st = self._itree = {"v": None, "data": {}, "loading": False}
             try:
                 with open(os.path.join(core.data_dir(), "items_tree.json"), encoding="utf-8") as f:
                     disk = json.load(f)
-                # formato antigo (sem atributos): usa as receitas enquanto baixa o novo
-                st["v"] = disk.get("v") if disk.get("fmt") == 2 else None
-                st["data"] = {int(k): v for k, v in (disk.get("data") or {}).items()}
+                st["v"] = disk.get("v") if disk.get("fmt") == 3 else None
+                if disk.get("fmt") == 3:
+                    st["data"] = {int(k): v for k, v in (disk.get("data") or {}).items()}
             except (OSError, ValueError):
                 pass
         if self._dd_version and st["v"] != self._dd_version and not st["loading"]:
@@ -742,22 +745,24 @@ class Backend:
                         raw = json.loads(r.read().decode("utf-8")).get("data") or {}
                     data = {}
                     for k, v in raw.items():
-                        if not k.isdigit() or not (v.get("maps") or {}).get("11", False):
+                        if not k.isdigit():
                             continue
                         g = v.get("gold") or {}
-                        if not g.get("purchasable", True) and not v.get("from"):
-                            continue
                         desc = v.get("description") or ""
+                        maps = v.get("maps") or {}
                         data[int(k)] = {"name": v.get("name"), "total": g.get("total", 0),
                                         "from": [int(x) for x in v.get("from") or [] if str(x).isdigit()],
                                         "into": [int(x) for x in v.get("into") or [] if str(x).isdigit()],
                                         "tags": v.get("tags") or [], "stats": _item_stats(desc),
                                         "text": _item_text(desc), "plain": v.get("plaintext") or "",
-                                        "buy": bool(g.get("purchasable", True)), "depth": v.get("depth") or 1}
+                                        "buy": bool(g.get("purchasable", True)), "depth": v.get("depth") or 1,
+                                        "maps": [m for m in ("11", "12", "30") if maps.get(m)],
+                                        "store": v.get("inStore", True) is not False and not v.get("requiredAlly") and not v.get("hideFromAll"),
+                                        "img": (v.get("image") or {}).get("full") or f"{k}.png"}
                     if data:
                         st["v"], st["data"] = ver, data
                         with open(os.path.join(core.data_dir(), "items_tree.json"), "w", encoding="utf-8") as f:
-                            json.dump({"v": ver, "fmt": 2, "data": data}, f, ensure_ascii=False)
+                            json.dump({"v": ver, "fmt": 3, "data": data}, f, ensure_ascii=False)
                 except (urllib.error.URLError, OSError, ValueError):
                     pass
                 finally:
@@ -765,18 +770,80 @@ class Backend:
             threading.Thread(target=load, daemon=True).start()
         return st["data"]
 
-    def item_library(self):
-        """Todos os itens comprados no Summoner's Rift, com atributos, preço e receita."""
-        tree = self._item_tree()
-        if not tree:
-            return {"ok": False, "loading": True, "msg": "Baixando a lista de itens do patch…"}
-        items = []
-        for i, it in tree.items():
-            if not it.get("buy", True) or not it.get("total"):
+    @staticmethod
+    def _sr_ids(data):
+        """Itens do Summoner's Rift de verdade: compráveis na loja, sem as cópias de outros modos (IDs de 6 dígitos)."""
+        best = {}
+        for i, it in data.items():
+            if i >= 100000 or "11" not in (it.get("maps") or []) or not it.get("store", True):
                 continue
-            items.append({"id": i, "name": it["name"], "cost": it["total"], "stats": it.get("stats") or {},
-                          "tags": it.get("tags") or [], "text": it.get("text") or "", "plain": it.get("plain") or "",
-                          "from": it.get("from") or [], "into": it.get("into") or [], "depth": it.get("depth") or 1})
+            if not it.get("buy", True) and not it.get("from"):
+                continue
+            nm = it.get("name")
+            if nm not in best or i < best[nm]:
+                best[nm] = i
+        return set(best.values())
+
+    def _item_tree(self):
+        """Receitas dos itens do Summoner's Rift (Data Dragon): nome, preço total, de que é feito e no que vira."""
+        data = self._item_all()
+        ids = self._sr_ids(data)
+        return {i: data[i] for i in ids}
+
+    @staticmethod
+    def item_class(it):
+        """Classe do item como na loja do jogo: atirador, assassino, lutador, mago, tanque, suporte."""
+        s, tags = it.get("stats") or {}, set(it.get("tags") or [])
+        if "Boots" in tags:
+            return "botas"
+        if "Consumable" in tags or (it.get("total", 0) <= 500 and not it.get("from") and it.get("depth", 1) == 1 and "Trinket" in tags):
+            return "consumivel"
+        if "Jungle" in tags or "Lane" in tags or (not it.get("from") and not it.get("into") and it.get("total", 0) <= 500):
+            return "inicial"
+        if it.get("into") and it.get("depth", 1) < 3:
+            return "componente"
+        if s.get("heal") or "GoldPer" in tags or (s.get("manaregen") and not s.get("ad") and not s.get("lethality")):
+            return "suporte"
+        if s.get("crit") or (s.get("as") and s.get("ad") and not s.get("hp")):
+            return "atirador"
+        if s.get("lethality") and not s.get("hp"):
+            return "assassino"
+        if s.get("ad") or (s.get("as") and s.get("hp")):
+            return "lutador"
+        if s.get("ap"):
+            return "mago"
+        if s.get("hp") or s.get("armor") or s.get("mr"):
+            return "tanque"
+        return "outros"
+
+    def item_library(self):
+        """Itens por modo: Summoner's Rift (por classe), só da Arena e só do ARAM/ARAM: Caos."""
+        data = self._item_all()
+        if not data:
+            return {"ok": False, "loading": True, "msg": "Baixando a lista de itens do patch…"}
+        sr = self._sr_ids(data)
+        sr_names = {data[i]["name"] for i in sr}
+
+        def pack(i, mode):
+            it = data[i]
+            return {"id": i, "name": it["name"], "cost": it["total"], "stats": it.get("stats") or {}, "img": it.get("img") or f"{i}.png",
+                    "tags": it.get("tags") or [], "text": it.get("text") or "", "plain": it.get("plain") or "",
+                    "from": [x for x in it.get("from") or [] if x in data], "into": [x for x in it.get("into") or [] if x in data and (mode != "sr" or x in sr)],
+                    "depth": it.get("depth") or 1, "mode": mode, "cls": self.item_class(it)}
+
+        def only(mapk, skip=lambda i: False):
+            best = {}
+            for i, it in data.items():
+                if mapk not in (it.get("maps") or []) or "11" in (it.get("maps") or []) or not it.get("store", True) or not it.get("buy", True):
+                    continue
+                if it["name"] in sr_names or skip(i) or not it.get("total"):
+                    continue
+                if it["name"] not in best or i < best[it["name"]]:
+                    best[it["name"]] = i
+            return best.values()
+        items = [pack(i, "sr") for i in sr if data[i].get("total")]
+        items += [pack(i, "arena") for i in only("30")]
+        items += [pack(i, "aram") for i in only("12", lambda i: 770000 <= i < 780000)]
         items.sort(key=lambda x: (-x["depth"], x["name"]))
         return {"ok": True, "version": self._dd_version, "items": items}
 
@@ -875,6 +942,50 @@ class Backend:
         except opgg.OPGGError as e:
             return {"ok": False, "combos": [], "msg": str(e)}
 
+    def rune_guide(self):
+        """Todas as árvores de runas com as descrições oficiais e explicações para iniciantes (cache de 1 patch)."""
+        path = os.path.join(core.data_dir(), "runes_full.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                disk = json.load(f)
+        except (OSError, ValueError):
+            disk = None
+        if not disk or (self._dd_version and disk.get("v") != self._dd_version):
+            try:
+                with urllib.request.urlopen(f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/runesReforged.json", timeout=20) as r:
+                    trees = json.loads(r.read().decode("utf-8"))
+                disk = {"v": self._dd_version, "trees": trees}
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(disk, f, ensure_ascii=False)
+            except (urllib.error.URLError, OSError, ValueError) as e:
+                if not disk:
+                    return {"ok": False, "msg": f"Não consegui baixar as runas ({e})."}
+
+        def clean(t):
+            t = re.sub(r"<br\s*/?>", "\n", str(t or ""))
+            return re.sub(r"\n{3,}", "\n\n", re.sub(r"<[^>]+>", "", t)).strip()
+        out = []
+        for t in disk["trees"]:
+            info = runeguide.TREES.get(int(t["id"]), {})
+            slots = []
+            for i, slot in enumerate(t.get("slots") or []):
+                runes = []
+                for rn in slot.get("runes") or []:
+                    ex = runeguide.explain(rn["id"]) if i == 0 else None
+                    runes.append({"id": rn["id"], "name": rn["name"], "icon": rn["icon"], "short": clean(rn.get("shortDesc")),
+                                  "long": clean(rn.get("longDesc"))[:1200], "guide": ex})
+                slots.append(runes)
+            out.append({"id": t["id"], "name": t["name"], "icon": t["icon"], "short": info.get("short", ""), "who": info.get("who", ""),
+                        "examples": [self._champ_obj(n) for n in info.get("examples", []) if self._id(self._canon(n)) is not None], "slots": slots})
+        return {"ok": True, "version": disk.get("v"), "trees": out, "how": runeguide.HOW,
+                "shards": [{"title": a, "text": b} for a, b in runeguide.SHARDS],
+                "general": creators.for_champion("")["general"]}
+
+    def champion_creators(self, name):
+        cid = self._id(self._canon(name))
+        nm = self._champs[cid]["name"] if cid is not None else str(name)
+        return {"ok": True, "name": nm, **creators.for_champion(nm)}
+
     def champion_profile(self, name):
         """Perfil do campeão: título, história oficial, relações conhecidas e vídeos."""
         cid = self._id(self._canon(name))
@@ -886,7 +997,7 @@ class Backend:
         q = urllib.parse.quote
         videos = [{"label": f"Apresentação de {nm} (canal oficial)", "url": f"https://www.youtube.com/results?search_query={q('League of Legends ' + nm + ' champion spotlight')}"},
                   {"label": f"História de {nm}", "url": f"https://www.youtube.com/results?search_query={q(nm + ' lore League of Legends')}"}]
-        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [],
+        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": creators.for_champion(nm),
                 "lore": det.get("lore") or det.get("blurb") or "", "loading": not det, "relations": rel, "videos": videos,
                 "universe": f"https://universe.leagueoflegends.com/pt_BR/champion/{(self._champs[cid].get('alias') or nm).lower()}/"}
 
@@ -1494,10 +1605,10 @@ class Backend:
                 old = self._dd_version
                 self._load_ddragon()
                 self._items_cache = None  # nomes dos itens do patch novo
-                ph = getattr(self, "_ph", None)
-                if ph is not None and not ph["running"]:
-                    ph.update(running=True, done=0, error=None)
-                    threading.Thread(target=self._build_patch_history, daemon=True).start()
+                try:
+                    self.patch_notes_index(refresh=True)
+                except Exception:
+                    pass
                 with self._lock:
                     self._new_patch = {"from": old, "to": self._dd_version, "t": time.time()}
                     self._stats_rev += 1
@@ -2819,6 +2930,93 @@ class Backend:
             out.append({"what": f"Passiva ({(b.get('passive') or {}).get('name', '')}) mudou", "from": None, "to": None, "kind": "ajuste"})
         return out
 
+    # ---- notas oficiais do patch (site do League of Legends) -----------------
+    PN_SITE = "https://www.leagueoflegends.com"
+
+    def _pn_get(self, path):
+        req = urllib.request.Request(self.PN_SITE + path, headers={"User-Agent": f"Mozilla/5.0 LoLPickHelper/{core.APP_VERSION}",
+                                                                  "Accept-Language": "pt-BR,pt;q=0.9"})
+        with urllib.request.urlopen(req, timeout=25) as r:
+            return r.read().decode("utf-8", "replace")
+
+    @staticmethod
+    def _pn_container(html):
+        """Recorta o bloco das notas (div#patch-notes-container) contando as divs abertas e fechadas."""
+        i = html.find('<div id="patch-notes-container"')
+        if i < 0:
+            return ""
+        depth, pos = 0, i
+        tag = re.compile(r"<(/?)div\b[^>]*>", re.I)
+        for m in tag.finditer(html, i):
+            depth += -1 if m.group(1) else 1
+            if depth == 0:
+                return html[i:m.end()]
+            pos = m.end()
+        return html[i:pos]
+
+    def patch_notes_index(self, refresh=False):
+        """Lista das notas de atualização oficiais (mais nova primeiro), cache de 3 h."""
+        path = os.path.join(core.data_dir(), "patchnotes_index.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                cached = json.load(f)
+        except (OSError, ValueError):
+            cached = None
+        if cached and not refresh and time.time() - cached.get("t", 0) < 3 * 3600:
+            return {"ok": True, **cached}
+        try:
+            html = self._pn_get("/pt-br/news/tags/patch-notes/")
+            seen, out = set(), []
+            for m in re.finditer(r'href="(/pt-br/news/game-updates/[^"]*?patch-(\d+)-(\d+)[^"]*?-notes/?)"', html):
+                v = f"{int(m.group(2))}.{int(m.group(3))}"
+                if v not in seen and "tft" not in m.group(1) and "teamfight" not in m.group(1):
+                    seen.add(v)
+                    out.append({"v": v, "path": m.group(1)})
+            if not out:
+                raise ValueError("lista vazia")
+            data = {"t": time.time(), "patches": out}
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False)
+            return {"ok": True, **data}
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            if cached:
+                return {"ok": True, **cached, "stale": True}
+            return {"ok": False, "msg": f"Não consegui abrir as notas de atualização da Riot ({e})."}
+
+    def patch_notes(self, version):
+        """HTML das notas oficiais de um patch (recortado), guardado em disco. A tela lê e organiza."""
+        idx = self.patch_notes_index()
+        if not idx.get("ok"):
+            return idx
+        hit = next((p for p in idx["patches"] if p["v"] == str(version)), None) or (idx["patches"][0] if not version else None)
+        if hit is None:
+            return {"ok": False, "msg": "Patch não encontrado."}
+        folder = os.path.join(core.data_dir(), "patchnotes")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, hit["v"].replace(".", "_") + ".json")
+        latest = hit["v"] == idx["patches"][0]["v"]
+        try:
+            with open(path, encoding="utf-8") as f:
+                cached = json.load(f)
+            if not latest or time.time() - cached.get("t", 0) < 6 * 3600:
+                return {"ok": True, **cached}
+        except (OSError, ValueError):
+            cached = None
+        try:
+            page = self._pn_get(hit["path"])
+            html = self._pn_container(page)
+            if not html:
+                raise ValueError("formato da página mudou")
+            date = (re.search(r'<time datetime="([^"]+)"', page) or re.search(r'"datePublished":"([^"]+)"', page))
+            data = {"t": time.time(), "v": hit["v"], "url": self.PN_SITE + hit["path"], "date": date.group(1) if date else "", "html": html}
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False)
+            return {"ok": True, **data}
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            if cached:
+                return {"ok": True, **cached, "stale": True}
+            return {"ok": False, "msg": f"Não consegui baixar as notas do patch {hit['v']} ({e})."}
+
     def patch_history(self):
         """Histórico de mudanças de todos os campeões nos últimos patches. Monta em segundo plano na primeira vez."""
         st = getattr(self, "_ph", None)
@@ -3354,6 +3552,14 @@ class Backend:
             return {"ok": True, "loading": True, "set": n}
         return {"ok": True, "loading": False, **have}
 
+    def tft_item_library(self):
+        """Itens do TFT separados por categoria, com o que cada um faz."""
+        try:
+            r = self._opgg.tft_items()
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
+            return {"ok": False, "msg": f"Não consegui buscar os itens do TFT ({e})."}
+        return {"ok": True, **r}
+
     def tft_augment_list(self):
         """Aprimoramentos do TFT com descrição (sem taxas de vitória, só o que cada um faz)."""
         try:
@@ -3387,8 +3593,9 @@ class Backend:
             return False
         clean = {"id": str(comp.get("id") or int(time.time() * 1000))[:40], "name": str(comp.get("name") or "Minha comp")[:60],
                  "units": [{"key": str(u.get("key"))[:60], "stars": int(u.get("stars") or 1) if str(u.get("stars") or 1).isdigit() else 1,
-                            "items": [str(i)[:60] for i in (u.get("items") or [])][:3]} for u in (comp.get("units") or [])[:10] if isinstance(u, dict)],
-                 "augments": [str(a)[:60] for a in (comp.get("augments") or [])][:3], "set": comp.get("set")}
+                            "items": [str(i)[:60] for i in (u.get("items") or [])][:3]} for u in (comp.get("units") or [])[:20] if isinstance(u, dict)],
+                 "augments": [str(a)[:60] for a in (comp.get("augments") or [])][:3], "set": comp.get("set"),
+                 "bonus": max(0, min(10, int(comp.get("bonus") or 0))) if str(comp.get("bonus") or 0).isdigit() else 0}
         with self._lock:
             saved = [c for c in (self._cfg.get("tft_saved") or []) if c.get("id") != clean["id"]]
             self._cfg["tft_saved"] = ([clean] + saved)[:40]
@@ -3407,7 +3614,7 @@ class Backend:
             return False
         deck = {"id": "custom:" + str(comp.get("id") or int(time.time()))[:40], "name": {"pt_BR": str(comp.get("name") or "Minha comp")[:60]},
                 "units": [{"key": str(u.get("key")), "items": [str(i) for i in (u.get("items") or [])][:3], "tier": int(u.get("stars") or 1),
-                           "isCore": bool(u.get("items")), "priority": None, "cell": None} for u in comp["units"][:10]],
+                           "isCore": bool(u.get("items")), "priority": None, "cell": None} for u in comp["units"][:20]],
                 "traits": comp.get("traits") or [], "teamCode": comp.get("teamCode") or "", "badge": [], "stat": {}}
         with self._lock:
             self._cfg["tft_custom_deck"] = deck
