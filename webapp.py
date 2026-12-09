@@ -4477,8 +4477,12 @@ class Backend:
             core.log_error("comunidade")
             return {"ok": False, "msg": f"Erro inesperado ({e})."}
 
+    SR_SPELLS = (4, 14, 12, 6, 7, 3, 21, 1, 11)
+
     def community_state(self):
-        return {"enabled": community.enabled(), "user": self._community.user()}
+        sp = self._extras.get("spells", {})
+        return {"enabled": community.enabled(), "user": self._community.user(),
+                "spells": [{"id": i, "name": (sp.get(i) or {}).get("name", str(i))} for i in self.SR_SPELLS]}
 
     def feedback_send(self, kind, text, context=None):
         """Manda o feedback. Sem a comunidade configurada, abre o formulário do GitHub já preenchido."""
