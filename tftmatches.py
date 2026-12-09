@@ -112,6 +112,7 @@ class TFTMatches:
                     try:
                         d = lcu.get(path)
                     except Exception:
+                        core.log_swallowed()
                         d = None
                     games = (d or {}).get("games") if isinstance(d, dict) else d
                     if isinstance(games, list) and games:
@@ -123,6 +124,7 @@ class TFTMatches:
                     for item in opgg_fetch(puuid) or []:
                         added += self._add(summarize_opgg(item, puuid))
                 except Exception as e:
+                    core.log_swallowed()
                     errors.append(f"OP.GG: {e}")
             self.error = None if self.data["games"] else (
                 "Nenhuma partida de TFT encontrada ainda." + (f" ({errors[0]})" if errors else ""))
@@ -135,6 +137,7 @@ class TFTMatches:
                     json.dump(self.data, f, ensure_ascii=False)
                 os.replace(tmp, self.path)
         except Exception as e:
+            core.log_swallowed()
             self.error = f"Não consegui ler o histórico de TFT ({e.__class__.__name__})."
         finally:
             with self.lock:

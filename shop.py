@@ -16,6 +16,8 @@ import re
 import threading
 import time
 
+import core
+
 
 # Posição da loja em proporção da área do jogo (medida numa captura real em 16:9).
 SHOP_LEFT, SHOP_RIGHT = 0.2285, 0.7545     # da borda esquerda da 1ª carta à direita da 5ª
@@ -29,10 +31,11 @@ def _dpi_aware():
     try:  # coordenadas em pixels reais mesmo com escala do Windows (125%, 150%...)
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
     except Exception:
+        core.log_swallowed()
         try:
             ctypes.windll.user32.SetProcessDPIAware()
         except Exception:
-            pass
+            core.log_swallowed()
 
 
 def _window_of_process(exe):
@@ -116,6 +119,7 @@ class ShopReader:
                 from winrt.windows.media.ocr import OcrEngine  # noqa: F401
                 ok = True
             except Exception as e:  # pacote ausente na instalação
+                core.log_swallowed()
                 why = f"OCR do Windows indisponível ({e.__class__.__name__})."
         self.state["available"] = ok
         if why:
@@ -273,7 +277,7 @@ class ShopReader:
                 if m and 1 <= int(m.group(1)) <= 11:
                     self.state["level"] = int(m.group(1))
             except Exception:
-                pass
+                core.log_swallowed()
         return slots, reg
 
     def snapshot(self, path):
@@ -295,7 +299,7 @@ class ShopReader:
                 try:
                     self.on_buy(a["unit"])
                 except Exception:
-                    pass
+                    core.log_swallowed()
 
     def _run(self):
         prev = None
@@ -308,6 +312,7 @@ class ShopReader:
                 if self.on_update:
                     self.on_update()
             except Exception as e:
+                core.log_swallowed()
                 self.state["error"] = f"Não consegui ler a loja ({e.__class__.__name__}: {e})"
             self._stop.wait(0.25)
 
@@ -423,6 +428,7 @@ class Highlighter:
         try:
             root = tk.Tk()
         except Exception:
+            core.log_swallowed()
             return
         u32 = ctypes.windll.user32
         key = "#010203"
@@ -443,6 +449,7 @@ class Highlighter:
                 u32.SetWindowLongW(hwnd, -20, style | 0x80000 | 0x20 | 0x80 | 0x08000000)
                 state["styled"] = bool(u32.GetWindowLongW(hwnd, -20) & 0x20)
             except Exception:
+                core.log_swallowed()
                 state["styled"] = False
 
         def hide():
@@ -457,10 +464,11 @@ class Highlighter:
             try:
                 tick()
             except Exception:  # um erro de desenho não pode parar a camada
+                core.log_swallowed()
                 try:
                     hide()
                 except Exception:
-                    pass
+                    core.log_swallowed()
                 root.after(1000, draw)
 
         def tick():
@@ -519,7 +527,7 @@ class Highlighter:
             try:
                 root.destroy()
             except Exception:
-                pass
+                core.log_swallowed()
             canvas = root = None
             state.clear()
             import gc

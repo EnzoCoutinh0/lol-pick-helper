@@ -8,6 +8,8 @@ import json
 import ssl
 import urllib.request
 
+import core
+
 URL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 CS_TARGET = {"TOP": 7.0, "MIDDLE": 7.2, "BOTTOM": 7.5, "JUNGLE": 5.8, "UTILITY": None}
 DRAGON_FIRST, DRAGON_RESPAWN = 5 * 60, 5 * 60
@@ -22,7 +24,7 @@ def fetch(timeout=1.5):
     try:
         with urllib.request.urlopen(URL, timeout=timeout, context=ctx) as r:
             return json.loads(r.read().decode("utf-8"))
-    except Exception:
+    except Exception:  # fora de partida a porta 2999 não responde: é o normal
         return None
 
 
@@ -196,6 +198,7 @@ def compute(d, build=None, counter=None, tree=None):
         plan = item_plan([i.get("itemID") for i in me.get("items") or []], build_ids, tree or {},
                          act.get("currentGold"))
     except Exception:
+        core.log_swallowed()
         plan = None
     fed = max(enemies, key=lambda p: ((p.get("scores") or {}).get("kills", 0) * 300 + value(p)), default=None)
     defense = None

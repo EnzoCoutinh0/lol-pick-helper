@@ -41,6 +41,8 @@ import shop
 import sources
 import stats
 
+log = core.log
+
 
 class ImageCache:
     """
@@ -212,7 +214,7 @@ class ImageCache:
                     try:
                         self.get(kind, a)
                     except Exception:
-                        pass
+                        core.log_swallowed()
         threading.Thread(target=run, daemon=True).start()
 
     def _rune_urls(self, rid):
@@ -592,7 +594,7 @@ class Backend:
                     self._last_game = dict(entry)
             self._stats_rev += 1
         except Exception:
-            pass
+            core.log_swallowed()
 
     # ---- atualização automática ----------------------------------------
     @staticmethod
@@ -613,32 +615,69 @@ class Backend:
                                                   "User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
             with urllib.request.urlopen(req, timeout=15) as r:
                 rel = json.loads(r.read().decode("utf-8"))
-            asset = next((a for a in rel.get("assets", []) if a.get("name", "").lower().endswith(".exe")), None)
+            assets = rel.get("assets", [])
+            asset = next((a for a in assets if a.get("name", "").lower().endswith(".exe")), None)
+            sums = next((a for a in assets if a.get("name", "").upper() == "SHA256SUMS.TXT"), None)
             if asset and self._version_tuple(rel.get("tag_name")) > self._version_tuple(core.APP_VERSION):
                 self._update = {"version": str(rel.get("tag_name", "")).lstrip("v"), "url": asset["browser_download_url"],
+                                "name": asset.get("name", ""), "sums_url": (sums or {}).get("browser_download_url"),
                                 "notes": (rel.get("body") or "")[:600], "size": asset.get("size", 0), "state": "available"}
         except (urllib.error.URLError, OSError, ValueError, KeyError):
             pass
+
+    @staticmethod
+    def _update_url_ok(url):
+        """Só baixa atualização de uma release deste repositório no GitHub."""
+        u = urllib.parse.urlparse(str(url or ""))
+        return u.scheme == "https" and u.hostname == "github.com" and \
+            u.path.startswith(f"/{core.UPDATE_REPO}/releases/download/")
+
+    @staticmethod
+    def _expected_sha256(text, name):
+        """Acha o SHA-256 do arquivo `name` num SHA256SUMS ("<hash>  <arquivo>", um por linha)."""
+        for line in str(text).splitlines():
+            m = re.fullmatch(r"\s*([0-9a-fA-F]{64})\s+\*?(.+?)\s*", line)
+            if m and name and m.group(2).lower() == name.lower():
+                return m.group(1).lower()
+        return None
 
     def install_update(self):
         """Baixa o instalador da versão nova, abre e fecha o programa para ele atualizar."""
         up = self._update
         if not up:
             return {"ok": False, "msg": "Nenhuma atualização disponível."}
+        import hashlib
         import tempfile
+        manual = f"Baixe a versão {up['version']} pelo site: {core.SITE_URL}"
+        if not self._update_url_ok(up.get("url")) or not self._update_url_ok(up.get("sums_url")):
+            return {"ok": False, "msg": f"Essa versão não tem a soma de verificação do instalador. {manual}"}
         up["state"] = "downloading"
+        path = os.path.join(tempfile.gettempdir(), f"LoLPickHelper-Setup-{up['version']}.exe")
         try:
-            path = os.path.join(tempfile.gettempdir(), f"LoLPickHelper-Setup-{up['version']}.exe")
+            req = urllib.request.Request(up["sums_url"], headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                expected = self._expected_sha256(r.read(64 * 1024).decode("utf-8", "replace"), up.get("name", ""))
+            if not expected:
+                up["state"] = "available"
+                return {"ok": False, "msg": f"A soma de verificação do instalador não foi encontrada. {manual}"}
+            digest = hashlib.sha256()
             req = urllib.request.Request(up["url"], headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
             with urllib.request.urlopen(req, timeout=120) as r, open(path + ".part", "wb") as f:
                 while True:
                     chunk = r.read(256 * 1024)
                     if not chunk:
                         break
+                    digest.update(chunk)
                     f.write(chunk)
+            if digest.hexdigest() != expected:
+                os.remove(path + ".part")
+                up["state"] = "available"
+                log.warning("Atualização %s: SHA-256 não confere (esperado %s, veio %s)", up["version"], expected, digest.hexdigest())
+                return {"ok": False, "msg": f"O instalador baixado não confere com a soma de verificação e foi apagado. {manual}"}
             os.replace(path + ".part", path)
         except (urllib.error.URLError, OSError) as e:
             up["state"] = "available"
+            log.warning("Atualização %s: falha no download: %r", up.get("version"), e)
             return {"ok": False, "msg": f"Não consegui baixar a atualização ({e.__class__.__name__})."}
         up["state"] = "installing"
         if os.name == "nt":
@@ -666,6 +705,7 @@ class Backend:
             local = self._mm.games()
             mastery = dict((self._mm.data or {}).get("mastery") or {})
         except Exception:
+            core.log_swallowed()
             local, mastery = [], {}
         return self._opgg.my_champions(self._riot_key(), local_games=local,
                                        ranked_only=not self._cfg.get("count_normals", True), mastery=mastery,
@@ -935,6 +975,7 @@ class Backend:
             import ctypes
             sh = ctypes.windll.user32.GetSystemMetrics(1) if os.name == "nt" else 1080
         except Exception:
+            core.log_swallowed()
             sh = 1080
         cur = getattr(self, "_assist_h", 760)
         want = cur + (int(height) - int(inner)) if inner else int(height)  # corrige a diferença medida dentro da janela
@@ -945,6 +986,7 @@ class Backend:
         try:
             win.resize(getattr(self, "_assist_w", 460), h)
         except Exception:
+            core.log_swallowed()
             return False
         return True
 
@@ -1587,6 +1629,7 @@ class Backend:
             try:
                 self._me_val = self._me_summary()
             except Exception:
+                core.log_swallowed()
                 self._me_val = None
             self._me_key = key
         return self._me_val
@@ -1769,6 +1812,7 @@ class Backend:
         try:
             meta = self._opgg.arena_meta()
         except Exception:
+            core.log_swallowed()
             meta = {"rows": [], "url": None, "patch": None}
         meta_by_id = {}
         for i, r in enumerate(meta["rows"]):
@@ -1822,6 +1866,7 @@ class Backend:
             try:
                 latest = sources.http_get(f"{core.DDRAGON}/api/versions.json", timeout=15)[0]
             except Exception:
+                core.log_swallowed()
                 continue
             if latest and latest != self._dd_version:
                 old = self._dd_version
@@ -1830,7 +1875,7 @@ class Backend:
                 try:
                     self.patch_notes_index(refresh=True)
                 except Exception:
-                    pass
+                    core.log_swallowed()
                 with self._lock:
                     self._new_patch = {"from": old, "to": self._dd_version, "t": time.time()}
                     self._stats_rev += 1
@@ -1840,6 +1885,7 @@ class Backend:
         try:
             version, champs = core.fetch_ddragon()
         except Exception:
+            core.log_swallowed()
             return  # sem internet: fica com o que já está salvo
         with self._lock:
             self._dd_version = version
@@ -1863,7 +1909,7 @@ class Backend:
                 self._extras = extras
                 core.save_extras_cache(extras)
             except Exception:
-                pass
+                core.log_swallowed()
 
     def _pump(self):
         while not self._stop.is_set():
@@ -2535,7 +2581,7 @@ class Backend:
             try:
                 self._window.on_top = self._cfg["always_on_top"]
             except Exception:
-                pass
+                core.log_swallowed()
         return True
 
     def save_account(self, account):
@@ -2729,6 +2775,7 @@ class Backend:
         try:
             pal = palette_from_image(data)
         except Exception:
+            core.log_swallowed()
             return None
         pal.update(key=key, v=2)
         with self._lock:
@@ -2879,7 +2926,7 @@ class Backend:
             try:
                 detail = json.loads(e.read().decode("utf-8")).get("message", "")
             except Exception:
-                pass
+                core.log_swallowed()
             if e.code == 400 and "max" in detail.lower():
                 return {"ok": False, "msg": "Todas as suas páginas de runas estão ocupadas. Apague uma no cliente e tente de novo."}
             return {"ok": False, "msg": f"O cliente recusou a página de runas (erro {e.code}{': ' + detail if detail else ''})."}
@@ -3108,6 +3155,7 @@ class Backend:
                     try:
                         puuid = self._opgg.puuid_of(self._cfg.get("riot_id") or "", region)
                     except Exception:
+                        core.log_swallowed()
                         puuid = None
                 self._tftm.sync(lcu, puuid, opgg_fetch=lambda p: self._opgg.tft_recent(p, region))
                 with self._lock:
@@ -3298,6 +3346,7 @@ class Backend:
             try:  # sem ranqueada (ou contando normais): usa as últimas partidas da pessoa, de todas as filas
                 recent = self._opgg.recent_of(riot_id, region)
             except Exception:
+                core.log_swallowed()
                 recent = []
             have = {e["id"]: e for e in friend}
             for e in recent:
@@ -3488,6 +3537,7 @@ class Backend:
             big = img.resize((w * scale, h * scale), Image.LANCZOS) if scale > 1 else img
             words = [(t, x / scale, y / scale, ww / scale, hh / scale) for t, x, y, ww, hh in shop.ocr_words(big)]
         except Exception as e:
+            core.log_swallowed()
             return {"ok": False, "msg": str(e)}
         verdicts = self._verdicts_from_words(words, w, names)
         try:
@@ -3632,6 +3682,7 @@ class Backend:
             import ctypes
             sw, sh = (ctypes.windll.user32.GetSystemMetrics(0), ctypes.windll.user32.GetSystemMetrics(1)) if os.name == "nt" else (1920, 1080)
         except Exception:
+            core.log_swallowed()
             sw, sh = 1920, 1080
         try:
             x, y = getattr(win, "x", None), getattr(win, "y", None)
@@ -3641,6 +3692,7 @@ class Backend:
                     win.move(nx, ny)
             win.resize(wdt, hgt)
         except Exception:
+            core.log_swallowed()
             return True
 
         def nudge():
@@ -3652,7 +3704,7 @@ class Backend:
                 win.resize(wdt, hgt)
                 win.evaluate_js("window.__relayout && window.__relayout()")
             except Exception:
-                pass
+                core.log_swallowed()
         threading.Thread(target=nudge, daemon=True).start()
         return True
 
@@ -4022,7 +4074,7 @@ class Backend:
                     try:
                         dd = get(f"https://ddragon.leagueoflegends.com/cdn/{self._dd_version}/data/pt_BR/tft-champion.json").get("data") or {}
                     except Exception:
-                        pass
+                        core.log_swallowed()
                     self._tftset.build(n, meta.get("decks"), lcu=lcu, http_get=get, ddragon=dd)
                 except Exception:
                     core.log_error("tft_set")
@@ -4108,6 +4160,7 @@ class Backend:
         try:
             cur = str(self._opgg.tft_meta().get("set") or "")
         except Exception:
+            core.log_swallowed()
             cur = ""
         key = cur if cur in sets else (max(sets, key=lambda x: float(x)) if sets else None)
         return {"ok": True, "set": key, "rows": sets.get(key) or [], "updated": d.get("updated")}
@@ -4303,6 +4356,7 @@ class Backend:
                 elif self._shop.state.get("running"):
                     self._shop.stop()
             except Exception as e:
+                core.log_swallowed()
                 self._shop.state["error"] = f"Erro ao procurar o jogo: {e}"
             self._stop.wait(2)
 
@@ -4310,7 +4364,7 @@ class Backend:
         try:
             self._opgg.tft_meta()
         except Exception:
-            pass
+            core.log_swallowed()
         if self._cfg.get("tft_auto_overlay", True):
             self.open_tft_overlay()
         if self._cfg.get("tft_shop_reader", True) and self._cfg.get("tft_deck"):
@@ -4358,6 +4412,7 @@ class Backend:
             path = self._shop.snapshot(os.path.join(core.data_dir(), "loja.png"))
             slots, _reg = self._shop.read_once()
         except Exception as e:
+            core.log_swallowed()
             return {"ok": False, "msg": f"Não consegui ler a loja: {e}"}
         found = [s["text"] or "(vazio)" for s in slots]
         return {"ok": True, "msg": "Loja lida: " + " | ".join(found), "image": path}
@@ -4509,7 +4564,7 @@ class Backend:
                     st["lane"]["pred"] = round(vs[1] / vs[0] * 100, 1)
                     st["lane"]["predGames"] = vs[0]
             except Exception:
-                pass
+                core.log_swallowed()
         return {"ok": True, **st, "theme": self._cfg.get("theme", "padrao"),
                 "palette": {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if k.startswith("--")}
                 if self._cfg.get("theme") == "skin" else None, "imgBase": self._images.base,
@@ -4529,6 +4584,7 @@ class Backend:
             u.GetWindowTextW(hwnd, buf, 256)
             return buf.value.startswith("League of Legends (TM)")
         except Exception:
+            core.log_swallowed()
             return False
 
     def set_assist_auto(self, on):
@@ -4545,11 +4601,13 @@ class Backend:
                 win.show(); win.restore()
                 return True
             except Exception:
+                core.log_swallowed()
                 self._assist_win = None
         try:
             import ctypes
             sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
         except Exception:
+            core.log_swallowed()
             sw = 1920
         win = webview.create_window("LoL Pick Helper - Partida", url=core.resource_path(os.path.join("ui", "assist.html")), js_api=self,
                                     width=460, height=760, x=max(0, sw - 490), y=60, on_top=True, frameless=True, easy_drag=True,
@@ -4565,7 +4623,7 @@ class Backend:
             try:
                 win.destroy()
             except Exception:
-                pass
+                core.log_swallowed()
             self._assist_win = None
         return True
 
@@ -4575,7 +4633,7 @@ class Backend:
             try:
                 win.minimize()
             except Exception:
-                pass
+                core.log_swallowed()
         return True
 
     def open_tft_overlay(self):
@@ -4583,18 +4641,20 @@ class Backend:
         try:
             self._opgg.tft_meta()
         except Exception:
-            pass
+            core.log_swallowed()
         if self._overlay_win is not None:
             try:
                 self._overlay_win.show()
                 self._overlay_win.restore()
                 return True
             except Exception:
+                core.log_swallowed()
                 self._overlay_win = None
         try:
             import ctypes
             sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
         except Exception:
+            core.log_swallowed()
             sw = 1920
         win = webview.create_window(
             "LoL Pick Helper - TFT", url=core.resource_path(os.path.join("ui", "overlay.html")), js_api=self,
@@ -4613,12 +4673,14 @@ class Backend:
             import ctypes
             sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
         except Exception:
+            core.log_swallowed()
             sw = 1920
         wdt, hgt = (1040, 760) if detailed else (360, 640)
         try:
             win.move(max(0, sw - wdt - 30), 70)
             win.resize(wdt, hgt)
         except Exception:
+            core.log_swallowed()
             return False
 
         def nudge():
@@ -4630,7 +4692,7 @@ class Backend:
                 win.resize(wdt, hgt)
                 win.evaluate_js("window.__relayout && window.__relayout()")
             except Exception:
-                pass
+                core.log_swallowed()
         threading.Thread(target=nudge, daemon=True).start()
         return True
 
@@ -4640,6 +4702,7 @@ class Backend:
                 self._overlay_win.minimize()
                 return True
             except Exception:
+                core.log_swallowed()
                 return False
         return False
 
@@ -4648,7 +4711,7 @@ class Backend:
             try:
                 self._overlay_win.destroy()
             except Exception:
-                pass
+                core.log_swallowed()
             self._overlay_win = None
         return True
 
@@ -4709,6 +4772,7 @@ class Backend:
                 return True
             return False  # fora do Windows (não usamos o tkinter aqui: ele derruba o programa se for apagado em outra thread)
         except Exception:
+            core.log_swallowed()
             return False
 
     def tft_team_code(self, deck_id=None):
@@ -4738,8 +4802,20 @@ class Backend:
         return {"enabled": community.enabled(), "user": self._community.user(),
                 "spells": [{"id": i, "name": (sp.get(i) or {}).get("name", str(i))} for i in self.SR_SPELLS]}
 
-    def feedback_send(self, kind, text, context=None):
+    def log_text(self):
+        """Fim do registro de erros (log.txt), sem o nome do usuário do Windows."""
+        return core.log_tail()
+
+    def copy_log(self):
+        text = core.log_tail()
+        return {"ok": bool(text) and self.copy_text(text), "empty": not text}
+
+    def feedback_send(self, kind, text, context=None, with_log=False):
         """Manda o feedback. Sem a comunidade configurada, abre o formulário do GitHub já preenchido."""
+        context = dict(context or {})
+        if with_log:
+            # o formulário do GitHub vai pela URL, que tem limite de tamanho: lá vai só o finalzinho
+            context["log"] = core.log_tail(1500 if not community.enabled() else 6000)
         if not community.enabled():
             webbrowser.open(community.github_issue_url(kind, str(text or ""), context))
             return {"ok": True, "github": True}
@@ -4912,7 +4988,7 @@ class Backend:
         try:
             shop.shutdown_overlay()
         except Exception:
-            pass
+            core.log_swallowed()
 
 
 def run():

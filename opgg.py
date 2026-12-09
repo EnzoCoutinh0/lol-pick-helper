@@ -429,7 +429,7 @@ class Provider:
                 try:
                     self.on_update()
                 except Exception:
-                    pass
+                    core.log_swallowed()
             time.sleep(0.25)  # sem pressa: o servidor é compartilhado
 
     # ---- buscas -------------------------------------------------------------
@@ -686,6 +686,7 @@ class Provider:
                 try:
                     return (roles_fn(cid) or [None])[0]
                 except Exception:
+                    core.log_swallowed()
                     return None
             return None
         out = []
@@ -1418,7 +1419,7 @@ class Provider:
                                              "rank": s.get("rank") or 999, "win_rate": s.get("win_rate"),
                                              "pick_rate": s.get("pick_rate"), "play": s.get("play")})
                     except Exception:
-                        pass
+                        core.log_swallowed()
                     with lock:
                         st["done"] += 1
 
@@ -1495,7 +1496,7 @@ class Provider:
                     try:
                         self._fetch_tft_meta()
                     except Exception:
-                        pass
+                        core.log_swallowed()
                     finally:
                         self._tft_meta_busy = False
                 threading.Thread(target=bg, daemon=True).start()

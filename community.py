@@ -97,9 +97,13 @@ def github_issue_url(kind, text, context=None):
     labels = {"creator": "Faltou criador de conteúdo", "bug": "Problema", "idea": "Sugestão", "data": "Dado errado"}
     title = f"[{labels.get(kind, 'Feedback')}] {text.strip().splitlines()[0][:80] if text.strip() else ''}"
     body = text.strip()
+    context = dict(context or {})
+    log_text = context.pop("log", "")
     if context:
         body += "\n\n---\n" + "\n".join(f"- {k}: {v}" for k, v in context.items() if v)
     body += f"\n- versão: {core.APP_VERSION}"
+    if log_text:
+        body += f"\n\n<details><summary>Registro de erros</summary>\n\n```\n{log_text}\n```\n</details>"
     q = urllib.parse.urlencode({"title": title, "body": body[:6000]})
     return f"https://github.com/{core.UPDATE_REPO}/issues/new?{q}"
 
@@ -136,6 +140,7 @@ class Community:
                 msg = json.loads(e.read().decode("utf-8"))
                 msg = msg.get("message") or msg.get("msg") or msg.get("error_description") or str(msg)
             except Exception:
+                core.log_swallowed()
                 msg = f"erro {e.code}"
             if e.code == 401:
                 raise CommunityError("Sua sessão expirou. Entre de novo.")
