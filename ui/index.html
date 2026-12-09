@@ -1279,6 +1279,13 @@ body.compact .cpk-g{grid-template-columns:1fr}
 .ms.done i{background:var(--good);border-color:var(--good);color:#06130a}.ms.done span{color:var(--muted);text-decoration:line-through}
 .chips-g{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip-t{border:1px solid var(--line);background:var(--deep);color:var(--parch);border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
 .chip-t.on{border-color:var(--gold);color:var(--gold)}
+.goal-w{grid-column:1/-1;display:grid;gap:4px;padding:2px 0 4px}
+.goal-w label{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.goal-w .inp{width:90px;padding:4px 8px}
+.goal-bar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.goal-bar b{display:block;height:100%;background:var(--gold)}
+.elo-row{display:grid;grid-template-columns:1fr 70px 70px 90px;gap:8px;align-items:center;padding:7px 0;border-top:1px dashed var(--line);font-size:13px}
+.elo-row b{text-align:right}.elo-row span.n{text-align:right;color:var(--muted)}
 .goal{display:grid;grid-template-columns:1fr 120px 80px;gap:10px;align-items:center;padding:7px 0;border-top:1px dashed var(--line);font-size:12.5px}
 .goal small{display:block;color:var(--muted)}.gspark{width:120px;height:28px}.gspark polyline{fill:none;stroke:var(--gold);stroke-width:1.6}
 .dy-new{display:grid;grid-template-columns:200px 1fr auto;gap:8px;align-items:start;margin:8px 0 12px}
@@ -2441,7 +2448,11 @@ async function renderPlayer(){
       ${r.missions.list.map(m=>`<div class="ms ${m.done?"done":""}"><i aria-hidden="true">${m.done?"✓":""}</i><span>${esc(m.text)}</span></div>`).join("")}</div>
     <div class="panel"><h2>Objetivos</h2><p class="rp-sub">Escolha o que quer melhorar. O programa compara as suas últimas 10 partidas com as 10 anteriores.</p>
       <div class="chips-g">${r.goalCatalog.map(g=>`<button class="chip-t${r.goalKeys.includes(g.key)?" on":""}" data-goal="${g.key}">${esc(g.label)}</button>`).join("")}</div>
-      ${r.goals.map(g=>`<div class="goal"><div><b>${esc(g.label)}</b><small>${g.recent!=null?`agora ${nf(g.recent)} ${esc(g.unit)}${g.before!=null?` · antes ${nf(g.before)}`:""}`:"sem partidas ainda"}</small></div>${spark(g.spark)}<span class="${g.trend==="good"?"good-t":g.trend==="bad"?"bad-t":""}">${g.trend==="good"?"melhorando":g.trend==="bad"?"piorando":g.trend==="same"?"estável":""}</span></div>`).join("")}</div>
+      ${r.goals.map(g=>`<div class="goal"><div><b>${esc(g.label)}</b><small>${g.recent!=null?`agora ${nf(g.recent)} ${esc(g.unit)}${g.before!=null?` · antes ${nf(g.before)}`:""}`:"sem partidas ainda"}</small></div>${spark(g.spark)}<span class="${g.trend==="good"?"good-t":g.trend==="bad"?"bad-t":""}">${g.trend==="good"?"melhorando":g.trend==="bad"?"piorando":g.trend==="same"?"estável":""}</span>
+        <div class="goal-w"><label>Meta da semana <input class="inp" type="number" step="0.1" min="0" data-gtarget="${g.key}" value="${g.target??""}" placeholder="${g.recent!=null?nf(g.recent):""}" aria-label="Meta da semana: ${esc(g.label)}"></label>
+          <small>${g.week.games?`Esta semana: ${nf(g.week.avg)} ${esc(g.unit)} em ${g.week.games} partida${g.week.games>1?"s":""}${g.target!=null?` · ${g.week.hits} de ${g.week.games} bateram a meta`:""}`:"Nenhuma partida esta semana ainda."}</small>
+          ${g.target!=null&&g.week.games?`<i class="goal-bar"><b style="width:${Math.round(g.week.hits/g.week.games*100)}%"></b></i>`:""}</div></div>`).join("")}</div>
+    <div class="panel" id="eloPanel"><h2>Você contra o seu elo</h2><p class="rp-sub"><span class="spin"></span> Comparando…</p></div>
     <div class="panel pl-wide"><h2>Diário de aprendizado</h2><p class="rp-sub">Anote erros, ideias e o que treinar depois de cada partida. Fica só no seu PC.</p>
       <div class="dy-new"><select id="dyGame" aria-label="Partida"><option value="">Sem partida</option>${r.lastGames.map(g=>`<option value="${g.id}">${esc(g.label)}</option>`).join("")}</select>
         <textarea id="dyText" rows="2" placeholder="Ex.: morri duas vezes sem visão no rio; treinar wards aos 3 min"></textarea><button class="btn primary" id="dyAdd">Salvar anotação</button></div>
@@ -2454,6 +2465,8 @@ async function renderPlayer(){
       ${r.bans.length?`<div class="pl-bans">${r.bans.map(b=>`<div class="pl-b" title="${esc(b.name)}"><span class="face">${pic(b.name,"icon",b.alias)}</span><small>${esc(b.name)}</small><em>${b.pct}%</em></div>`).join("")}</div>`:'<p class="rp-sub">Os bans aparecem a partir das próximas partidas lidas do cliente.</p>'}</div>
   </div>`;
   box.querySelectorAll("[data-goal]").forEach(b=>b.onclick=async()=>{ await api("diary_goal", b.dataset.goal, !b.classList.contains("on")); renderPlayer(); });
+  box.querySelectorAll("[data-gtarget]").forEach(i=>i.onchange=async()=>{ const r=await api("diary_target", i.dataset.gtarget, i.value); if(!r.ok){ toast(r.msg,true); return; } renderPlayer(); });
+  renderElo();
   box.querySelectorAll("[data-dydel]").forEach(b=>b.onclick=async()=>{ await api("diary_remove", Number(b.dataset.dydel)); renderPlayer(); });
   $("dyAdd").onclick=async()=>{ const t=$("dyText").value.trim(); if(!t) return; const gid=$("dyGame").value||null; await api("diary_add", t, gid); toast("Anotação salva."); renderPlayer(); };
 }
@@ -4874,6 +4887,21 @@ $("pImport").addEventListener("click",async()=>{ const r=await api("import_backu
   if(!r.ok){ $("pBackupMsg").textContent=r.msg; return; } toast("Backup restaurado."); setTimeout(()=>location.reload(),600); });
 $("pClearCache").addEventListener("click",async()=>{ const r=await api("clear_image_cache"); toast(`${r.freedMB.toLocaleString("pt-BR")} MB liberados.`); renderPrefs(); });
 document.querySelector(".set-nav").addEventListener("click",e=>{ const a=e.target.closest("a"); if(!a) return; e.preventDefault(); $(a.getAttribute("href").slice(1)).scrollIntoView({behavior:"smooth",block:"start"}); });
+
+/* você contra a média do seu elo */
+async function renderElo(tier){
+  const box=$("eloPanel"); if(!box) return;
+  const nf=v=>v==null?"–":Number(v).toLocaleString("pt-BR",{maximumFractionDigits:2});
+  const r=await api("elo_compare", tier||S.eloTier||null);
+  if(!r.ok){ box.innerHTML=`<h2>Você contra o seu elo</h2><p class="rp-sub">${esc(r.msg)}</p>`; return; }
+  const st={good:["good-t","melhor"],bad:["bad-t","pior"],same:["","na média"]};
+  box.innerHTML=`<h2>Você contra o seu elo</h2>
+    <p class="rp-sub">Suas últimas ${r.games} partidas${r.support?" (como suporte)":""} contra valores de referência aproximados do elo.</p>
+    <label class="f" for="eloSel">Comparar com</label><select class="inp" id="eloSel" style="max-width:220px">${r.tiers.map(t=>`<option value="${t.k}" ${t.k===r.tier?"selected":""}>${esc(t.label)}${t.k===r.tier&&r.detected?" (seu elo)":""}</option>`).join("")}</select>
+    <div class="elo-row" style="border-top:0;color:var(--muted)"><span></span><span class="n">Você</span><span class="n">${esc(r.tierLabel)}</span><span></span></div>
+    ${r.rows.map(x=>`<div class="elo-row"><span>${esc(x.label)} <small class="rp-sub">${esc(x.unit)}</small></span><b>${nf(x.me)}</b><span class="n">${nf(x.ref)}</span><b class="${st[x.state][0]}">${st[x.state][1]}</b></div>`).join("")}`;
+  $("eloSel").onchange=e=>{ S.eloTier=e.target.value; renderElo(S.eloTier); };
+}
 </script>
 </body>
 </html>

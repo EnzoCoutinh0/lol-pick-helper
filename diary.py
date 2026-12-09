@@ -75,6 +75,20 @@ class Diary:
             self.data["goals"] = goals
             self.save()
 
+    def set_target(self, key, target):
+        """Meta da semana para um objetivo (None tira a meta)."""
+        with self.lock:
+            for g in self.data["goals"]:
+                if g.get("key") == key:
+                    g["target"] = None if target in (None, "") else float(target)
+            self.save()
+
+    @staticmethod
+    def week_start():
+        today = _dt.date.today()
+        monday = today - _dt.timedelta(days=today.weekday())
+        return _dt.datetime.combine(monday, _dt.time()).timestamp()
+
     def goals_view(self, games):
         out = []
         for g in self.data["goals"]:
@@ -90,7 +104,11 @@ class Diary:
                 diff = (r - b) / b if b else 0
                 trend = "same" if abs(diff) < 0.05 else "good" if (diff > 0) == meta["higher"] else "bad"
             since = [per_min(x)[meta["metric"]] for x in games if x.get("ts", 0) >= g.get("since", 0)]
-            out.append({**meta, "key": g["key"], "recent": r, "before": b, "trend": trend,
+            week = [per_min(x)[meta["metric"]] for x in games if x.get("ts", 0) >= self.week_start()]
+            target = g.get("target")
+            hit = (lambda v: v >= target) if meta["higher"] else (lambda v: v <= target)
+            out.append({**meta, "key": g["key"], "recent": r, "before": b, "trend": trend, "target": target,
+                        "week": {"games": len(week), "avg": avg(week), "hits": sum(1 for v in week if target is not None and hit(v))},
                         "spark": [round(v, 2) for v in list(reversed(vals[:20]))], "sinceN": len(since),
                         "sinceAvg": avg(since)})
         return out

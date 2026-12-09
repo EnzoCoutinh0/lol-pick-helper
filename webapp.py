@@ -3008,6 +3008,66 @@ class Backend:
         self._diary.set_goal(key, bool(on))
         return True
 
+    def diary_target(self, key, target):
+        try:
+            self._diary.set_target(key, None if target in (None, "") else float(str(target).replace(",", ".")))
+        except ValueError:
+            return {"ok": False, "msg": "A meta precisa ser um número."}
+        return {"ok": True}
+
+    # ---- você contra a média do seu elo ----------------------------------------
+    TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"]
+    TIER_LABEL = {"IRON": "Ferro", "BRONZE": "Bronze", "SILVER": "Prata", "GOLD": "Ouro", "PLATINUM": "Platina",
+                  "EMERALD": "Esmeralda", "DIAMOND": "Diamante", "MASTER": "Mestre", "GRANDMASTER": "Grão-Mestre",
+                  "CHALLENGER": "Desafiante"}
+    # valores de referência aproximados de partidas ranqueadas, por elo (do Ferro ao Desafiante)
+    ELO_REF = {"cs": [4.6, 5.1, 5.6, 6.0, 6.4, 6.7, 7.1, 7.5, 7.7, 8.0],
+               "vision": [0.55, 0.62, 0.70, 0.78, 0.86, 0.93, 1.02, 1.12, 1.18, 1.25],
+               "deaths": [7.2, 6.8, 6.4, 6.0, 5.7, 5.4, 5.1, 4.8, 4.6, 4.4],
+               "kp": [45, 47, 49, 51, 53, 54, 56, 57, 58, 59]}
+
+    def _my_tier(self):
+        lcu = self._lcu()
+        if lcu:
+            try:
+                st = lcu.get("/lol-ranked/v1/current-ranked-stats") or {}
+                solo = (st.get("queueMap") or {}).get("RANKED_SOLO_5x5") or {}
+                tier = solo.get("tier") or solo.get("previousSeasonEndTier")
+                if tier in self.TIERS:
+                    if self._cfg.get("last_tier") != tier:
+                        with self._lock:
+                            self._cfg["last_tier"] = tier
+                            self._save()
+                    return tier
+            except Exception:
+                core.log_error("elo do jogador")
+        return self._cfg.get("last_tier")
+
+    def elo_compare(self, tier=None):
+        """Suas médias das últimas 20 partidas contra a referência do elo (o seu ou o escolhido)."""
+        tier = tier if tier in self.TIERS else self._my_tier() or "SILVER"
+        games = [g for g in self._mm.games()[:20]]
+        if len(games) < 3:
+            return {"ok": False, "msg": "Jogue pelo menos 3 partidas de Summoner's Rift com o programa aberto para comparar."}
+        i = self.TIERS.index(tier)
+        sup = sum(1 for g in games if g.get("pos") == "utility") > len(games) / 2
+        pm = [diary.per_min(g) for g in games]
+        avg = lambda k: sum(x[k] for x in pm) / len(pm)
+        rows = []
+        for key, label, unit, higher in (("cs", "Farm", "por min", True), ("vision", "Visão", "por min", True),
+                                         ("deaths", "Mortes", "por partida", False), ("kp", "Participação em abates", "%", True)):
+            if key == "cs" and sup:
+                continue
+            ref = self.ELO_REF[key][i] * (2.0 if key == "vision" and sup else 1)
+            me = avg(key)
+            diff = (me - ref) / ref if ref else 0
+            better = diff > 0.05 if higher else diff < -0.05
+            worse = diff < -0.05 if higher else diff > 0.05
+            rows.append({"key": key, "label": label, "unit": unit, "me": round(me, 2), "ref": round(ref, 2),
+                         "state": "good" if better else "bad" if worse else "same"})
+        return {"ok": True, "tier": tier, "tierLabel": self.TIER_LABEL[tier], "games": len(games), "support": sup, "rows": rows,
+                "tiers": [{"k": t, "label": self.TIER_LABEL[t]} for t in self.TIERS], "detected": tier == self._cfg.get("last_tier")}
+
     def report_seen(self, gid):
         self._report_seen = gid
         self._report_ready = None
