@@ -1,4 +1,6 @@
 """Atualização automática: versões, origem do download e soma de verificação."""
+import os
+
 import core
 import webapp
 
@@ -57,8 +59,14 @@ def _backend_com_update(monkeypatch, tmp_path, instalador, soma):
                  base + "SHA256SUMS.txt": f"{soma or hashlib.sha256(instalador).hexdigest()}  LoLPickHelper-Setup-9.9.9.exe\n".encode()}
     monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: _Resp(respostas[req.full_url]))
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
+    # no Windows o atualizador executa o instalador: aqui só anota o que seria executado
+    import backend.atualizacao as atu
+    executados = []
+    monkeypatch.setattr(atu.subprocess, "Popen", lambda args, **kw: executados.append(args))
+    monkeypatch.setattr(atu.threading, "Timer", lambda *a, **kw: type("T", (), {"start": lambda self: None})())
     b = B.__new__(B)  # sem __init__: só o que o atualizador usa
     b._window = None
+    b._executados = executados
     b._update = {"version": "9.9.9/../x", "url": base + "LoLPickHelper-Setup-9.9.9.exe", "name": "LoLPickHelper-Setup-9.9.9.exe",
                  "sums_url": base + "SHA256SUMS.txt", "state": "available"}
     return b
@@ -70,6 +78,8 @@ def test_instalador_que_confere_e_mantido(monkeypatch, tmp_path):
     assert r["ok"], r
     arquivos = [p.name for p in tmp_path.iterdir()]
     assert arquivos == ["LoLPickHelper-Setup-9.9.9..x.exe"]  # versão sem barras no nome do arquivo
+    if os.name == "nt":
+        assert b._executados and b._executados[0][0] == str(tmp_path / arquivos[0])
 
 
 def test_instalador_que_nao_confere_e_apagado(monkeypatch, tmp_path):
@@ -77,6 +87,7 @@ def test_instalador_que_nao_confere_e_apagado(monkeypatch, tmp_path):
     r = b.install_update()
     assert not r["ok"] and "não confere" in r["msg"]
     assert list(tmp_path.iterdir()) == []
+    assert b._executados == []
     assert b._update["state"] == "available"
 
 
