@@ -57,6 +57,15 @@ main::-webkit-scrollbar{display:none}
 footer{border-top:1px solid var(--line);padding:7px 10px;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
 footer input{accent-color:var(--gold)}
 .note{font-size:10.5px;color:var(--muted);text-align:center}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--gold)}.fprog{margin-top:4px}
+.farm.cedo b{color:var(--parch)}
+.hint{font-weight:400;color:var(--muted);font-size:10.5px}
+.lane .ln-h{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.ln-g{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 8px;align-items:center;font-size:12px;margin:4px 0}.ln-g b{font:700 14px var(--display)}.ln-g b.pos{color:var(--good)}.ln-g b.neg{color:var(--bad)}
+.ln-v{margin:4px 0 0;font-size:11.5px}.ln-v.frente{color:var(--good)}.ln-v.atras{color:var(--bad)}
+.gb-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:6px}.gb-tot b{display:block;font:700 18px var(--display)}.gb-tot small{color:var(--muted);font-size:10.5px}.gb-tot .pos b{color:var(--good)}.gb-tot .neg b{color:var(--bad)}
+.gb-r{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 6px;align-items:center;padding:3px 0;border-top:1px dashed var(--line);font-size:11.5px}.gb-r img{width:24px;height:24px;border-radius:5px;grid-row:span 2}
+.gb-r small{grid-column:2;color:var(--muted);font-size:10px}.gb-r b{grid-row:1 / span 2;grid-column:3;font:700 13px var(--display)}.gb-r.me span{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -93,7 +102,14 @@ function render(){
   const gold=`<div class="gd"><div class="gd-r"><span>Seu time</span>${bar(g.diff,8000)}<b class="${g.diff>=0?"":"neg"}">${money(g.diff)}</b></div>
     ${g.lane!=null?`<div class="gd-r"><span>vs ${esc(g.opp)}</span>${bar(g.lane,3000)}<b>${money(g.lane)}</b></div>`:""}</div>
 `;
-  const farm=st.farm?`<div class="farm ${st.farm.status}"><b>${String(st.farm.rate).replace(".",",")}</b><span>tropas/min (esperado ${String(st.farm.target).replace(".",",")})${st.farm.status==="baixo"?` · ${st.farm.missing} abaixo: priorize a wave`:st.farm.status==="bom"?" · acima do esperado":""}</span></div>`:"";
+  const F=st.farm;
+  const farm=F?`<div class="farm ${F.status}"><b>${F.cs}</b><span>tropas · ${String(F.rate).replace(".",",")}/min (meta ${String(F.target).replace(".",",")}/min, ${F.expected} até agora)${F.status==="cedo"?"":F.status==="baixo"?` · ${F.missing} abaixo: priorize a wave`:F.status==="bom"?" · acima do esperado":""}</span></div>
+    ${F.expected>0?`<div class="prog fprog" title="${F.cs} de ${F.expected}"><i style="width:${Math.min(100,Math.round(F.cs/Math.max(1,F.expected)*100))}%"></i></div>`:""}`:"";
+  const L=st.lane, sg=v=>v>0?`+${v}`:String(v);
+  const lane=L?`<div class="lane"><div class="ln-h"><span>Você</span><span>vs ${esc(L.opp)}</span></div>
+      <div class="ln-g"><span>Tropas</span><b class="${L.cs>=0?"pos":"neg"}">${sg(L.cs)}</b><span>Nível</span><b class="${L.level>=0?"pos":"neg"}">${sg(L.level)}</b>
+        <span>Ouro em itens</span><b class="${L.gold>=0?"pos":"neg"}">${money(L.gold)}</b><span>Abates/mortes</span><b>${L.me.k}/${L.me.d} × ${L.them.k}/${L.them.d}</b></div>
+      <p class="ln-v ${L.now}">${L.pred!=null?`Antes da partida: ${L.pred>=50?"confronto a seu favor":"confronto difícil"} (${String(L.pred).replace(".",",")}% de vitória no OP.GG). `:""}${L.now==="frente"?"Agora você está à frente na rota.":L.now==="atras"?"Agora você está atrás na rota.":"Agora a rota está equilibrada."}${L.pred!=null?(L.pred>=50&&L.now==="atras"?" A previsão não está se confirmando: jogue mais seguro e peça ajuda.":L.pred<50&&L.now==="frente"?" Você está indo melhor que o esperado.":""):""}</p></div>`:"";
   const skip=new Set([st.plan&&st.plan.have.length&&st.plan.target.id]);
   st.options=st.options.filter(o=>!skip.has(o.id));
   const opts=st.options.length?`<div class="its">${st.options.slice(0,3).map(i=>`<span class="it"><img src="${itemImg(i.id)}" alt="" onerror="this.remove()">${esc(i.name)}${i.cost?` <em style="font-style:normal;color:var(--muted)">${gp(i.cost)}</em>`:""}</span>`).join("")}</div>`:"";
@@ -110,13 +126,31 @@ function render(){
       ${P.missing.length?`<div class="chips">Falta: ${P.missing.map(m=>`<span class="chip">${ic(m)}${esc(m.name)} <em>${gp(m.cost)}</em></span>`).join("")}</div>`:""}
       <div class="buy">Seu ouro: <b>${gp(P.gold)}</b>${P.toGo?` · faltam ${gp(P.toGo)} para completar`:" · já dá para completar"}</div>
     </div>`:"";
+  if(S.tab){ renderBoard(); return; }
   $("main").innerHTML=`<div class="card"><h4>Objetivos e farm</h4><div class="obj">${obj}</div>${farm?`<div style="margin-top:6px">${farm}</div>`:""}</div>
-    <div class="card"><h4>Ouro (pelos itens)</h4>${gold}</div>
+    ${lane?`<div class="card"><h4>Seu confronto agora</h4>${lane}</div>`:""}
+    <div class="card"><h4>Ouro (pelos itens) <small class="hint">segure Tab no jogo para ver o placar de ouro</small></h4>${gold}</div>
 
     ${plan?`<div class="card"><h4>Item em construção</h4>${plan}</div>`:""}
     ${opts||def?`<div class="card"><h4>Opções de item da build</h4>${opts}${def}<p class="note" style="margin-top:6px">Opções da build mais comum do campeão. A escolha é sua.</p></div>`:""}
     <div class="card"><h4>Jogadores</h4><div class="two"><div>${st.allies.map(pl).join("")}</div><div>${st.enemies.map(pl).join("")}</div></div></div>`;
   fit();
+}
+
+function renderBoard(){
+  const st=S.st; if(!st||!st.ok) return;
+  const tot=l=>l.reduce((a,p)=>a+(p.value||0),0), A=tot(st.allies), E=tot(st.enemies);
+  const row=p=>`<div class="gb-r${p.me?" me":""}"><img src="${champImg(p.alias)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(p.champ)}</span><small>${p.k}/${p.d}/${p.a} · ${p.cs} tropas</small><b>${gp(p.value)}</b></div>`;
+  $("main").innerHTML=`<div class="card gb"><h4>Placar de ouro (valor dos itens)</h4>
+    <div class="gb-tot"><div><small>Seu time</small><b>${gp(A)}</b></div><div class="${A-E>=0?"pos":"neg"}"><small>Diferença</small><b>${money(A-E)}</b></div><div><small>Inimigos</small><b>${gp(E)}</b></div></div>
+    <div class="two"><div>${st.allies.map(row).join("")}</div><div>${st.enemies.map(row).join("")}</div></div>
+    <p class="note">Seu ouro no bolso: ${gp(st.goldNow)}. O ouro dos outros jogadores é estimado pelos itens, como no placar do jogo.</p></div>`;
+  fit();
+}
+async function tabPoll(){
+  let down=false; try{ down=await api("tab_down"); }catch(e){}
+  if(down!==S.tab){ S.tab=down; render(); }
+  setTimeout(tabPoll, down?250:180);
 }
 async function poll(){
   try{ const st=await api("assist_state"); S.st=st; S.at=Date.now();
@@ -130,7 +164,7 @@ setInterval(()=>{ if(S.st&&S.st.ok){ $("clock").textContent=fmt(S.st.t+(Date.now
 $("close").addEventListener("click",()=>api("close_assist"));
 $("min").addEventListener("click",()=>api("minimize_assist"));
 $("auto").addEventListener("change",e=>api("set_assist_auto",e.target.checked));
-if(window.pywebview&&window.pywebview.api) poll(); else window.addEventListener("pywebviewready",()=>poll());
+if(window.pywebview&&window.pywebview.api){ poll(); tabPoll(); } else window.addEventListener("pywebviewready",()=>{ poll(); tabPoll(); });
 </script>
 </body>
 </html>

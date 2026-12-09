@@ -156,13 +156,26 @@ def compute(d, build=None, counter=None, tree=None):
     sc = me.get("scores") or {}
     cs = sc.get("creepScore") or 0
     mins = max(1.0, t / 60)
-    target = CS_TARGET.get(str(me.get("position") or "").upper())
+    target = CS_TARGET.get(str(me.get("position") or "").upper()) or (None if str(me.get("position") or "").upper() == "UTILITY" else 7.0)
     farm = None
-    if target and t >= 180:
+    if target:
         rate = cs / mins
-        farm = {"cs": cs, "rate": round(rate, 1), "target": target,
-                "status": "bom" if rate >= target else "baixo" if rate < target - 1.2 else "ok",
-                "missing": max(0, round(target * mins - cs))}
+        # as tropas chegam à rota por volta de 1:05; antes disso não dá para cobrar farm
+        lane_mins = max(0.0, (t - 65) / 60)
+        expected = round(target * lane_mins)
+        farm = {"cs": cs, "rate": round(rate, 1), "target": target, "expected": expected,
+                "status": "cedo" if t < 180 else "bom" if rate >= target else "baixo" if rate < target - 1.2 else "ok",
+                "missing": max(0, expected - cs)}
+    lane = None
+    if opp:
+        so = opp.get("scores") or {}
+        lane = {"opp": opp.get("championName"), "cs": cs - (so.get("creepScore") or 0),
+                "level": (me.get("level") or 0) - (opp.get("level") or 0),
+                "kills": (sc.get("kills") or 0) - (so.get("kills") or 0), "deaths": (sc.get("deaths") or 0) - (so.get("deaths") or 0),
+                "gold": value(me) - value(opp), "me": {"k": sc.get("kills", 0), "d": sc.get("deaths", 0), "a": sc.get("assists", 0), "cs": cs, "lvl": me.get("level")},
+                "them": {"k": so.get("kills", 0), "d": so.get("deaths", 0), "a": so.get("assists", 0), "cs": so.get("creepScore", 0), "lvl": opp.get("level")}}
+        score = lane["cs"] / 15 + lane["level"] * 1.5 + lane["gold"] / 400 + (lane["kills"] - lane["deaths"])
+        lane["now"] = "frente" if score >= 1.5 else "atras" if score <= -1.5 else "igual"
 
     # itens: próximas opções da build (sem os que você já tem) e defesa contra quem está mais forte
     have = {i.get("itemID") for i in me.get("items") or []}
@@ -201,12 +214,12 @@ def compute(d, build=None, counter=None, tree=None):
                 "respawn": round(p.get("respawnTimer") or 0) if p.get("isDead") else 0,
                 "k": s.get("kills", 0), "d": s.get("deaths", 0), "a": s.get("assists", 0), "cs": s.get("creepScore", 0),
                 "items": [{"id": i.get("itemID"), "name": i.get("displayName")} for i in p.get("items") or [] if i.get("itemID")],
-                "me": p is me}
+                "value": value(p), "pos": p.get("position") or "", "me": p is me}
     return {
         "time": _fmt(t), "t": t, "champ": me.get("championName"), "position": me.get("position") or "",
         "gold": {"mine": ally_v, "theirs": enemy_v, "diff": ally_v - enemy_v,
                  "lane": (value(me) - value(opp)) if opp else None, "opp": opp.get("championName") if opp else None},
-        "objectives": objectives, "farm": farm, "options": [{**o, "cost": int(((tree or {}).get(o["id"]) or {}).get("total") or 0)} for o in options[:4]], "defense": defense, "plan": plan,
+        "objectives": objectives, "farm": farm, "lane": lane, "options": [{**o, "cost": int(((tree or {}).get(o["id"]) or {}).get("total") or 0)} for o in options[:4]], "defense": defense, "plan": plan,
         "goldNow": int(act.get("currentGold") or 0),
         "allies": [row(p) for p in allies], "enemies": [row(p) for p in enemies],
     }

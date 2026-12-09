@@ -23,6 +23,11 @@ SPECIALISTS = {
     "Jax": [("Hashinshin", "Twitch e YouTube", "conhecido pelo Jax na rota do topo")],
 }
 
+# brasileiros (lista curta; o resto vem pela busca de "mono")
+BR_SPECIALISTS = {
+    "Irelia": [("Guiven", "YouTube e Twitch", "mono Irelia brasileiro")],
+}
+
 # canais que ensinam o jogo em geral
 GENERAL = [
     ("Skill Capped", "YouTube", "guias curtos de campeões, rotas e fundamentos (em inglês)"),
@@ -40,12 +45,19 @@ def _tw(q):
 
 def for_champion(name):
     """Especialistas conhecidos (se houver) e buscas prontas de guias do campeão."""
-    people = [{"name": n, "where": w, "note": o, "url": _yt(f"{n} {name}"), "live": _tw(n)} for n, w, o in SPECIALISTS.get(name, [])]
+    mk = lambda rows: [{"name": n, "where": w, "note": o, "url": _yt(f"{n} {name}"), "live": _tw(n)} for n, w, o in rows]
+    people, br = mk(SPECIALISTS.get(name, [])), mk(BR_SPECIALISTS.get(name, []))
     searches = [
         {"label": f"Como jogar de {name} (guias em português)", "url": _yt(f"como jogar de {name} guia lol")},
         {"label": f"{name} guide (guias em inglês)", "url": _yt(f"{name} guide league of legends")},
         {"label": f"Partidas de quem só joga de {name} (OTP)", "url": _yt(f"{name} OTP gameplay high elo")},
         {"label": f"Ao vivo jogando de {name} agora", "url": _tw(f"{name} league of legends")},
     ]
-    return {"people": people, "searches": searches,
+    br_search = [{"label": f"Monos de {name} brasileiros (YouTube)", "url": _yt(f"mono {name} lol pt-br")},
+                 {"label": f"Mono {name} ao vivo (Twitch)", "url": _tw(f"mono {name}")},
+                 {"label": f"Guia de {name} em português", "url": _yt(f"guia {name} lol português")}]
+    intl_search = [{"label": f"{name} one trick (YouTube)", "url": _yt(f"{name} one trick league of legends")},
+                   {"label": f"{name} OTP ao vivo (Twitch)", "url": _tw(f"{name} OTP")},
+                   {"label": f"{name} guide (inglês)", "url": _yt(f"{name} guide league of legends season")}]
+    return {"people": people, "br": br, "searches": searches, "brSearch": br_search, "intlSearch": intl_search,
             "general": [{"name": n, "where": w, "note": o, "url": _yt(n + " league of legends")} for n, w, o in GENERAL]}

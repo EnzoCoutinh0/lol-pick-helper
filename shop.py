@@ -312,6 +312,21 @@ class ShopReader:
             self._stop.wait(0.25)
 
 
+_OCR_ENGINE = None
+
+
+def ocr_words(img):
+    """Lê o texto de uma imagem (PIL) com o OCR do Windows: [(texto, x, y, largura, altura)]."""
+    global _OCR_ENGINE
+
+    class _R:
+        _engine = _OCR_ENGINE
+    r = _R()
+    out = ShopReader._ocr(r, img)
+    _OCR_ENGINE = r._engine
+    return out
+
+
 def _match(words, by_norm):
     """Acha a unidade pelo nome lido, tolerando sujeira antes/depois e uma letra trocada.
     Na dúvida (dois nomes igualmente parecidos) não marca nada."""

@@ -32,6 +32,7 @@ import relations
 import tftset
 import creators
 import runeguide
+import lore
 import livegame
 import shop
 import stats
@@ -775,7 +776,7 @@ class Backend:
         """Itens do Summoner's Rift de verdade: compráveis na loja, sem as cópias de outros modos (IDs de 6 dígitos)."""
         best = {}
         for i, it in data.items():
-            if i >= 100000 or "11" not in (it.get("maps") or []) or not it.get("store", True):
+            if i >= 100000 or ("maps" in it and "11" not in (it.get("maps") or [])) or not it.get("store", True):
                 continue
             if not it.get("buy", True) and not it.get("from"):
                 continue
@@ -926,7 +927,7 @@ class Backend:
             except (OSError, ValueError):
                 d = {"v": None, "data": {}}
             self._details = d
-        stale = d.get("v") != self._dd_version or (d.get("data") and not any("lore" in v for v in list(d["data"].values())[:3]))
+        stale = d.get("v") != self._dd_version or (d.get("data") and not any("lore" in v and "img" in (v.get("passive") or {}) for v in list(d["data"].values())[:3]))
         if stale and getattr(self, "_prof", None) and not self._prof.get("loading"):
             self._prof["v"] = None  # refaz perfis e detalhes no patch novo
             self._profiles()
@@ -981,6 +982,12 @@ class Backend:
                 "shards": [{"title": a, "text": b} for a, b in runeguide.SHARDS],
                 "general": creators.for_champion("")["general"]}
 
+    def champion_index(self):
+        """Todos os campeões com a região deles, para a aba Campeões."""
+        champs = sorted(({**self._champ_obj(c["name"]), "region": lore.REGION_OF.get(c["name"]) or ""} for c in self._champs.values()),
+                        key=lambda c: c["name"])
+        return {"ok": True, "champs": champs, "regions": [{"key": k, "name": v[0], "desc": v[1]} for k, v in lore.REGIONS.items()]}
+
     def champion_creators(self, name):
         cid = self._id(self._canon(name))
         nm = self._champs[cid]["name"] if cid is not None else str(name)
@@ -997,7 +1004,15 @@ class Backend:
         q = urllib.parse.quote
         videos = [{"label": f"Apresentação de {nm} (canal oficial)", "url": f"https://www.youtube.com/results?search_query={q('League of Legends ' + nm + ' champion spotlight')}"},
                   {"label": f"História de {nm}", "url": f"https://www.youtube.com/results?search_query={q(nm + ' lore League of Legends')}"}]
+        lq = urllib.parse.quote
+        lore_links = [{"label": f"A história de {nm} explicada (vídeos em português)", "url": f"https://www.youtube.com/results?search_query={lq('lore ' + nm + ' league of legends pt-br')}"},
+                      {"label": f"{nm} lore explained (vídeos em inglês)", "url": f"https://www.youtube.com/results?search_query={lq(nm + ' lore explained league of legends')}"},
+                      {"label": f"Teorias e curiosidades sobre {nm}", "url": f"https://www.youtube.com/results?search_query={lq(nm + ' teorias lore league of legends')}"},
+                      {"label": f"{nm} na wiki da comunidade (história, relações e aparições)", "url": f"https://wiki.leagueoflegends.com/en-us/{lq(nm.replace(' ', '_'))}"}]
         return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": creators.for_champion(nm),
+                "region": lore.region_of(nm), "npcs": lore.npcs_of(nm), "loreLinks": lore_links,
+                "sameRegion": [self._champ_obj(c["name"]) for c in sorted(self._champs.values(), key=lambda c: c["name"])
+                               if c["name"] != nm and lore.REGION_OF.get(c["name"]) and lore.REGION_OF.get(c["name"]) == lore.REGION_OF.get(nm)][:24],
                 "lore": det.get("lore") or det.get("blurb") or "", "loading": not det, "relations": rel, "videos": videos,
                 "universe": f"https://universe.leagueoflegends.com/pt_BR/champion/{(self._champs[cid].get('alias') or nm).lower()}/"}
 
@@ -3017,6 +3032,80 @@ class Backend:
                 return {"ok": True, **cached, "stale": True}
             return {"ok": False, "msg": f"Não consegui baixar as notas do patch {hit['v']} ({e})."}
 
+    def patch_verdicts(self, version, img_url, names):
+        """Lê a imagem de resumo do patch (a da Riot, com NERFS, BUFFS e AJUSTES) e diz em qual grupo cada campeão está.
+
+        Usa o OCR do Windows na imagem; se não conseguir, a tela fica com a classificação pelos números."""
+        if not str(img_url).startswith("https://") or not isinstance(names, list):
+            return {"ok": False}
+        folder = os.path.join(core.data_dir(), "patchnotes")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, str(version).replace(".", "_") + "_verdicts.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                cached = json.load(f)
+            if cached.get("img") == img_url:
+                return {"ok": True, "verdicts": cached["verdicts"]}
+        except (OSError, ValueError):
+            pass
+        try:
+            import io
+            from PIL import Image
+            req = urllib.request.Request(img_url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+            with urllib.request.urlopen(req, timeout=25) as r:
+                img = Image.open(io.BytesIO(r.read())).convert("RGB")
+            w, h = img.size
+            scale = 2 if w <= 2000 else 1
+            big = img.resize((w * scale, h * scale), Image.LANCZOS) if scale > 1 else img
+            words = [(t, x / scale, y / scale, ww / scale, hh / scale) for t, x, y, ww, hh in shop.ocr_words(big)]
+        except Exception as e:
+            return {"ok": False, "msg": str(e)}
+        verdicts = self._verdicts_from_words(words, w, names)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"img": img_url, "verdicts": verdicts}, f, ensure_ascii=False)
+        except OSError:
+            pass
+        return {"ok": True, "verdicts": verdicts}
+
+    @staticmethod
+    def _verdicts_from_words(words, width, names):
+        """Grupos da imagem: o título (NERFS/BUFFS/AJUSTES) acima de cada nome decide o grupo."""
+        import unicodedata
+
+        def nrm(t):
+            t = unicodedata.normalize("NFKD", str(t)).encode("ascii", "ignore").decode().upper()
+            return re.sub(r"[^A-Z0-9]", "", t)
+        heads = []
+        for t, x, y, ww, hh in words:
+            n = nrm(t)
+            kind = "nerf" if n.startswith("NERF") else "buff" if n.startswith("BUFF") else "ajuste" if n.startswith(("AJUSTE", "ADJUST")) else None
+            if kind and x < width * 0.47:
+                heads.append((y, x, kind))
+        heads.sort()
+        if not heads:
+            return {}
+        out = {}
+        for name in names:
+            toks = [nrm(p) for p in str(name).split() if nrm(p) and nrm(p) not in ("E", "DE", "DA", "DO")]
+            if not toks:
+                continue
+            first = toks[0]
+            best = None
+            for t, x, y, ww, hh in words:
+                n = nrm(t)
+                if not n or x > width * 0.47:
+                    continue
+                ok = n == first or (len(first) >= 5 and (n.startswith(first[:5]) or first.startswith(n) and len(n) >= 4))
+                if ok and (best is None or y < best[1]):
+                    best = (x, y)
+            if best is None:
+                continue
+            above = [hd for hd in heads if hd[0] < best[1]]
+            if above:
+                out[name] = above[-1][2]
+        return out
+
     def patch_history(self):
         """Histórico de mudanças de todos os campeões nos últimos patches. Monta em segundo plano na primeira vez."""
         st = getattr(self, "_ph", None)
@@ -3936,10 +4025,39 @@ class Backend:
         for side in ("allies", "enemies"):
             for p in st[side]:
                 p["alias"] = self._alias(p["champ"]) or ""
+        # a previsão do confronto antes da partida (taxa de vitória do OP.GG) para comparar com o que está acontecendo
+        if st.get("lane"):
+            pos = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "UTILITY": "utility"}.get(str(st.get("position")).upper())
+            oid = self._id(st["lane"]["opp"] or "")
+            try:
+                with self._opgg._lock:
+                    entry = self._opgg.cache["matchups"].get(f"{cid}:{pos}") or {}
+                vs = (entry.get("vs") or {}).get(str(oid)) or (entry.get("vs") or {}).get(oid)
+                if vs and vs[0] >= 100:
+                    st["lane"]["pred"] = round(vs[1] / vs[0] * 100, 1)
+                    st["lane"]["predGames"] = vs[0]
+            except Exception:
+                pass
         return {"ok": True, **st, "theme": self._cfg.get("theme", "padrao"),
                 "palette": {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if k.startswith("--")}
                 if self._cfg.get("theme") == "skin" else None, "imgBase": self._images.base,
                 "auto": bool(self._cfg.get("assist_auto", True))}
+
+    def tab_down(self):
+        """Tab apertado com o jogo em primeiro plano (para mostrar o placar de ouro na janelinha)."""
+        if os.name != "nt":
+            return False
+        try:
+            import ctypes
+            u = ctypes.windll.user32
+            if not (u.GetAsyncKeyState(0x09) & 0x8000):
+                return False
+            hwnd = u.GetForegroundWindow()
+            buf = ctypes.create_unicode_buffer(256)
+            u.GetWindowTextW(hwnd, buf, 256)
+            return buf.value.startswith("League of Legends (TM)")
+        except Exception:
+            return False
 
     def set_assist_auto(self, on):
         with self._lock:

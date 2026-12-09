@@ -1361,7 +1361,7 @@ body.compact .cpk-g{grid-template-columns:1fr}
 .exp-traits .trait.on{background:color-mix(in srgb,var(--gold) 16%,transparent)}
 .tcomp{background:color-mix(in srgb,var(--deep) 80%,transparent);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
 .tc-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tc-top h3{margin:0;font:600 15px var(--display)}
-.badge.og{border-color:var(--gold-dim);color:var(--gold)}.badge.app{border-color:var(--good);color:var(--good)}
+.badge.b-og{border-color:var(--gold-dim);color:var(--gold)}.badge.b-app{border-color:var(--good);color:var(--good)}
 .tc-stat{color:var(--muted);font-size:12px;margin-left:auto}
 .tc-units{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
 .tu{display:grid;justify-items:center;width:58px;gap:2px;position:relative}.tu img{width:46px;height:46px;border-radius:8px;border:2px solid var(--line);object-fit:cover}
@@ -1478,6 +1478,31 @@ body.compact .cpk-g{grid-template-columns:1fr}
 .logo.crest svg{display:block;filter:drop-shadow(0 0 6px rgba(92,200,255,.35))}
 @keyframes crestGlow{50%{filter:drop-shadow(0 0 10px rgba(92,200,255,.55))}}
 @media (prefers-reduced-motion:reduce){.logo.crest{animation:none}}
+
+/* vídeo, perfil em página, campeões */
+.vid-card{width:min(1000px,100%);background:var(--abyss);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.vid-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px}.vid-h span{display:flex;gap:10px;align-items:center}
+.vid-box{position:relative;aspect-ratio:16/9;background:#000}.vid-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.prof-card.in-page{width:100%;max-height:none;overflow:visible;box-shadow:none}
+.prof-reg{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--deep)}.prof-reg p{margin:6px 0;font-size:13px}
+.reg-b{display:inline-block;font:700 13px var(--display);letter-spacing:.06em;color:var(--gold);text-transform:uppercase}
+.reg-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.reg-row small{color:var(--muted);flex-basis:100%;font-size:11px}
+.reg-c{padding:0;border:0;background:none;cursor:pointer}.reg-c img,.reg-c .ini{width:28px;height:28px;border-radius:50%}
+.pt-r.npc{text-decoration:none;border-style:dashed}.npc-av{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--abyss);border:1px dashed var(--gold-dim);color:var(--gold);font-weight:700;font-size:12px}
+.cr-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cr-cols h4{margin:0 0 6px;font-size:13px;color:var(--gold)}
+.ch-bar .inp{width:100%;max-width:420px;margin-bottom:8px}
+.ch-wrap{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start}
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;max-height:calc(100vh - 230px);overflow:auto;padding-right:4px;position:sticky;top:0}
+.ch-c{display:grid;justify-items:center;gap:3px;padding:5px 2px;border:1px solid var(--line);border-radius:8px;background:var(--deep);color:var(--parch);cursor:pointer;font:inherit}
+.ch-c img,.ch-c .ini{width:44px;height:44px;border-radius:8px}.ch-c span{font-size:10.5px;text-align:center;line-height:1.15}.ch-c.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--deep))}
+button.who{padding:0;border:0;background:none;cursor:pointer}
+@media (max-width:980px){.ch-wrap{grid-template-columns:1fr}.ch-grid{position:static;max-height:300px}.cr-cols{grid-template-columns:1fr}}
+
+.sk-ic{position:relative;flex:none;width:44px;height:44px;border-radius:8px;overflow:hidden;border:1px solid var(--gold-dim);background:var(--deep2);display:grid;place-items:center;color:var(--gold)}
+.sk-ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.sk-ic b{position:absolute;right:1px;bottom:0;font:700 10px var(--display);color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;padding:0 2px;background:#0008;border-radius:3px}
+.sk-ic.sm{width:30px;height:30px;border-radius:6px}.sk-ic.sm b{font-size:9px}.sk-ic.aa svg{width:60%;height:60%}.sk-ic.aa b{right:auto;left:50%;transform:translateX(-50%)}
+.cseq{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.cseq>i{color:var(--muted);font-style:normal}
+.cb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}.cb-v{color:var(--gold)}
 </style>
 </head>
 <body data-theme="padrao">
@@ -1530,6 +1555,9 @@ body.compact .cpk-g{grid-template-columns:1fr}
     <button class="nav" data-view="items">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6-9 9H5.5v-6z"/><path d="M12 6l6 6M4 20l3-3"/></svg>
       <span class="tip">Itens</span></button>
+    <button class="nav" data-view="champs">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V8l8-5 8 5v12"/><path d="M9 20v-6h6v6"/><circle cx="12" cy="9.5" r="1.5"/></svg>
+      <span class="tip">Campeões</span></button>
     <button class="nav" data-view="runes">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6l3.5 6L12 18l-3.5-6z"/></svg>
       <span class="tip">Runas</span></button>
@@ -1627,6 +1655,10 @@ body.compact .cpk-g{grid-template-columns:1fr}
       <div id="itemsOut"><p class="rp-sub"><span class="spin"></span> Carregando os itens…</p></div>
     </section>
 
+    <section class="view" id="v-champs" aria-label="Campeões">
+      <div class="view-head"><div><h1>Campeões</h1><p>História, região, relações e criadores de conteúdo de cada campeão.</p></div></div>
+      <div id="champsOut"><p class="rp-sub"><span class="spin"></span> Carregando…</p></div>
+    </section>
     <section class="view" id="v-runes" aria-label="Runas">
       <div class="view-head"><div><h1>Runas</h1><p>O que cada runa faz, explicado para quem está começando, e quando vale a pena usar.</p></div></div>
       <div id="runesOut"><p class="rp-sub"><span class="spin"></span> Carregando as runas…</p></div>
@@ -1651,7 +1683,7 @@ body.compact .cpk-g{grid-template-columns:1fr}
         <div class="pn-top"><div class="pn-sel" id="pnSel" role="tablist" aria-label="Patches"></div>
           <input class="inp" id="phQ" type="search" placeholder="Procurar campeão, item ou skin (mostra o histórico)" aria-label="Procurar nas notas"></div>
         <div id="patchRes"></div>
-        <p class="rp-sub" style="margin-top:10px">Notas oficiais da Riot (leagueoflegends.com). A classificação em melhorou e piorou é calculada pelos números de cada mudança e pode errar em mudanças mistas.</p></div>
+        <p class="rp-sub" style="margin-top:10px" id="pnNote">Notas oficiais da Riot (leagueoflegends.com).</p></div>
     </section>
 
     <!-- ESTATÍSTICAS -->
@@ -1901,6 +1933,7 @@ function show(view){
   if(view==="player") renderPlayer();
   if(view==="items") renderItems();
   if(view==="runes") renderRunes();
+  if(view==="champs") renderChamps();
   if(view==="compare"){ if(!S.cmp.a && !S.cmp.b) S.cmp.pos = S.poolPos; renderCompareControls(); if(!$("cmpOut").innerHTML) runCompare(); }
   document.querySelectorAll(".nav").forEach(b => b.dataset.view===view ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id==="v-"+view));
@@ -2346,17 +2379,21 @@ function forgeNew(){
   const shop=[...tree, ...decoys].sort(()=>Math.random()-.5);
   return {target:t.id, shop, inv:[], gold:t.cost, spent:0, wrong:0, t0:Date.now(), done:false};
 }
-function forgeCombine(F){
-  const by=S.it.by; let changed=true;
-  while(changed){ changed=false;
-    const cands=[...forgeTree(F.target), F.target].map(x=>by[x]).filter(x=>x&&x.from.length).sort((a,b)=>a.depth-b.depth);
-    for(const it of cands){ const need=[...it.from], pool=[...F.inv]; let ok=true;
-      for(const n of need){ const k=pool.indexOf(n); if(k<0){ ok=false; break; } pool.splice(k,1); }
-      if(!ok) continue;
-      const fee=it.cost-it.from.reduce((s,f)=>s+(by[f]?by[f].cost:0),0);
-      if(F.gold<fee) continue;
-      F.inv=[...pool, it.id]; F.gold-=fee; changed=true;
-      if(it.id===F.target){ F.done=true; F.secs=Math.round((Date.now()-F.t0)/1000); return; } } }
+function forgePrice(F, id){
+  // como na loja: o preço cai pelo valor dos componentes da receita que você já tem
+  const by=S.it.by, it=by[id], pool=[...F.inv], used=[];
+  let disc=0; for(const f of it.from){ const k=pool.indexOf(f); if(k>=0){ pool.splice(k,1); used.push(f); disc+=by[f].cost; } else { const sub=by[f]; if(sub) for(const g of sub.from){ const j=pool.indexOf(g); if(j>=0){ pool.splice(j,1); used.push(g); disc+=by[g].cost; } } } }
+  return {price:it.cost-disc, used};
+}
+function forgeBuy(F, id){
+  const {price, used}=forgePrice(F, id);
+  for(const u of used){ const k=F.inv.indexOf(u); if(k>=0) F.inv.splice(k,1); }
+  F.inv.push(id); F.gold-=price;
+  // o item final se completa quando você tem todas as peças dele
+  const by=S.it.by, t=by[F.target], pool=[...F.inv]; let ok=true;
+  for(const f of t.from){ const k=pool.indexOf(f); if(k<0){ ok=false; break; } pool.splice(k,1); }
+  const fee=t.cost-t.from.reduce((a,f)=>a+(by[f]?by[f].cost:0),0);
+  if(ok && F.gold>=fee){ F.inv=[...pool, t.id]; F.gold-=fee; F.done=true; F.secs=Math.round((Date.now()-F.t0)/1000); }
 }
 function renderForge(){
   const box=$("itemsOut"), by=S.it.by;
@@ -2366,17 +2403,17 @@ function renderForge(){
   const node=(id,depth=0)=>{ const it=by[id]; if(!it) return ""; const have=F.inv.includes(id)||F.done&&id===F.target;
     return `<div class="fg-n${have?" have":""}" style="--d:${depth}">${F.done||depth===0||have?itemPic({id,name:it.name}):`<div class="it fg-q" title="Descubra qual item vai aqui">?</div>`}<span>${F.done||depth===0||have?esc(it.name):"???"}</span><em>${it.cost.toLocaleString("pt-BR")}</em>${it.from.length?`<div class="fg-kids">${it.from.map(f=>node(f,depth+1)).join("")}</div>`:""}</div>`; };
   box.innerHTML=`${itemsTabs()}<div class="forge">
-    <div class="fg-head"><div><h2>Monte o item</h2><p class="rp-sub">Compre os componentes certos com o ouro exato. Quando você tiver as peças de uma receita, o item se junta sozinho e cobra a taxa de combinação, como na loja do jogo.</p></div>
+    <div class="fg-head"><div><h2>Monte o item</h2><p class="rp-sub">Compre as peças certas com o ouro exato. Como na loja do jogo, um item intermediário fica mais barato quando você já tem os componentes dele, e o item final se completa quando você tem todas as peças.</p></div>
       <div class="fg-score"><div><b>${F.stats.ok}/${F.stats.rounds}</b><small>acertos</small></div><div><b>${F.stats.streak}</b><small>sequência</small></div><div><b>${best}</b><small>recorde</small></div></div></div>
     <div class="fg-grid"><div class="panel fg-target"><small>Objetivo</small>${itemPic({id:t.id,name:t.name})}<b>${esc(t.name)}</b><span class="it-s">${esc(shortStats(t))}</span>
         <div class="fg-gold"><span>Ouro</span><b class="${F.gold<0?"bad-t":""}">${F.gold.toLocaleString("pt-BR")}</b></div>
         <div class="fg-tree">${node(t.id)}</div>
         ${F.done?`<p class="good-t">Montou em ${F.secs}s${F.wrong?` com ${F.wrong} compra(s) errada(s)`:" sem errar"}!</p><button class="btn primary" id="fgNext">Próximo item</button>`:`<button class="link" id="fgSkip">Pular este item</button>`}</div>
-      <div><div class="panel"><h3>Loja</h3><div class="fg-shop">${F.shop.map(id=>{ const it=by[id]; return `<button class="it-c" data-fbuy="${id}" ${F.done||it.cost>F.gold?"disabled":""} title="${esc(it.name)}">${itemPic({id,name:it.name})}<small>${esc(it.name)}</small><em>${it.cost.toLocaleString("pt-BR")}</em></button>`; }).join("")}</div></div>
+      <div><div class="panel"><h3>Loja</h3><div class="fg-shop">${F.shop.map(id=>{ const it=by[id], pr=forgePrice(F,id).price; return `<button class="it-c" data-fbuy="${id}" ${F.done||pr>F.gold||F.inv.length>=6&&pr===it.cost?"disabled":""} title="${esc(it.name)}${pr<it.cost?` (com desconto pelos componentes que você já tem)`:""}">${itemPic({id,name:it.name})}<small>${esc(it.name)}</small><em>${pr<it.cost?`<s>${it.cost.toLocaleString("pt-BR")}</s> `:""}${pr.toLocaleString("pt-BR")}</em></button>`; }).join("")}</div></div>
         <div class="panel"><h3>Seu inventário <small class="rp-sub">clique para vender</small></h3><div class="fg-inv">${[0,1,2,3,4,5].map(k=>{ const id=F.inv[k]; return id?`<button class="fg-slot" data-fsell="${k}" title="Vender ${esc(by[id].name)}">${itemPic({id,name:by[id].name})}</button>`:`<span class="fg-slot"></span>`; }).join("")}</div></div></div></div></div>`;
   bindItemsCommon(box);
-  box.querySelectorAll("[data-fbuy]").forEach(b=>b.onclick=()=>{ const id=+b.dataset.fbuy, it=by[id]; if(F.inv.length>=6){ toast("Inventário cheio: venda algo."); return; }
-    if(!forgeTree(F.target).has(id)) F.wrong++; F.inv.push(id); F.gold-=it.cost; forgeCombine(F);
+  box.querySelectorAll("[data-fbuy]").forEach(b=>b.onclick=()=>{ const id=+b.dataset.fbuy; if(F.inv.length>=6&&!forgePrice(F,id).used.length){ toast("Inventário cheio: venda algo."); return; }
+    if(!forgeTree(F.target).has(id)) F.wrong++; forgeBuy(F, id);
     if(F.done){ F.stats.rounds++; F.stats.ok++; F.stats.streak++; const pts=F.stats.streak; try{ if(pts>best) localStorage.setItem("lph_forge_best",String(pts)); }catch(e){} }
     renderForge(); });
   box.querySelectorAll("[data-fsell]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.fsell, id=F.inv[k]; F.inv.splice(k,1); F.gold+=by[id].cost; renderForge(); });
@@ -2486,13 +2523,35 @@ function printSection(id, title){
 }
 
 
+
+/* ícones das habilidades e combos com imagem */
+const AA_ICON=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5l6 6-9 9H5.5v-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6l6 6M4 20l3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+function skillIcon(r, key, small){
+  const cls=`sk-ic${small?" sm":""} k-${key}`;
+  if(key==="AA"||key==="A") return `<span class="${cls} aa" title="Ataque básico">${AA_ICON}<b>AA</b></span>`;
+  const sp=key==="P"?r.passive:(r.spells||[]).find(x=>x.key===key);
+  const img=sp&&sp.img&&!/\/$/.test(sp.img)&&S.ddVer?`${DD}/${S.ddVer}/img/${sp.img}`:"";
+  return `<span class="${cls}" title="${esc((sp&&sp.name)||key)}">${img?`<img src="${img}" alt="" loading="lazy" onerror="this.remove()">`:""}<b>${esc(key)}</b></span>`;
+}
+function comboSeq(seq, r){
+  // "E + Q + R", "Q > AA > E" ou "EREQAQWAQ"
+  let parts=String(seq).includes(">")?seq.split(/\s*>\s*/):String(seq).includes("+")?seq.split(/\s*\+\s*/):/^[QWERA]+$/i.test(seq)?(seq.toUpperCase().match(/AA|A|Q|W|E|R/g)||[]):[seq];
+  const out=parts.map(k=>{ const t=k.trim(), u=t.toUpperCase();
+    if(["Q","W","E","R","P"].includes(u)) return skillIcon(r,u,true);
+    if(u==="AA"||u==="A") return skillIcon(r,"AA",true);
+    if(/flash/i.test(t)) return `<span class="sk-ic sm sum" title="Flash"><img src="${S.ddVer?`${DD}/${S.ddVer}/img/spell/SummonerFlash.png`:""}" alt="" onerror="this.remove()"><b>F</b></span>`;
+    return `<span class="ck">${esc(t)}</span>`; });
+  return `<span class="cseq" title="${esc(seq)}">${out.join('<i aria-hidden="true">›</i>')}</span>`;
+}
 /* criadores de conteúdo */
 function creatorsHtml(c, name){
   if(!c) return "";
   const link=(u,l,sub="")=>`<a href="#" class="cr-l" onclick="api('open_url',${esc(JSON.stringify(u))});return false"><span aria-hidden="true">▶</span><span><b>${esc(l)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span></a>`;
-  return `<div class="cr"><h3>Aprender com quem joga de ${esc(name)}</h3>
-    ${(c.people||[]).length?`<div class="cr-p">${c.people.map(p=>`<div class="cr-person"><b>${esc(p.name)}</b><small>${esc(p.note)} · ${esc(p.where)}</small><span>${link(p.url,"Vídeos","YouTube")}${link(p.live,"Ao vivo","Twitch")}</span></div>`).join("")}</div>`:`<p class="rp-sub">Não tenho um especialista famoso registrado para ${esc(name)}; estas buscas trazem guias e partidas de quem joga muito com ele.</p>`}
-    <div class="cr-s">${(c.searches||[]).map(x=>link(x.url,x.label)).join("")}</div></div>`;
+  const ppl=list=>list.map(p=>`<div class="cr-person"><b>${esc(p.name)}</b><small>${esc(p.note)} · ${esc(p.where)}</small><span>${link(p.url,"Vídeos","YouTube")}${link(p.live,"Ao vivo","Twitch")}</span></div>`).join("");
+  return `<div class="cr"><h3>Criadores que jogam de ${esc(name)}</h3><div class="cr-cols">
+    <div><h4>Brasileiros</h4>${(c.br||[]).length?`<div class="cr-p">${ppl(c.br)}</div>`:""}<div class="cr-s">${(c.brSearch||[]).map(x=>link(x.url,x.label)).join("")}</div></div>
+    <div><h4>Gringos</h4>${(c.people||[]).length?`<div class="cr-p">${ppl(c.people)}</div>`:""}<div class="cr-s">${(c.intlSearch||c.searches||[]).map(x=>link(x.url,x.label)).join("")}</div></div></div>
+    <p class="rp-sub">Os nomes em destaque são jogadores conhecidos por jogar quase só com ${esc(name)}. As buscas trazem os monos (quem só joga de um campeão) e os guias mais recentes.</p></div>`;
 }
 /* página de runas */
 S.rn={data:null,tree:null,sel:null};
@@ -2517,28 +2576,78 @@ async function renderRunes(){
   box.querySelectorAll("[data-rune]").forEach(b=>b.onclick=()=>{ S.rn.sel=+b.dataset.rune; renderRunes(); });
 }
 /* ---------- perfil do campeão: história, relações e vídeos ---------- */
+/* vídeo do YouTube dentro do app */
+function ytId(u){ const m=/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{6,})/.exec(String(u||"")); return m?m[1]:null; }
+function openVideo(url, title){
+  const id=ytId(url); if(!id){ api("open_url", url); return; }
+  let d=$("vidDlg"); if(!d){ d=document.createElement("div"); d.id="vidDlg"; d.className="prof-dlg"; d.setAttribute("role","dialog"); d.setAttribute("aria-modal","true");
+    d.addEventListener("click",e=>{ if(e.target===d||e.target.closest("[data-close]")) d.remove(); }); document.body.appendChild(d); }
+  d.innerHTML=`<div class="vid-card"><div class="vid-h"><b>${esc(title||"Vídeo")}</b><span><button class="link" onclick="api('open_url',${esc(JSON.stringify(url))})">Abrir no YouTube</button><button class="btn" data-close aria-label="Fechar">×</button></span></div>
+    <div class="vid-box"><iframe src="https://www.youtube-nocookie.com/embed/${esc(id)}?autoplay=1&rel=0" title="${esc(title||"Vídeo")}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div>`;
+}
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ const v=$("vidDlg"); if(v){ v.remove(); return; } } });
+/* perfil do campeão: história, região, relações, criadores e vídeos */
+const KC_REL={familia:"fam",casal:"love",mentor:"mentor",aliados:"ally",rivais:"rival",inimigos:"enemy"};
+function profileHtml(r, combos, inPage){
+  const linkA=(u,l,cls="pv")=>`<a href="#" class="${cls}" onclick="${ytId(u)?`openVideo(${esc(JSON.stringify(u))},${esc(JSON.stringify(l))})`:`api('open_url',${esc(JSON.stringify(u))})`};return false"><span aria-hidden="true">▶</span>${esc(l)}</a>`;
+  const rel=(r.relations.length||r.npcs.length)?`<div class="prof-tree"><div class="pt-me">${pic(r.name,"icon",r.alias)}<b>${esc(r.name)}</b></div>
+      <div class="pt-list">${r.relations.map(x=>`<button class="pt-r ${KC_REL[x.kind]||""}" data-prof="${esc(x.name)}" title="Abrir o perfil de ${esc(x.name)}"><i aria-hidden="true"></i>${pic(x.name,"icon",x.alias)}<span><b>${esc(x.name)}</b><small>${esc(x.kindLabel)}: ${esc(x.text)}</small></span></button>`).join("")}
+      ${r.npcs.map(x=>`<a href="#" class="pt-r npc" onclick="api('open_url',${esc(JSON.stringify("https://wiki.leagueoflegends.com/en-us/"+encodeURIComponent(x.name.replace(/ /g,"_"))))});return false" title="Personagem que não é jogável no LoL"><i aria-hidden="true"></i><span class="npc-av">${esc(initials(x.name))}</span><span><b>${esc(x.name)}</b><small>${esc(x.relation)} · fora do LoL: ${esc(x.text)}</small></span></a>`).join("")}</div></div>`
+    :`<p class="rp-sub">Nenhuma relação famosa registrada para ${esc(r.name)} ainda.</p>`;
+  const reg=r.region?`<div class="prof-reg"><span class="reg-b">${esc(r.region.name)}</span><p>${esc(r.region.desc)}</p>
+      ${r.sameRegion&&r.sameRegion.length?`<div class="reg-row"><small>Também de ${esc(r.region.name)}</small>${r.sameRegion.map(c=>`<button class="reg-c" data-prof="${esc(c.name)}" title="${esc(c.name)}">${pic(c.name,"icon",c.alias)}</button>`).join("")}</div>`:""}</div>`:"";
+  return `<div class="prof-card${inPage?" in-page":""}">
+    <div class="prof-hero">${pic(r.name,"splash",r.alias)}<div class="prof-hh"><h2>${esc(r.name)}</h2><p>${[r.title,r.region&&r.region.name].filter(Boolean).map(esc).join(" · ")}</p></div>${inPage?"":`<button class="btn prof-x" data-close aria-label="Fechar">×</button>`}</div>
+    <div class="prof-body">
+      <div><h3>Região</h3>${reg||`<p class="rp-sub">Região não registrada.</p>`}
+        <h3>História</h3>${r.lore?`<div class="prof-lore">${esc(r.lore).split(/\n+/).map(p=>`<p>${p}</p>`).join("")}</div>`:`<p class="rp-sub">${r.loading?"Baixando a história do patch…":"Sem história disponível."}</p>`}
+        <p class="rp-sub">Texto oficial da Riot. <a href="#" class="prof-link" onclick="api('open_url','${esc(r.universe)}');return false">Ler a biografia completa e os contos no Universo de League of Legends</a></p>
+        <h3>Para saber mais sobre a história</h3><div class="prof-vids">${(r.loreLinks||[]).map(v=>linkA(v.url,v.label)).join("")}</div></div>
+      <div><h3>Relações</h3>${rel}<p class="rp-sub">Ligações mais conhecidas da história de Runeterra e da série Arcane, incluindo personagens que não são jogáveis.</p>
+        ${creatorsHtml(r.creators, r.name)}
+        <h3>Vídeos</h3><div class="prof-vids">${[...r.videos, ...(combos||[]).filter(c=>c.video).slice(0,6).map(c=>({label:`Combo: ${c.name}`,url:c.video}))].map(v=>linkA(v.url,v.label)).join("")}</div></div>
+    </div></div>`;
+}
+async function loadProfileData(name){
+  const r=await api("champion_profile", name); if(!r.ok) return {r};
+  let combos=[]; try{ combos=(await api("champion_combos", name, null)).combos||[]; }catch(e){}
+  return {r, combos};
+}
 async function openProfile(name, tries=0){
   let dlg=$("profDlg"); if(!dlg){ dlg=document.createElement("div"); dlg.id="profDlg"; dlg.className="prof-dlg"; dlg.setAttribute("role","dialog"); dlg.setAttribute("aria-modal","true");
-    dlg.addEventListener("click",e=>{ if(e.target===dlg||e.target.closest("[data-close]")) dlg.remove(); });
-    document.addEventListener("keydown",function k(e){ if(e.key==="Escape"&&$("profDlg")){ $("profDlg").remove(); } }); document.body.appendChild(dlg); }
+    dlg.addEventListener("click",e=>{ const p=e.target.closest("[data-prof]"); if(p){ openProfile(p.dataset.prof); return; } if(e.target===dlg||e.target.closest("[data-close]")) dlg.remove(); });
+    document.addEventListener("keydown",function k(e){ if(e.key==="Escape"&&$("profDlg")&&!$("vidDlg")){ $("profDlg").remove(); } }); document.body.appendChild(dlg); }
   if(!tries) dlg.innerHTML=`<div class="prof-card"><p class="rp-sub"><span class="spin"></span> Carregando o perfil…</p></div>`;
-  const r=await api("champion_profile", name); if(!$("profDlg")) return;
+  const {r, combos}=await loadProfileData(name); if(!$("profDlg")) return;
   if(!r.ok){ dlg.innerHTML=`<div class="prof-card"><p>${esc(r.msg)}</p><button class="btn" data-close>Fechar</button></div>`; return; }
-  let combos=[]; try{ combos=(await api("champion_combos", name, null)).combos||[]; }catch(e){}
-  const KC={familia:"fam",casal:"love",mentor:"mentor",aliados:"ally",rivais:"rival",inimigos:"enemy"};
-  const rel=r.relations.length?`<div class="prof-tree"><div class="pt-me">${pic(r.name,"icon",r.alias)}<b>${esc(r.name)}</b></div>
-      <div class="pt-list">${r.relations.map(x=>`<button class="pt-r ${KC[x.kind]||""}" onclick="openProfile(${esc(JSON.stringify(x.name))})" title="Abrir o perfil de ${esc(x.name)}"><i aria-hidden="true"></i>${pic(x.name,"icon",x.alias)}<span><b>${esc(x.name)}</b><small>${esc(x.kindLabel)}: ${esc(x.text)}</small></span></button>`).join("")}</div></div>`
-    :`<p class="rp-sub">Nenhuma relação famosa registrada para ${esc(r.name)} ainda.</p>`;
-  const vids=[...r.videos.map(v=>({label:v.label,url:v.url})), ...combos.filter(c=>c.video).slice(0,4).map(c=>({label:`Combo: ${c.name}`,url:c.video}))];
-  dlg.innerHTML=`<div class="prof-card">
-    <div class="prof-hero">${pic(r.name,"splash",r.alias)}<div class="prof-hh"><h2>${esc(r.name)}</h2><p>${esc(r.title||"")}</p></div><button class="btn prof-x" data-close aria-label="Fechar">×</button></div>
-    <div class="prof-body">
-      <div><h3>História</h3>${r.lore?`<div class="prof-lore">${esc(r.lore).split(/\n+/).map(p=>`<p>${p}</p>`).join("")}</div>`:`<p class="rp-sub">${r.loading?"Baixando a história do patch…":"Sem história disponível."}</p>`}
-        <p class="rp-sub"><a href="#" class="prof-link" onclick="api('open_url','${esc(r.universe)}');return false">Ler no Universo de League of Legends</a></p></div>
-      <div>${creatorsHtml(r.creators, r.name)}<h3>Relações</h3>${rel}<p class="rp-sub">Ligações mais conhecidas da história de Runeterra, incluindo a série Arcane.</p>
-        <h3>Vídeos</h3><div class="prof-vids">${vids.map(v=>`<a href="#" class="pv" onclick="api('open_url',${esc(JSON.stringify(v.url))});return false"><span aria-hidden="true">▶</span>${esc(v.label)}</a>`).join("")}</div></div>
-    </div></div>`;
+  dlg.innerHTML=profileHtml(r, combos, false);
   if(!r.lore && tries<6){ setTimeout(()=>{ const d=$("profDlg"); if(d && d.querySelector(".prof-hh h2") && d.querySelector(".prof-hh h2").textContent===r.name) openProfile(name, tries+1); }, 4000); }
+}
+/* aba Campeões */
+S.ch={idx:null,q:"",reg:"",sel:null};
+async function renderChamps(){
+  const box=$("champsOut"); if(!box) return;
+  if(!S.ch.idx){ const r=await api("champion_index"); S.ch.idx=r; }
+  const D=S.ch.idx, q=nq(S.ch.q);
+  const list=D.champs.filter(c=>(!S.ch.reg||c.region===S.ch.reg)&&(!q||nq(c.name).includes(q)));
+  const cnt={}; D.champs.forEach(c=>cnt[c.region]=(cnt[c.region]||0)+1);
+  box.innerHTML=`<div class="ch-bar"><input class="inp" id="chQ" type="search" placeholder="Procurar campeão" value="${esc(S.ch.q)}" aria-label="Procurar campeão">
+      <div class="chips-g">${[{key:"",name:"Todas as regiões"},...D.regions.filter(r=>cnt[r.key])].map(r=>`<button class="chip-t${S.ch.reg===r.key?" on":""}" data-reg="${r.key}" title="${esc(r.desc||"")}">${esc(r.name)}${r.key?` <small>${cnt[r.key]}</small>`:""}</button>`).join("")}</div></div>
+    ${S.ch.reg?`<p class="rp-sub">${esc((D.regions.find(r=>r.key===S.ch.reg)||{}).desc||"")}</p>`:""}
+    <div class="ch-wrap"><div class="ch-grid">${list.map(c=>`<button class="ch-c${S.ch.sel===c.name?" on":""}" data-chsel="${esc(c.name)}" title="${esc(c.name)}">${pic(c.name,"icon",c.alias)}<span>${esc(c.name)}</span></button>`).join("")||`<p class="rp-sub">Nenhum campeão.</p>`}</div>
+      <div id="chProf">${S.ch.sel?`<p class="rp-sub"><span class="spin"></span> Carregando ${esc(S.ch.sel)}…</p>`:`<div class="panel"><h2>Escolha um campeão</h2><p class="rp-sub">Veja a história oficial, a região, as relações com outros personagens (até os que não estão no LoL), criadores brasileiros e gringos que jogam com ele e vídeos sobre a história.</p></div>`}</div></div>`;
+  const qi=$("chQ"); qi.oninput=()=>{ clearTimeout(qi._t); qi._t=setTimeout(()=>{ S.ch.q=qi.value; renderChamps().then(()=>{ const n=$("chQ"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); }); },220); };
+  box.querySelectorAll("[data-reg]").forEach(b=>b.onclick=()=>{ S.ch.reg=b.dataset.reg; renderChamps(); });
+  box.querySelectorAll("[data-chsel]").forEach(b=>b.onclick=()=>{ S.ch.sel=b.dataset.chsel; renderChamps(); });
+  if(S.ch.sel) chShow(S.ch.sel);
+}
+async function chShow(name, tries=0){
+  const {r, combos}=await loadProfileData(name);
+  const box=$("chProf"); if(!box||S.ch.sel!==name) return;
+  if(!r.ok){ box.innerHTML=`<p class="cmp-empty">${esc(r.msg)}</p>`; return; }
+  box.innerHTML=profileHtml(r, combos, true);
+  box.querySelectorAll("[data-prof]").forEach(b=>b.onclick=()=>{ S.ch.sel=b.dataset.prof; S.ch.q=""; S.ch.reg=""; renderChamps(); $("v-champs").scrollTop=0; });
+  if(!r.lore && tries<6) setTimeout(()=>{ if(S.ch.sel===name) chShow(name, tries+1); }, 4000);
 }
 /* ---------- análise das partidas ---------- */
 S.an={sel:null,cache:{}};
@@ -2709,6 +2818,12 @@ async function pnLoad(v){
   if(!r.ok){ S.ph.notes[v]={err:r.msg}; return S.ph.notes[v]; }
   let parsed; try{ parsed=parsePatchHtml(r.html); }catch(e){ parsed={sections:[],err:"Não consegui ler o formato dessas notas."}; }
   S.ph.notes[v]={...parsed, v:r.v, url:r.url, date:r.date};
+  // a Riot marca nerfs, buffs e ajustes na imagem de resumo: lê a imagem e usa essa classificação
+  const n=S.ph.notes[v], champs=(n.sections||[]).filter(x=>x.kind==="champions").flatMap(x=>x.entries);
+  if(n.highlight&&champs.length){ api("patch_verdicts", v, n.highlight.img, champs.map(e=>e.name)).then(q=>{
+      if(!q||!q.ok) return; let hit=0;
+      for(const e of champs){ const k=q.verdicts[e.name]; if(k){ e.verdict=k; e.riot=true; hit++; } }
+      n.riotVerdicts=hit; if(S.histTab==="patch"&&S.ph.sel===v) renderPatches(); }).catch(()=>{}); }
   return S.ph.notes[v];
 }
 function pnMine(){ const pool=(S.state&&S.state.pool)||{}; return new Set(Object.values(pool).flat().map(c=>nq(c.champ))); }
@@ -2768,6 +2883,7 @@ function renderPatches(){
     ${n.intro?`<p class="pn-intro">${esc(n.intro)}</p>`:""}
     <div class="seg pn-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===P.tab}" data-pt="${k}">${l}${k!=="resumo"?` <small>${cnt(k)}</small>`:""}</button>`).join("")}</div>
     <div class="pn-body">${P.tab==="resumo"?pnResumo(n):pnSection(n,P.tab)}</div>`;
+  const nt=$("pnNote"); if(nt) nt.textContent=n.riotVerdicts?`Notas oficiais da Riot (leagueoflegends.com). Nerfs, buffs e ajustes dos campeões lidos da imagem de resumo da Riot (${n.riotVerdicts} campeões).`:"Notas oficiais da Riot (leagueoflegends.com). Enquanto a imagem de resumo da Riot não é lida, a classificação dos campeões é calculada pelos números de cada mudança.";
 }
 async function pnHistory(q){
   const P=S.ph, box=$("patchRes");
@@ -3351,7 +3467,7 @@ function meHtml(){
 function waitingHtml(){
   const pool = S.state ? S.state.pool : {};
   const groups = POS.filter(([p])=>(pool[p]||[]).length).map(([p,label]) =>
-    `<div class="ready-lbl">${label}</div><div class="ready">${pool[p].map(c=>`<div class="who" title="${esc(c.champ)}">${pic(c.champ,"icon")}</div>`).join("")}</div>`).join("");
+    `<div class="ready-lbl">${label}</div><div class="ready">${pool[p].map(c=>`<button class="who" title="Ver a história de ${esc(c.champ)}" onclick="openProfile(${esc(JSON.stringify(c.champ))})">${pic(c.champ,"icon")}</button>`).join("")}</div>`).join("");
   const lg = S.state && S.state.lastGame;
   const last = lg && lg.picked ? `<div class="lastgame"><div class="face">${pic(lg.picked.name,"icon",lg.picked.alias)}</div>
       <div><b class="${lg.result==="win"?"good-t":lg.result==="loss"?"bad-t":""}">${lg.result==="win"?"Vitória":lg.result==="loss"?"Derrota":lg.result==="remake"?"Remake (não conta)":"Partida registrada"} com ${esc(lg.picked.name)}</b>
@@ -3363,7 +3479,7 @@ function waitingHtml(){
       <g class="r2"><path d="M85 14 146 49.5v71L85 156 24 120.5v-71z" fill="none" stroke="#C8AA6E" stroke-opacity=".8" stroke-width="2"/></g>
       <g class="r3"><circle cx="85" cy="85" r="52" fill="none" stroke="#2FD4C0" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="2 7"/><circle cx="85" cy="33" r="4" fill="#9FFFF2" style="filter:drop-shadow(0 0 6px #2FD4C0)"/></g>
     </svg><div class="heart"></div></div>${meHtml()}<h2>Esperando a seleção de campeões</h2>
-    <p>Deixe esta janela aberta. Quando a seleção começar, ela vem para a frente e mostra o melhor campeão da sua lista contra o time inimigo.</p>
+    <p>Deixe esta janela aberta. Quando a seleção começar, ela vem para a frente e mostra o melhor campeão da sua lista contra o time inimigo. Enquanto isso, clique num campeão para ver a história, a região, as relações e quem joga com ele.</p>
     ${groups || `<p>Sua lista está vazia.</p><button class="btn primary" onclick="show('pool')">Adicionar campeões</button>`}</div>`;
 }
 
@@ -3813,7 +3929,7 @@ function tsetNote(){
 function miniComp(c, i){
   const items=c.items||{}, tr=activeTraits(c.keys, items).filter(t=>t.style>0);
   const s=c.deck&&c.deck.stat?(c.deck.stat.deck||{}):null, tier=c.deck&&c.deck.stat?c.deck.stat.opTier:null;
-  const badge=c.origin==="opgg"?`<span class="badge og">OP.GG${tier?` · tier ${esc(tier)}`:""}</span>`:c.origin==="fase"?`<span class="badge">fase da comp do OP.GG</span>`:`<span class="badge app">montada pelo app</span>`;
+  const badge=c.origin==="opgg"?`<span class="badge b-og">OP.GG${tier?` · tier ${esc(tier)}`:""}</span>`:c.origin==="fase"?`<span class="badge">fase da comp do OP.GG</span>`:`<span class="badge b-app">montada pelo app</span>`;
   const keys=[...c.keys].sort((a,b)=>((tsUnit(a)||{}).cost||0)-((tsUnit(b)||{}).cost||0));
   return `<div class="tcomp"><div class="tc-top"><h3>${esc(c.name)}</h3>${badge}${s&&s.avgPlacement!=null?`<span class="tc-stat">colocação média ${String(s.avgPlacement).replace(".",",")} · top 4 ${pctT(s.top4Rate)}</span>`:""}</div>
     <div class="tc-units">${keys.map(k=>{ const u=tsUnit(k); return `<span class="tu c${(u||{}).cost||0}" title="${esc(tsName(k))}">${unitImg(k)}<small>${esc(tsName(k))}</small>${(items[k]||[]).length?`<span class="tu-it">${items[k].map(tftItem).join("")}</span>`:""}</span>`; }).join("")}</div>
@@ -3984,8 +4100,8 @@ async function loadExplain(name){
   const diff=r.difficulty?`<span class="ex-diff" title="Dificuldade ${r.difficulty} de 10">${"●".repeat(Math.round(r.difficulty/2))}${"○".repeat(5-Math.round(r.difficulty/2))} dificuldade</span>`:"";
   box.innerHTML=`<h3>Sobre ${esc(r.name)}${r.title?` <small class="rp-sub">${esc(r.title)}</small>`:""} <button class="prof-btn" onclick="openProfile(${esc(JSON.stringify(r.name))})">Perfil do campeão</button></h3>
     <p class="ex-role">${esc(r.role)} ${diff}</p>
-    <div class="ex-combo"><h4>Combos</h4>${(r.opggCombos||[]).length?`<div class="ex-op">${r.opggCombos.map(c=>`<div class="cb"><code><span class="ck">${esc(c.name)}</span></code>${c.video?`<a href="#" onclick="api('open_url',${esc(JSON.stringify(c.video))});return false">ver vídeo do combo</a>`:""}</div>`).join("")}<small class="rp-sub">Combos do OP.GG, com vídeos.</small></div>`:""}${r.combos.map(c=>`<div class="cb"><code>${c.seq.split(" > ").map(k=>`<span class="ck k-${esc(k.replace(/[^QWERA]/g,"")||"x")}">${esc(k)}</span>`).join('<i>›</i>')}</code><small>${esc(c.why)}${c.known?"":" (sugestão gerada pelas habilidades)"}</small></div>`).join("")}</div>
-    <div class="ex-sp">${r.passive&&r.passive.name?`<div class="sp"><span class="sk-key">P</span><div><b>${esc(r.passive.name)}</b><p>${esc(r.passive.desc)}</p></div></div>`:""}${r.spells.map(sp=>`<div class="sp"><span class="sk-key k-${sp.key}">${sp.key}</span><div><b>${esc(sp.name)}</b>${sp.cd?` <small class="rp-sub">recarga ${esc(String(sp.cd).replace(/\//g," / "))} s</small>`:""}${sp.desc?`<p>${esc(sp.desc)}</p>`:""}</div></div>`).join("")}</div>
+    <div class="ex-combo"><h4>Combos</h4>${(r.opggCombos||[]).length?`<div class="ex-op">${r.opggCombos.map(c=>`<div class="cb">${comboSeq(c.name, r)}${c.video?`<button class="link cb-v" onclick="openVideo(${esc(JSON.stringify(c.video))},${esc(JSON.stringify(r.name+": "+c.name))})">▶ ver o vídeo aqui</button>`:""}</div>`).join("")}<small class="rp-sub">Combos do OP.GG, com vídeos.</small></div>`:""}${r.combos.map(c=>`<div class="cb">${comboSeq(c.seq, r)}<small>${esc(c.why)}${c.known?"":" (sugestão gerada pelas habilidades)"}</small></div>`).join("")}</div>
+    <div class="ex-sp">${r.passive&&r.passive.name?`<div class="sp">${skillIcon(r,"P")}<div><b>${esc(r.passive.name)}</b> <small class="rp-sub">passiva</small><p>${esc(r.passive.desc)}</p></div></div>`:""}${r.spells.map(sp=>`<div class="sp">${skillIcon(r,sp.key)}<div><b>${esc(sp.name)}</b>${sp.cd?` <small class="rp-sub">recarga ${esc(String(sp.cd).replace(/\//g," / "))} s</small>`:""}${sp.desc?`<p>${esc(sp.desc)}</p>`:""}</div></div>`).join("")}</div>
     <div class="ex-cols">${list("Pontos fortes",r.strong,"good")}${list("Pontos fracos",r.weak,"bad")}${list("Dicas para jogar de "+r.name,r.allyTips)}${list("Como jogar contra",r.enemyTips)}</div>
     <p class="rp-sub">Explicação montada a partir das habilidades e das dicas oficiais do jogo.</p><div id="cpCreators"></div>`;
   api("champion_creators", name).then(c=>{ const b=$("cpCreators"); if(b&&S.cp&&S.cp.name===name) b.innerHTML=creatorsHtml(c, name); });
@@ -4163,7 +4279,7 @@ function sideHtml(c, opp){
       ${(c.rune_pages||[]).length>1?`<div class="mini-list">${c.rune_pages.slice(0,4).map(p=>`<div class="ml"><div>${esc(p.keystone.name||"")} com ${esc(p.secondary.name||"")}<br><span>${(p.secondary_runes||[]).map(x=>esc(x.name)).join(", ")}</span></div><span>${pctS(p.win,p.play)} em ${p.play.toLocaleString("pt-BR")}</span></div>`).join("")}</div>`:""}`:""}
     ${(c.spells_list||[]).length>1?`<h4>Feitiços contra ${esc(opp)}</h4><div class="mini-list">${c.spells_list.map(sp=>`<div class="ml">${spellsHtml(sp)}<span>${pctS(sp.win,sp.play)} em ${sp.play.toLocaleString("pt-BR")}</span></div>`).join("")}</div>`:""}
     <button class="duel-link" onclick="openStyles(${esc(JSON.stringify(c.name))},S.cmp.pos)">Formas de jogar ${esc(c.name)} no ${esc(S.cmpPosLabel)}</button>
-    ${c.tip?`<div class="tipbox">${esc(c.tip)}</div>`:""}
+    ${c.tip?`<div class="tipbox"><small class="rp-sub">Dica do OP.GG (só existe em inglês):</small><br>${esc(c.tip)}</div>`:""}
   </div>`;
 }
 function compareHtml(r){

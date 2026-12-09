@@ -222,9 +222,11 @@ def build_details(full):
             "partype": c.get("partype") or "", "info": c.get("info") or {},
             "allytips": c.get("allytips") or [], "enemytips": c.get("enemytips") or [],
             "passive": {"name": (c.get("passive") or {}).get("name") or "",
-                        "desc": _clean((c.get("passive") or {}).get("description"))[:500]},
+                        "desc": _clean((c.get("passive") or {}).get("description"))[:500],
+                        "img": "passive/" + (((c.get("passive") or {}).get("image") or {}).get("full") or "")},
             "spells": [{"key": "QWER"[i], "name": s.get("name") or "", "desc": _clean(s.get("description"))[:500],
-                        "cd": s.get("cooldownBurn") or ""} for i, s in enumerate((c.get("spells") or [])[:4])],
+                        "cd": s.get("cooldownBurn") or "", "img": "spell/" + ((s.get("image") or {}).get("full") or "")}
+                       for i, s in enumerate((c.get("spells") or [])[:4])],
         }
     return out
 

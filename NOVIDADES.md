@@ -1,3 +1,13 @@
+## Novidades da versão 5.4.0
+
+- Nova aba Campeões: escolha qualquer campeão (com filtro por região) e veja a história oficial, a região, os outros campeões da mesma região, as relações (inclusive com personagens que não são jogáveis, como Alune, Vander e Silco), vídeos e teorias sobre a história, e criadores de conteúdo separados em brasileiros e gringos.
+- Tela de espera: clique num campeão da sua lista para abrir a história e o perfil dele.
+- Vídeos dos combos abrem dentro do app, sem sair para o navegador.
+- Página do campeão: habilidades e combos com a imagem de cada habilidade, do ataque básico e do Flash.
+- Notas do patch: nerfs, buffs e ajustes dos campeões agora vêm da imagem de resumo da Riot (lida no seu computador). Se não der para ler a imagem, continua a classificação pelos números.
+- Janela da partida: farm em tempo real com a meta até o momento, quadro "Seu confronto agora" (tropas, nível, ouro e abates contra o adversário de rota, comparado com a previsão de antes da partida) e placar de ouro de todos os jogadores enquanto você segura Tab no jogo.
+- Correções: bloco das comps do TFT esticado, e o minigame de itens agora funciona como a loja (o item maior fica mais barato com os componentes que você tem e não se forma sozinho antes da hora).
+
 ## Novidades da versão 5.3.0
 
 - Logo novo: cristal azul numa moldura dourada, no app, no ícone do programa e no site.
