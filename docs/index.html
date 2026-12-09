@@ -24,7 +24,7 @@
 .btn:not(.primary):hover{border-color:var(--muted)}
 .note{color:var(--muted);font-size:14.5px;margin:14px 0 0}
 
-.draft{margin-top:52px;display:grid;grid-template-columns:1fr minmax(300px,1.15fr) 1fr;gap:22px;align-items:stretch}
+.draft{margin-top:52px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:stretch}
 .side h2{font:700 20px var(--display);letter-spacing:.4px;margin:0 0 10px;color:var(--teal)}
 .side.enemy h2{color:var(--ban);text-align:right}
 .slot{display:flex;align-items:center;gap:12px;height:62px;padding:0 12px;margin-bottom:8px;border-radius:8px;background:var(--slate);border-left:3px solid var(--teal)}
@@ -94,7 +94,9 @@
 .final{text-align:left}
 
 @media (max-width:900px){
-  .draft{grid-template-columns:1fr}
+  .draft{grid-template-columns:minmax(0,1fr)}
+  .why div{grid-template-columns:1fr 60px 40px}
+  .pick-card .who strong{font-size:34px}
   .side.enemy h2{text-align:left}
   .enemy .slot{flex-direction:row;text-align:left;border-right:0;border-left:3px solid var(--ban)}
   .phases,.more,.promise{grid-template-columns:1fr}

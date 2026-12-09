@@ -5,3 +5,4 @@ dist/
 Output/
 *.spec
 MicrosoftEdgeWebview2Setup.exe
+.venv/

@@ -47,8 +47,15 @@ def main():
 
 
 def _classic():
-    import app
-    app.App().mainloop()
+    """A janela do programa não abriu (quase sempre falta o Microsoft Edge WebView2): avisa como resolver."""
+    import ctypes
+    import webbrowser
+    msg = ("A janela do LoL Pick Helper não conseguiu abrir.\n\n"
+           "Quase sempre é porque falta o Microsoft Edge WebView2 Runtime no Windows. "
+           "Clique em OK para abrir a página de download, instale e abra o programa de novo.\n\n"
+           "Detalhes do erro: %APPDATA%\\LoLPickHelper\\erro_interface.log")
+    if ctypes.windll.user32.MessageBoxW(None, msg, "LoL Pick Helper", 0x31) == 1:  # OK/Cancelar, ícone de aviso
+        webbrowser.open("https://developer.microsoft.com/microsoft-edge/webview2/")
 
 
 def _log_error():

@@ -163,7 +163,6 @@ O resultado aparece como **vantagem estimada**: +5 é um pick bem favorável, �
 | `ui/index.html` | A interface principal |
 | `ui/overlay.html` | A janela do TFT |
 | `ui/assist.html` | A janela do assistente da partida |
-| `app.py` | Interface simples (plano B) |
 | `docs/` | O site (GitHub Pages), com Termos de Uso e Política de Privacidade |
 | `default_config.json` | Configuração inicial |
 | `build.bat` | Gera o instalador no seu PC (opcional) |

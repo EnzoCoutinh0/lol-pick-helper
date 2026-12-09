@@ -784,8 +784,7 @@ class Backend:
         except (OSError, ValueError, KeyError):
             pass
         try:
-            with urllib.request.urlopen(f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/item.json", timeout=10) as r:
-                data = json.loads(r.read().decode("utf-8")).get("data") or {}
+            data = sources.http_get(f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/item.json", timeout=10).get("data") or {}
             items = {int(k): v.get("name") for k, v in data.items() if k.isdigit() and (v.get("gold") or {}).get("purchasable", True)}
             json.dump({"v": self._dd_version, "items": items}, open(path, "w", encoding="utf-8"))
             self._items_cache = items
@@ -811,8 +810,7 @@ class Backend:
 
             def load(ver=self._dd_version):
                 try:
-                    with urllib.request.urlopen(f"{core.DDRAGON}/cdn/{ver}/data/pt_BR/item.json", timeout=20) as r:
-                        raw = json.loads(r.read().decode("utf-8")).get("data") or {}
+                    raw = sources.http_get(f"{core.DDRAGON}/cdn/{ver}/data/pt_BR/item.json", timeout=20).get("data") or {}
                     data = {}
                     for k, v in raw.items():
                         if not k.isdigit():
@@ -1022,8 +1020,7 @@ class Backend:
             disk = None
         if not disk or (self._dd_version and disk.get("v") != self._dd_version):
             try:
-                with urllib.request.urlopen(f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/runesReforged.json", timeout=20) as r:
-                    trees = json.loads(r.read().decode("utf-8"))
+                trees = sources.http_get(f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/runesReforged.json", timeout=20)
                 disk = {"v": self._dd_version, "trees": trees}
                 with open(path, "w", encoding="utf-8") as f:
                     json.dump(disk, f, ensure_ascii=False)
@@ -1079,9 +1076,7 @@ class Backend:
         api_ = "https://www.googleapis.com/youtube/v3/"
         enc = urllib.parse.urlencode
 
-        def get(url):
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"}), timeout=15) as r:
-                return json.loads(r.read().decode("utf-8"))
+        get = lambda url: sources.http_get(url, timeout=15)
         try:
             found = get(api_ + "search?" + enc({"part": "snippet", "type": "video", "maxResults": 15, "q": q, "key": key,
                                                  "order": "relevance", "safeSearch": "moderate", "videoEmbeddable": "true"}))
@@ -1795,8 +1790,7 @@ class Backend:
         """Confere a cada 3 h se saiu patch novo e recarrega campeões, itens, perfis e o histórico de patches."""
         while not self._stop.wait(3 * 3600):
             try:
-                with urllib.request.urlopen(f"{core.DDRAGON}/api/versions.json", timeout=15) as r:
-                    latest = json.loads(r.read().decode("utf-8"))[0]
+                latest = sources.http_get(f"{core.DDRAGON}/api/versions.json", timeout=15)[0]
             except Exception:
                 continue
             if latest and latest != self._dd_version:
@@ -2580,8 +2574,7 @@ class Backend:
         if alias not in cache:
             try:
                 url = f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/champion/{alias}.json"
-                with urllib.request.urlopen(url, timeout=10) as r:
-                    c = (json.loads(r.read().decode("utf-8")).get("data") or {}).get(alias) or {}
+                c = (sources.http_get(url, timeout=10).get("data") or {}).get(alias) or {}
             except (urllib.error.URLError, OSError, ValueError) as e:
                 return {"ok": False, "msg": f"Não consegui buscar as skins ({e})."}
             # "parentSkin" marca as variações de cor de uma skin: elas não têm arte própria
@@ -2650,8 +2643,7 @@ class Backend:
         out = {}
         try:
             url = f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/champion/{alias}.json"
-            with urllib.request.urlopen(url, timeout=10) as r:
-                c = (json.loads(r.read().decode("utf-8")).get("data") or {}).get(alias) or {}
+            c = (sources.http_get(url, timeout=10).get("data") or {}).get(alias) or {}
             for k, s in zip("QWER", c.get("spells") or []):
                 out[k] = {"name": s.get("name"), "img": f"{core.DDRAGON}/cdn/{self._dd_version}/img/spell/{s['image']['full']}"}
             pas = c.get("passive") or {}
@@ -3368,10 +3360,7 @@ class Backend:
     def _build_patch_history(self, depth=24):
         st = self._ph
         try:
-            def get(url):
-                req = urllib.request.Request(url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    return json.loads(r.read().decode("utf-8"))
+            get = lambda url: sources.http_get(url, timeout=60)
             versions = get(f"{core.DDRAGON}/api/versions.json")
             majors = []
             for v in versions:
@@ -3549,10 +3538,7 @@ class Backend:
         except (OSError, ValueError):
             disk = None
 
-        def get(url):
-            req = urllib.request.Request(url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
-            with urllib.request.urlopen(req, timeout=25) as r:
-                return json.loads(r.read().decode("utf-8"))
+        get = lambda url: sources.http_get(url, timeout=25)
         try:
             augs = get(f"{self.CDRAGON}/pt_br/v1/cherry-augments.json")
             items = get(f"{self.CDRAGON}/pt_br/v1/items.json")
@@ -3820,10 +3806,7 @@ class Backend:
 
             def run():
                 try:
-                    def get(url):
-                        req = urllib.request.Request(url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
-                        with urllib.request.urlopen(req, timeout=30) as r:
-                            return json.loads(r.read().decode("utf-8"))
+                    get = lambda url: sources.http_get(url, timeout=30)
                     dd = {}
                     try:
                         dd = get(f"https://ddragon.leagueoflegends.com/cdn/{self._dd_version}/data/pt_BR/tft-champion.json").get("data") or {}
