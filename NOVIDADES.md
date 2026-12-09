@@ -1,3 +1,7 @@
+## Novidades da versão 5.8.1
+
+- Vídeos específicos no perfil: Guiven (guia de Irelia), Kennzy (Fiddlesticks), Raazgriz (guia de Cho'Gath ADC), Faker (Zed contra Ryu e LeBlanc), MadLife (Blitzcrank), Likkrit (Brand no Mundial 2016), Tabe (Annie suporte no Mundial 2013), Kami e Dopa from Bahia (Twisted Fate) e Canyon (Nidalee).
+
 ## Novidades da versão 5.8.0
 
 - Perfil do campeão: nova lista "Profissionais e criadores ligados" ao campeão, separada em Brasil e internacionais, com 280 ligações em 100 campeões (Faker de LeBlanc e Ryze, Canyon de Nidalee e Kindred, Keria de Rakan e Milio, Robo de Renekton, Tinowns de LeBlanc, Vento de Nidalee, Raazgriz de Cho'Gath e muitos outros).

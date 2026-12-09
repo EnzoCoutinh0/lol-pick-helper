@@ -213,7 +213,19 @@ def links():
 LINK_MAP = links()
 
 # vídeo escolhido por campeão e jogador: (campeão, jogador) -> (id, título)
-VIDEOS = {}
+VIDEOS = {
+    ("Irelia", "Guiven"): ("xcZc93HTS-0", "O guia definitivo pra você subir de elo com Irelia"),
+    ("Fiddlesticks", "Kennzy"): ("kxrgXafhMs0", "Como me tornei o top 1 Fiddlesticks (sem segredos)"),
+    ("Cho'Gath", "Raazgriz"): ("gVXNuHcew78", "Guia definitivo: como jogar de Cho'Gath ADC"),
+    ("Zed", "Faker"): ("ZPCfoCVCx3U", "Faker com Zed contra o Zed do Ryu (final da OGN 2013)"),
+    ("Blitzcrank", "MadLife"): ("5aaTaJ64wWw", "Best of MadLife"),
+    ("Brand", "Likkrit"): ("3I9dDl10W1A", "Worlds Feature: Likkrit Sets Worlds On Fire"),
+    ("LeBlanc", "Faker"): ("pz-rj1P3ybA", "SKT T1 Faker LeBlanc Highlights 2014"),
+    ("Annie", "Tabe"): ("WR-9aFOkJKM", "Royal Club vs Fnatic, jogo 4 da semifinal do Mundial 2013 (Annie suporte)"),
+    ("Twisted Fate", "Kami"): ("x0876rVLAYk", "Quando o Kami resolve jogar de TF com a build lendária"),
+    ("Twisted Fate", "Dupa From Bahia"): ("Qz46XIjIihE", "Twisted Fate jogado por Dopa from Bahia, Grão-Mestre BR"),
+    ("Nidalee", "Canyon"): ("KBS0tQyd6G0", "Canyon de Nidalee na selva contra Lee Sin, Challenger da Coreia"),
+}
 
 
 def for_champion(name):
