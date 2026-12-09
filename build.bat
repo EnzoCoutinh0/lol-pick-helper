@@ -8,8 +8,8 @@ echo.
 where py >nul 2>nul
 if errorlevel 1 goto nopython
 
-echo [1/3] Instalando o PyInstaller e o pywebview...
-py -m pip install --upgrade pyinstaller pywebview pillow winrt-runtime winrt-Windows.Media.Ocr winrt-Windows.Globalization winrt-Windows.Graphics.Imaging winrt-Windows.Storage.Streams winrt-Windows.Foundation winrt-Windows.Foundation.Collections
+echo [1/3] Instalando as dependencias (requirements-dev.txt)...
+py -m pip install -r requirements-dev.txt
 if errorlevel 1 goto fail
 
 echo.

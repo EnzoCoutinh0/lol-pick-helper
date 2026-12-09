@@ -155,7 +155,7 @@ def parse_response_text(text):
         except ValueError:  # JSON seguido de uma linha extra (ex.: "OP.GG page: ...")
             end = text.rfind("}" if text.startswith("{") else "]")
             return json.loads(text[:end + 1])
-    classes, rest = {}, []
+    classes = {}
     lines = text.split("\n")
     i = 0
     while i < len(lines) and lines[i].startswith("class "):

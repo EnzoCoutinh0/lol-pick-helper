@@ -1,0 +1,6 @@
+# Lint do CI: só erros de verdade (sintaxe, nomes indefinidos, imports e variáveis sem uso).
+target-version = "py312"
+line-length = 160
+
+[lint]
+select = ["E9", "F"]
