@@ -271,12 +271,12 @@ S.imgOk={}; S.imgBad={};
 function imgOk(img){ if(img.dataset.k) S.imgOk[img.dataset.k]=img.src; }
 function unitImg(k){const c=tftCore(k),T=`${IMG()}/tft-champion/tiles/`;
   if(S.imgBad[c]) return `<div class="ini">${esc(initials(nameOf(k)))}</div>`;
-  if(S.imgOk[c]) return `<img src="${S.imgOk[c]}" alt="">`;
+  if(S.imgOk[c]) return `<img src="${esc(S.imgOk[c])}" alt="">`;
   const main=`${T}${kebab(c)}.jpg`,
   alt=[...new Set([c.split("_")[0].toLowerCase(), kebab(c).split("-")[0], c.toLowerCase().replace(/_/g,"")])].filter(n=>n!==kebab(c)).map(n=>T+n+".jpg").join("|");
-  return `<img src="${main}" data-k="${esc(c)}" data-alt="${alt}" data-ini="${esc(initials(nameOf(k)))}" alt="" onload="imgOk(this)" onerror="imgFail(this)">`;}
+  return `<img src="${esc(main)}" data-k="${esc(c)}" data-alt="${esc(alt)}" data-ini="${esc(initials(nameOf(k)))}" alt="" onload="imgOk(this)" onerror="imgFail(this)">`;}
 function itemImg(id){const n=(S.st.items&&S.st.items[id])||human(tftCore(id));
-  return `<img src="${IMG()}/tft-item/${id}.png" data-ini="${esc(n.slice(0,2))}" title="${esc(n)}" alt="" onerror="imgFail(this)">`;}
+  return `<img src="${esc(IMG())}/tft-item/${esc(id)}.png" data-ini="${esc(n.slice(0,2))}" title="${esc(n)}" alt="" onerror="imgFail(this)">`;}
 function render(){
   const st=S.st, d=st.deck;
   if(d && st.level && st.level!==S.lastLevel){ S.lastLevel=st.level; const ap=autoPhase(d, st.level); if(ap && Date.now()>S.manualUntil) S.phase=ap; }
@@ -331,7 +331,7 @@ function render(){
       <p class="msg">Suas unidades: ${esc((st.ownedNames||[]).join(", "))}. As compras na loja entram sozinhas; toque numa unidade acima para marcar ou desmarcar.</p>`:""}
     ${carouselHtml(d)}
     ${craftHtml()}
-    <h4>Traços</h4><div class="traits">${(d.traits||[]).filter(t=>t.style>0).sort((a,b)=>b.style-a.style).map(t=>{const c=tftCore(t.key);return `<span class="trait s${t.style}"><img src="${IMG()}/tft-trait/${kebab(c)}.svg" alt="" onerror="this.remove()">${t.numUnits} ${esc(human(c))}</span>`;}).join("")}</div>${S.wide?"</div>"+boards:""}`;
+    <h4>Traços</h4><div class="traits">${(d.traits||[]).filter(t=>t.style>0).sort((a,b)=>b.style-a.style).map(t=>{const c=tftCore(t.key);return `<span class="trait s${t.style}"><img src="${esc(IMG())}/tft-trait/${esc(kebab(c))}.svg" alt="" onerror="this.remove()">${t.numUnits} ${esc(human(c))}</span>`;}).join("")}</div>${S.wide?"</div>"+boards:""}`;
 }
 document.addEventListener("click",async e=>{
   const p=e.target.closest(".seg button"); if(p){ S.phase=p.dataset.p; S.manualUntil=Date.now()+30000; S.key=""; render(); return; }

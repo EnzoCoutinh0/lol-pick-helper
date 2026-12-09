@@ -5,6 +5,7 @@ A página ui/index.html chama os métodos da classe Backend por
 window.pywebview.api.<método>(). Só sugere: nunca escolhe ou trava campeões.
 """
 import copy
+import html
 import http.server
 import json
 import os
@@ -82,7 +83,7 @@ class ImageCache:
                             msg = str(e)
                     body = (f"<!doctype html><meta charset=utf-8><title>LoL Pick Helper</title>"
                             f"<body style='font:16px system-ui;background:#0b1220;color:#e8eefc;display:grid;place-items:center;height:90vh'>"
-                            f"<div style='text-align:center'><h2>{'Pronto!' if ok else 'Não deu certo'}</h2><p>{msg}</p>"
+                            f"<div style='text-align:center'><h2>{'Pronto!' if ok else 'Não deu certo'}</h2><p>{html.escape(msg)}</p>"
                             f"<p style='opacity:.7'>Pode fechar esta aba e voltar ao programa.</p></div>").encode("utf-8")
                     self.send_response(200)
                     self.send_header("Content-Type", "text/html; charset=utf-8")
