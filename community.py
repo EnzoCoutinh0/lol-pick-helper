@@ -34,6 +34,48 @@ class CommunityError(Exception):
     pass
 
 
+def _rune(x):
+    """Uma runa ou árvore como {id, name}, com id inteiro positivo. None se não for válida."""
+    if not isinstance(x, dict):
+        return None
+    try:
+        rid = int(x.get("id"))
+    except (TypeError, ValueError):
+        return None
+    if isinstance(x.get("id"), bool) or not 0 < rid < 100000:
+        return None
+    return {"id": rid, "name": str(x.get("name") or "")[:40]}
+
+
+def clean_runes(r):
+    """Reconstrói a página de runas só com ids inteiros e nomes curtos.
+
+    O campo runes do banco é jsonb livre: qualquer pessoa com login pode gravar o que quiser nele
+    direto pela API do Supabase. Tudo o que vem de lá passa por aqui antes de ir para a tela ou para o
+    cliente do LoL. Página incompleta ou com algo estranho vira {} (build sem runas).
+    """
+    if not isinstance(r, dict) or not r:
+        return {}
+    primary, secondary, keystone = _rune(r.get("primary")), _rune(r.get("secondary")), _rune(r.get("keystone"))
+    prim = [_rune(x) for x in r.get("primary_runes") or []] if isinstance(r.get("primary_runes"), list) else []
+    sec = [_rune(x) for x in r.get("secondary_runes") or []] if isinstance(r.get("secondary_runes"), list) else []
+    shards_in = r.get("shards") if isinstance(r.get("shards"), list) else []
+    shards = []
+    for s in shards_in[:3]:
+        s = s.get("id") if isinstance(s, dict) else s
+        try:
+            s = int(s)
+        except (TypeError, ValueError):
+            return {}
+        if isinstance(s, bool) or not 0 < s < 100000:
+            return {}
+        shards.append(s)
+    if None in (primary, secondary, keystone) or len(prim) != 3 or len(sec) != 2 or None in prim + sec:
+        return {}
+    return {"primary": primary, "secondary": secondary, "keystone": keystone,
+            "primary_runes": prim, "secondary_runes": sec, "shards": shards if len(shards) == 3 else [5008, 5008, 5011]}
+
+
 def _settings():
     url, key = SUPABASE_URL, SUPABASE_ANON_KEY
     try:
@@ -55,9 +97,13 @@ def github_issue_url(kind, text, context=None):
     labels = {"creator": "Faltou criador de conteúdo", "bug": "Problema", "idea": "Sugestão", "data": "Dado errado"}
     title = f"[{labels.get(kind, 'Feedback')}] {text.strip().splitlines()[0][:80] if text.strip() else ''}"
     body = text.strip()
+    context = dict(context or {})
+    log_text = context.pop("log", "")
     if context:
         body += "\n\n---\n" + "\n".join(f"- {k}: {v}" for k, v in context.items() if v)
     body += f"\n- versão: {core.APP_VERSION}"
+    if log_text:
+        body += f"\n\n<details><summary>Registro de erros</summary>\n\n```\n{log_text}\n```\n</details>"
     q = urllib.parse.urlencode({"title": title, "body": body[:6000]})
     return f"https://github.com/{core.UPDATE_REPO}/issues/new?{q}"
 
@@ -94,6 +140,7 @@ class Community:
                 msg = json.loads(e.read().decode("utf-8"))
                 msg = msg.get("message") or msg.get("msg") or msg.get("error_description") or str(msg)
             except Exception:
+                core.log_swallowed()
                 msg = f"erro {e.code}"
             if e.code == 401:
                 raise CommunityError("Sua sessão expirou. Entre de novo.")
@@ -195,6 +242,7 @@ class Community:
         for r in rows:
             r["myVote"] = my.get(r["id"], 0)
             r["mine"] = bool(self.user() and r.get("user_id") == self.user()["id"])
+            r["runes"] = clean_runes(r.get("runes"))
         return rows
 
     def my_votes(self, ids):
@@ -209,7 +257,7 @@ class Community:
             "champion": str(b.get("champion") or "")[:40], "role": str(b.get("role") or "")[:12],
             "title": str(b.get("title") or "").strip()[:80], "description": str(b.get("description") or "").strip()[:MAX_TEXT],
             "items": [int(x) for x in (b.get("items") or [])][:6], "starter": [int(x) for x in (b.get("starter") or [])][:4],
-            "runes": b.get("runes") if isinstance(b.get("runes"), dict) else {},
+            "runes": clean_runes(b.get("runes")),
             "spells": [int(x) for x in (b.get("spells") or [])][:2], "skill_order": str(b.get("skill_order") or "")[:40],
             "patch": str(b.get("patch") or "")[:10], "author": u["name"][:40],
         }

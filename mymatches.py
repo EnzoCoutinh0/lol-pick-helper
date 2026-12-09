@@ -47,6 +47,7 @@ def _guess_pos(p, role_guess=None):
         try:
             return role_guess(p.get("championId")) or ""
         except Exception:
+            core.log_swallowed()
             return ""
     return ""
 
@@ -146,7 +147,7 @@ class MyMatches:
                                                                          "points": m.get("championPoints") or 0}
                                                 for m in ms if isinstance(m, dict) and m.get("championId")}
             except Exception:
-                pass
+                core.log_swallowed()
             seen = set()
             for i in range(pages):
                 d = lcu.get(f"/lol-match-history/v1/products/lol/current-summoner/matches?begIndex={i * 20}&endIndex={i * 20 + 20}") or {}

@@ -49,6 +49,32 @@ create policy "editar a sua" on public.builds for update to authenticated using 
 drop policy if exists "apagar a sua" on public.builds;
 create policy "apagar a sua" on public.builds for delete to authenticated using (user_id = auth.uid());
 
+-- runas: o app só aceita ids numéricos. Sem isso, alguém podia gravar texto qualquer pela API do
+-- Supabase e esse texto chegaria à tela de quem abre a aba Builds.
+create or replace function public.runes_ok(r jsonb) returns boolean language sql immutable as $$
+  select r = '{}'::jsonb or (
+    jsonb_typeof(r) = 'object'
+    and (select bool_and(k in ('primary','secondary','keystone','primary_runes','secondary_runes','shards'))
+           from jsonb_object_keys(r) k)
+    and jsonb_typeof(r->'primary'->'id') = 'number'
+    and jsonb_typeof(r->'secondary'->'id') = 'number'
+    and jsonb_typeof(r->'keystone'->'id') = 'number'
+    and jsonb_typeof(r->'primary_runes') = 'array' and jsonb_array_length(r->'primary_runes') = 3
+    and jsonb_typeof(r->'secondary_runes') = 'array' and jsonb_array_length(r->'secondary_runes') = 2
+    and jsonb_typeof(r->'shards') = 'array' and jsonb_array_length(r->'shards') = 3
+    and (select bool_and(jsonb_typeof(x->'id') = 'number')
+           from jsonb_array_elements((r->'primary_runes') || (r->'secondary_runes')) x)
+    and (select bool_and(jsonb_typeof(x) = 'number') from jsonb_array_elements(r->'shards') x)
+    and (select bool_and(jsonb_typeof(x->'name') in ('string','null') or not (x ? 'name'))
+           from jsonb_array_elements(jsonb_build_array(r->'primary', r->'secondary', r->'keystone')
+                                     || (r->'primary_runes') || (r->'secondary_runes')) x)
+    and length(r::text) <= 2000
+  )
+$$;
+alter table public.builds drop constraint if exists builds_runes_ok;
+-- "not valid": não trava se já houver linhas antigas; as novas e as editadas passam pela regra.
+alter table public.builds add constraint builds_runes_ok check (public.runes_ok(runes)) not valid;
+
 -- quem publica não escolhe os votos nem esconde/mostra (isso é da moderação, no painel)
 create or replace function public.builds_guard() returns trigger language plpgsql as $$
 begin

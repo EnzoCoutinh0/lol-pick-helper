@@ -2,7 +2,7 @@
 Junta os textos em português da interface e das mensagens do programa para traduzir.
 
 Uso:  python tools/i18n_extract.py
-Lê ui/*.html e os .py, e atualiza ui/lang/_textos.json (lista de textos em português).
+Lê ui/*.html, ui/js/*.js e os .py (inclusive backend/), e atualiza ui/lang/_textos.json (lista de textos em português).
 Para cada idioma em ui/lang/<código>.json, avisa quantos textos ainda faltam traduzir.
 
 Partes que mudam (${...} no JavaScript, {...} nas f-strings do Python) viram "{}" e são preenchidas
@@ -44,7 +44,7 @@ def keep(t):
 
 def split_template(t):
     """Texto de template do JS: troca ${...} (com chaves aninhadas) por {}."""
-    out, i, depth = [], 0, 0
+    i, depth = 0, 0
     buf = ""
     while i < len(t):
         if t.startswith("${", i) and depth == 0:
@@ -104,9 +104,10 @@ def from_py(src):
 
 def main():
     texts = set()
-    for path in glob.glob(os.path.join(ROOT, "ui", "*.html")):
+    for path in glob.glob(os.path.join(ROOT, "ui", "*.html")) + glob.glob(os.path.join(ROOT, "ui", "*.css")) + \
+            glob.glob(os.path.join(ROOT, "ui", "js", "*.js")):
         texts |= from_html(open(path, encoding="utf-8").read())
-    for path in glob.glob(os.path.join(ROOT, "*.py")):
+    for path in glob.glob(os.path.join(ROOT, "*.py")) + glob.glob(os.path.join(ROOT, "backend", "*.py")):
         if os.path.basename(path) in ("loredata.py", "relations.py"):
             continue  # textos de história: ficam no idioma original da fonte
         texts |= from_py(open(path, encoding="utf-8").read())

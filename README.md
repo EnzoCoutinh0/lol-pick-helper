@@ -76,6 +76,20 @@ Para respeitar as regras da Riot para aplicativos:
 
 Com Python 3 e Inno Setup 6 instalados, rode `build.bat`. O instalador fica na pasta `Output`. Cada envio para o `main` com uma versão nova em `core.py` gera e publica o instalador automaticamente pelo GitHub Actions.
 
+## Testes
+
+```
+py -m pip install -r requirements-dev.txt
+py -m pytest -q
+py -m ruff check .
+```
+
+Os testes rodam sozinhos no GitHub Actions a cada envio e antes de gerar o instalador.
+
+## Licença
+
+[MIT](LICENSE).
+
 ## Guia completo
 
 ### Telas
@@ -96,7 +110,7 @@ Com Python 3 e Inno Setup 6 instalados, rode `build.bat`. O instalador fica na p
 - **Configurações:** fonte dos dados e chave da API, temas, arte de fundo, sons, pesos da nota, pasta do jogo, assistente, abrir com o Windows (minimizado), trazer a janela na seleção, tela inicial, atalho para mostrar/esconder (Ctrl+Shift+L), avisos de versão, backup e limpeza de imagens. Tudo é salvo na hora.
 - **Depois da partida:** um resumo com o que mais pesou e uma coisa para treinar, que dá para salvar no diário. Na aba Jogador, metas da semana nos objetivos e a comparação com a média do seu elo. Na tela inicial, aviso quando o patch novo muda campeões da sua lista.
 
-A interface usa o Microsoft Edge WebView2, que já vem no Windows 10 e 11. Se o seu PC não tiver, o programa abre a interface simples da versão anterior (e grava o motivo em `%APPDATA%\LoLPickHelper\erro_interface.log`).
+A interface usa o Microsoft Edge WebView2, que já vem no Windows 10 e 11. Se o seu PC não tiver, o programa avisa e abre a página de download do WebView2 (o motivo fica em `%APPDATA%\LoLPickHelper\log.txt`).
 
 As artes são baixadas uma vez (do Data Dragon da Riot ou do próprio cliente do LoL) e ficam guardadas em `%APPDATA%\LoLPickHelper\images`, aparecendo depois mesmo sem internet.
 
@@ -151,8 +165,9 @@ O resultado aparece como **vantagem estimada**: +5 é um pick bem favorável, �
 
 | Arquivo | Para que serve |
 |---|---|
-| `main.py` | Abre o programa (interface nova ou, se faltar o WebView2, a simples) |
-| `webapp.py` | Ligação entre a interface e o resto do programa |
+| `main.py` | Abre o programa (se faltar o WebView2, avisa e abre a página de download) |
+| `webapp.py` | Abre a janela e junta o `Backend`, que a interface chama |
+| `backend/` | Métodos do `Backend` divididos por área (seleção, TFT, partida, comunidade, atualização...) |
 | `core.py` | Leitura do cliente do LoL, configurações e versão |
 | `opgg.py` | Estatísticas do OP.GG e do MetaBot.GG |
 | `stats.py` | Partidas pela API da Riot (matchups, Arena e ARAM: Caos) |
@@ -161,7 +176,8 @@ O resultado aparece como **vantagem estimada**: +5 é um pick bem favorável, �
 | `analysis.py` | Análise de cada partida e padrões nas derrotas |
 | `livegame.py` | Assistente durante a partida (API do jogo em andamento) |
 | `shop.py` | Leitura da loja do TFT na tela |
-| `ui/index.html` | A interface principal |
+| `ui/index.html` | A interface principal (estrutura da página) |
+| `ui/app.css` e `ui/js/` | Estilo e código da interface principal, um arquivo por área |
 | `ui/overlay.html` | A janela do TFT |
 | `ui/assist.html` | A janela do assistente da partida |
 | `docs/` | O site (GitHub Pages), com Termos de Uso e Política de Privacidade |
@@ -169,6 +185,7 @@ O resultado aparece como **vantagem estimada**: +5 é um pick bem favorável, �
 | `build.bat` | Gera o instalador no seu PC (opcional) |
 | `installer.iss` | Configuração do instalador (Inno Setup) |
 | `.github/workflows/build.yml` | Gera e publica o instalador a cada versão |
+| `tests/` | Testes automáticos (pytest) |
 | `NOVIDADES.md` | O que mudou em cada versão |
 
 ---
