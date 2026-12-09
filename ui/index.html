@@ -1930,6 +1930,9 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
           <label class="toggle"><input type="checkbox" id="pFocus"> Trazer a janela para a frente quando a seleção começar</label>
           <label class="f" for="pStartView">Tela inicial</label>
           <select class="inp" id="pStartView"></select>
+          <label class="toggle" style="margin-top:12px"><input type="checkbox" id="pHkOn"> Atalho para mostrar ou esconder a janela</label>
+          <input class="inp" id="pHk" readonly style="max-width:220px;cursor:pointer" aria-label="Atalho: clique e aperte a combinação de teclas">
+          <p class="hint" id="pHkMsg" style="margin:4px 0 0">Clique no campo e aperte a combinação. Funciona até com o jogo aberto.</p>
         </div>
         <div class="panel">
           <h2>Atualizações</h2>
@@ -4888,6 +4891,8 @@ async function renderPrefs(){
   const views=[...document.querySelectorAll(".nav[data-view]")].map(b=>[b.dataset.view,(b.querySelector(".tip")||{}).textContent||b.dataset.view]);
   $("pStartView").innerHTML=views.map(([k,l])=>`<option value="${k}" ${k===P.startView?"selected":""}>${esc(l)}</option>`).join("");
   $("pCache").textContent=P.cacheMB.toLocaleString("pt-BR")+" MB";
+  $("pHkOn").checked=P.hotkeyOn; $("pHk").value=P.hotkey; $("pHk").disabled=!P.hotkeyOn;
+  if(P.hotkeyError) $("pHkMsg").innerHTML=`<span class="bad-t">${esc(P.hotkeyError)}</span>`;
 }
 $("pStartWin").addEventListener("change",async e=>{ const r=await api("set_start_with_windows",e.target.checked); if(!r.ok){ e.target.checked=!e.target.checked; toast(r.msg,true); } });
 $("pStartMin").addEventListener("change",e=>api("set_pref","start_minimized",e.target.checked));
@@ -4938,6 +4943,23 @@ async function openPostGame(gid){
     e.target.disabled=true; e.target.textContent=x.ok?"Salvo no diário":"Não deu para salvar"; };
   $("pgFull").onclick=()=>{ close(); openReport(gid); }; $("pgClose").onclick=close;
 }
+
+async function saveHotkey(text){
+  const r=await api("set_hotkey", text, $("pHkOn").checked);
+  $("pHkMsg").innerHTML=r.ok?($("pHkOn").checked?`Atalho salvo: <b>${esc(text)}</b>.`:"Atalho desligado."):`<span class="bad-t">${esc(r.msg)}</span>`;
+  $("pHk").disabled=!$("pHkOn").checked;
+}
+$("pHkOn").addEventListener("change",()=>saveHotkey($("pHk").value));
+$("pHk").addEventListener("focus",()=>{ $("pHk").dataset.old=$("pHk").value; $("pHk").value="Aperte as teclas…"; });
+$("pHk").addEventListener("blur",()=>{ if($("pHk").value==="Aperte as teclas…") $("pHk").value=$("pHk").dataset.old; });
+$("pHk").addEventListener("keydown",e=>{
+  e.preventDefault(); if(["Control","Shift","Alt","Meta"].includes(e.key)) return;
+  if(e.key==="Escape"){ $("pHk").blur(); return; }
+  const k=e.code.startsWith("Key")?e.code.slice(3):e.code.startsWith("Digit")?e.code.slice(5):/^F\d{1,2}$/.test(e.key)?e.key:null;
+  if(!k){ $("pHkMsg").innerHTML='<span class="bad-t">Use uma letra, um número ou F1–F12.</span>'; return; }
+  const text=[e.ctrlKey&&"Ctrl",e.altKey&&"Alt",e.shiftKey&&"Shift",k].filter(Boolean).join("+");
+  $("pHk").value=text; $("pHk").dataset.old=text; $("pHk").blur(); saveHotkey(text);
+});
 </script>
 </body>
 </html>

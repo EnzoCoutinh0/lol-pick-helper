@@ -1999,6 +1999,84 @@ class Backend:
         except Exception:
             core.log_error("trazer a janela para frente")
 
+    # ---- atalho global para mostrar/esconder a janela ---------------------------
+    HK_MODS = {"CTRL": 0x2, "ALT": 0x1, "SHIFT": 0x4, "WIN": 0x8}
+
+    @classmethod
+    def _parse_hotkey(cls, text):
+        parts = [p.strip().upper() for p in str(text or "").split("+") if p.strip()]
+        mods, vk = 0, None
+        for p in parts:
+            if p in cls.HK_MODS:
+                mods |= cls.HK_MODS[p]
+            elif len(p) == 1 and p.isalnum():
+                vk = ord(p)
+            elif p.startswith("F") and p[1:].isdigit() and 1 <= int(p[1:]) <= 12:
+                vk = 0x6F + int(p[1:])
+            else:
+                return None
+        return (mods, vk) if vk and (mods or 0x70 <= vk <= 0x7B) else None
+
+    def _start_hotkey(self):
+        if sys.platform != "win32":
+            return
+        import ctypes
+        from ctypes import wintypes
+        old = getattr(self, "_hk_thread_id", None)
+        if old:
+            ctypes.windll.user32.PostThreadMessageW(old, 0x0012, 0, 0)  # WM_QUIT
+            self._hk_thread_id = None
+        text = self._cfg.get("hotkey", "Ctrl+Shift+L")
+        parsed = self._parse_hotkey(text) if self._cfg.get("hotkey_on", True) else None
+        self._hk_error = None
+        if not parsed:
+            return
+
+        def loop():
+            u32 = ctypes.windll.user32
+            self._hk_thread_id = ctypes.windll.kernel32.GetCurrentThreadId()
+            if not u32.RegisterHotKey(None, 1, parsed[0] | 0x4000, parsed[1]):  # MOD_NOREPEAT
+                self._hk_error = f"O atalho {text} já está sendo usado por outro programa."
+                self._hk_thread_id = None
+                return
+            msg = wintypes.MSG()
+            while u32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                if msg.message == 0x0312:  # WM_HOTKEY
+                    self._toggle_window()
+            u32.UnregisterHotKey(None, 1)
+
+        threading.Thread(target=loop, daemon=True).start()
+
+    def _toggle_window(self):
+        import ctypes
+        win = self._window
+        if win is None:
+            return
+        u32 = ctypes.windll.user32
+        hwnd = u32.FindWindowW(None, core.APP_NAME)
+        try:
+            if getattr(self, "_win_state", "normal") != "minimized" and hwnd and u32.GetForegroundWindow() == hwnd:
+                win.minimize()
+                return
+            if getattr(self, "_win_state", "normal") == "minimized":
+                self._bring_front()
+            if hwnd:
+                u32.ShowWindow(hwnd, 5)
+                u32.SetForegroundWindow(hwnd)
+        except Exception:
+            core.log_error("atalho da janela")
+
+    def set_hotkey(self, text, on=True):
+        if on and not self._parse_hotkey(text):
+            return {"ok": False, "msg": "Use uma combinação como Ctrl+Shift+L (com Ctrl, Alt ou Shift e uma letra, número ou F1–F12)."}
+        with self._lock:
+            self._cfg["hotkey"] = text
+            self._cfg["hotkey_on"] = bool(on)
+            self._save()
+        self._start_hotkey()
+        time.sleep(0.3)
+        return {"ok": not self._hk_error, "msg": self._hk_error or ""}
+
     def _safe(self, fn):
         try:
             return fn()
@@ -4725,6 +4803,8 @@ class Backend:
         return {"startWithWindows": on, "startAvailable": bool(self._startup_cmd()) and os.name == "nt",
                 "focusOnSelect": self._cfg.get("focus_on_select", True), "startView": self._cfg.get("start_view", "live"),
                 "updateNotify": self._cfg.get("update_notify", True), "startMinimized": self._cfg.get("start_minimized", False),
+                "hotkey": self._cfg.get("hotkey", "Ctrl+Shift+L"), "hotkeyOn": self._cfg.get("hotkey_on", True),
+                "hotkeyError": getattr(self, "_hk_error", None),
                 "cacheMB": round(self._dir_size(os.path.join(core.data_dir(), "images")) / 1048576, 1)}
 
     def set_pref(self, key, value):
@@ -4776,7 +4856,7 @@ class Backend:
 
     BACKUP_KEYS = ("pool", "matchups", "weights", "riot_id", "region", "theme", "fx", "sound_vol", "bg_champ", "bg_skin",
                    "bg_skin_name", "skin_palette", "tft_saved", "hidden_auto", "auto_pool", "count_normals", "always_on_top",
-                   "assist_auto", "focus_on_select", "start_view", "update_notify")
+                   "assist_auto", "focus_on_select", "start_view", "update_notify", "hotkey", "hotkey_on")
 
     def export_backup(self):
         """Salva a sua lista, os ajustes e as preferências num arquivo (sem chaves de API)."""
@@ -4846,6 +4926,7 @@ def run():
         minimized=start_min,
     )
     backend._window = window
+    backend._start_hotkey()
     if start_min:
         backend._win_state = "minimized"
     window.events.closed += backend.shutdown
