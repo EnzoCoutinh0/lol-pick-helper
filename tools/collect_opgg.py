@@ -175,7 +175,7 @@ def collect_builds(api, state, regions, champions, table):
         random.shuffle(champs)
         queue.extend([key, name, reg] for key, name in champs for reg in regions)
     fields = ["data.game_history[].{id,created_at,game_type,game_length_second}",
-              "data.game_history[].participants[].{champion_name,items[],position,spells[]}",
+              "data.game_history[].participants[].{champion_id,champion_name,items[],position,spells[]}",
               "data.game_history[].participants[].rune.{primary_rune_id}",
               "data.game_history[].participants[].stats.{result}"]
     samples = 0
@@ -199,7 +199,7 @@ def collect_builds(api, state, regions, champions, table):
                     seen.append(gid)
                     seen_set.add(gid)
                     p = (g.get("participants") or [None])[0]
-                    if not p or not p.get("champion_name"):
+                    if not p or not p.get("champion_id"):
                         continue
                     items = [i for i in p.get("items") or [] if i]
                     st = style_of(items, table)
@@ -210,7 +210,7 @@ def collect_builds(api, state, regions, champions, table):
                     except (KeyError, ValueError):
                         ts = time.time()
                     pos = str(p.get("position") or "").lower()
-                    a = agg.setdefault(week_of(ts), {}).setdefault(p["champion_name"], {}).setdefault(
+                    a = agg.setdefault(week_of(ts), {}).setdefault(str(p["champion_id"]), {}).setdefault(
                         f"{pos}|{st}", {"g": 0, "w": 0, "items": {}, "rune": {}, "spells": {}})
                     a["g"] += 1
                     a["w"] += (p.get("stats") or {}).get("result") == "WIN"

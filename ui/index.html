@@ -1566,6 +1566,14 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .vc-g.one{grid-template-columns:minmax(0,320px);margin-bottom:8px}
 .vc-bio{font-size:11px;color:var(--parch);opacity:.8;line-height:1.35}
 .lk{margin-bottom:8px}.lk-p{display:grid;gap:3px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--deep)}.lk-p small{color:var(--muted);font-size:11.5px}
+/* builds por estilo */
+.sb-card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:color-mix(in srgb,var(--deep) 70%,transparent)}
+.sb-card.off{border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+.sb-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sb-head .wr{margin-left:auto;font-weight:700}
+.sb-foot{display:flex;align-items:center;gap:6px;margin-top:8px;color:var(--muted);font-size:13px}
+.sb-foot .si{width:22px;height:22px;flex:none;border-radius:4px;overflow:hidden}
+.sb-foot .si img,.sb-foot .si .ini{width:22px;height:22px;display:block;object-fit:cover;font-size:10px}
 /* TFT: seletor de set */
 .set-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
 .set-pick label{font-weight:600;color:var(--gold)}
@@ -3923,7 +3931,21 @@ async function openStyles(champ, pos){
     <p class="note">${r.games.toLocaleString("pt-BR")} partidas ranqueadas nos confrontos mais comuns (contra ${esc(r.opponents.join(", "))}), no OP.GG. A taxa de vitória de cada estilo é a do conjunto desses jogos.</p>
     <h3>Runas</h3>${cards}
     <h3>Feitiços</h3><div class="mini-list">${spl}</div>
-    <h3>Itens principais</h3><div class="mini-list">${cores}</div></div>`;
+    <h3>Itens principais</h3><div class="mini-list">${cores}</div>
+    <h3>Builds diferentes</h3><div id="styleBuilds"><p class="rp-sub"><span class="spin"></span>Carregando…</p></div></div>`;
+  loadStyleBuilds(champ, pos);
+}
+// builds por estilo (AD, AP, tanque, crítico...) dos melhores jogadores de cada campeão, coletadas pelo projeto
+async function loadStyleBuilds(champ, pos){
+  let r; try{ r=await api("build_styles", champ, pos); }catch(e){ r={ok:false,msg:String(e)}; }
+  const box=$("styleBuilds"); if(!box) return;
+  if(!r.ok){ box.innerHTML=`<p class="rp-sub">${esc(r.msg)}</p>`; return; }
+  if(!r.rows.length){ box.innerHTML=`<p class="rp-sub">${r.pending?"As builds por estilo ainda estão sendo coletadas: aparecem aqui assim que o projeto publicar o primeiro resultado.":`Ainda não há partidas suficientes de ${esc(champ)} com builds diferentes.`}</p>`; return; }
+  box.innerHTML=`<p class="rp-sub">Das partidas ranqueadas recentes dos melhores jogadores de ${esc(champ)}. "Fora do meta" é um estilo diferente do mais jogado na rota.</p>`+r.rows.map(b=>`<div class="sb-card${b.main?"":" off"}">
+    <div class="sb-head"><b>${esc(champ)} ${esc(b.style)}</b><span class="badge">${esc(b.posLabel)}</span>${b.main?`<span class="badge">a mais jogada</span>`:`<span class="badge b-app">fora do meta</span>`}
+      <span class="wr ${b.win>=0.52?"good-t":b.win<=0.48?"bad-t":""}">${Math.round(b.win*100)}%</span><small>em ${b.games} partidas</small></div>
+    <div class="items path">${b.items.map((it,i)=>(i?'<span class="arrow">›</span>':"")+itemPic(it)).join("")}${b.boots?`<span class="arrow">+</span>${itemPic(b.boots)}`:""}</div>
+    <div class="sb-foot">${b.rune?smallIcon("rune",b.rune.id,b.rune.name,"si"):""}<span>${esc(b.rune?b.rune.name:"")}</span>${b.spells.map(x=>smallIcon("spell",x.id,x.name,"si")).join("")}<span>${esc(b.spells.map(x=>x.name).join(" e "))}</span></div></div>`).join("");
 }
 
 /* ---------------- TFT ---------------- */

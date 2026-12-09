@@ -3779,6 +3779,38 @@ class Backend:
             return {"ok": True, "loading": True, "set": n}
         return {"ok": True, "loading": False, **have}
 
+    # ---- builds por estilo (AD, AP, tanque...), do coletor do projeto -----------------
+    STYLE_POS = {"top": "top", "jungle": "jungle", "mid": "middle", "adc": "bottom", "support": "utility"}
+
+    def build_styles(self, champ, pos=None):
+        """Builds do campeão separadas por estilo, com as diferentes da principal (ex.: Akali AD, Ezreal AP)."""
+        cid = self._id(champ)
+        if cid is None:
+            return {"ok": False, "msg": "Campeão desconhecido."}
+        d = self._shared("builds")
+        if d is None:
+            return {"ok": True, "rows": [], "pending": True}
+        entry = (d.get("champions") or {}).get(str(cid)) or {}
+        names = self._items_info()
+        runes, spells = self._extras.get("runes", {}), self._extras.get("spells", {})
+        pos = core.POS_ALIASES.get(pos, pos) if pos else None
+        rows = []
+        for b in entry.get("builds") or []:
+            bpos = self.STYLE_POS.get(b.get("pos"), b.get("pos"))
+            if b.get("games", 0) < 8:
+                continue
+            item = lambda i: {"id": i, "name": names.get(i) or str(i)}
+            rk = runes.get(b.get("rune")) or {}
+            rows.append({"pos": bpos, "posLabel": core.POS_LABEL.get(bpos, bpos), "style": b["style"], "main": b.get("main"),
+                         "games": b["games"], "win": b["win"], "share": b.get("share", 0),
+                         "items": [item(i) for i in b.get("items") or [] if i in names],
+                         "boots": item(b["boots"]) if b.get("boots") in names else None,
+                         "rune": {"id": b.get("rune"), "name": rk.get("name", ""), "icon": rk.get("icon", "")} if b.get("rune") else None,
+                         "spells": [{"id": x, "name": (spells.get(x) or {}).get("name", "")} for x in b.get("spells") or []]})
+        if pos:
+            rows.sort(key=lambda r: (r["pos"] != pos, not r["main"], -r["games"]))
+        return {"ok": True, "rows": rows, "updated": d.get("updated"), "patch": d.get("patch")}
+
     # ---- TFT: sets antigos e Duplas (coletados pelo projeto, publicados no site) --------
     SET_NAMES = {"2": "Rise of the Elements", "3": "Galaxies", "3.5": "Return to the Stars", "4": "Fates",
                  "4.5": "Festival of Beasts", "5": "Reckoning", "5.5": "Dawn of Heroes", "6": "Gizmos & Gadgets",
