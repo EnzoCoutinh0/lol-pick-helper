@@ -360,6 +360,12 @@ main{position:relative;overflow:hidden}
 .style-card .share i{display:block;height:100%;background:var(--gold)}
 .style-card .rn{color:var(--muted);font-size:11.5px;margin-top:8px;line-height:1.5}
 .panel[hidden]{display:none}
+.set-nav{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:3;padding:8px 0;margin:-4px 0 6px;background:color-mix(in srgb,var(--abyss) 85%,transparent);backdrop-filter:blur(6px)}
+.set-nav a{padding:6px 12px;border-radius:16px;border:1px solid var(--line);color:var(--muted);text-decoration:none;font-size:13.5px}
+.set-nav a:hover{color:var(--parch);border-color:var(--gold-dim)}
+.set-h{font:600 24px var(--display);margin:26px 0 4px;scroll-margin-top:72px}
+.set-d{color:var(--muted);margin:0 0 12px}
+.set-wide{grid-column:1/-1;justify-self:start}
 .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start}
 .panel{background:color-mix(in srgb,var(--deep) 80%,transparent);border:1px solid var(--line);border-radius:8px;padding:18px}
 .panel h2{margin:0 0 4px;font:600 20px var(--display)}
@@ -1661,9 +1667,6 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
     <button class="nav" data-view="history">
       <svg class="ic ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path class="k-min" d="M12 12V6.5"/><path class="k-hour" d="M12 12l3 2"/></svg>
       <span class="tip">Histórico</span></button>
-    <button class="nav" data-view="stats">
-      <svg class="ic ic-stats" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 20H2"/><path class="b1" d="M4 20V10"/><path class="b2" d="M10 20V4"/><path class="b3" d="M16 20v-7"/><path class="b4" d="M21 20v-4"/></svg>
-      <span class="tip">Estatísticas</span></button>
     <button class="nav" data-view="settings">
       <svg class="ic ic-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       <span class="tip">Ajustes</span></button>
@@ -1789,14 +1792,17 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
     </section>
 
     <!-- ESTATÍSTICAS -->
-    <section class="view" id="v-stats" aria-label="Estatísticas">
-      <div class="view-head"><div><h1>Estatísticas</h1>
-        <p>De onde vêm os números que decidem a recomendação.</p></div></div>
-      <div class="seg" id="srcSeg" role="group" aria-label="Fonte das estatísticas">
+    <!-- AJUSTES -->
+    <section class="view" id="v-settings" aria-label="Configurações">
+      <div class="view-head"><div><h1>Configurações</h1><p>As mudanças são salvas na hora.</p></div></div>
+      <nav class="set-nav" aria-label="Partes das configurações"><a href="#set-conta">Conta e estatísticas</a><a href="#set-visual">Aparência</a><a href="#set-rec">Recomendação</a><a href="#set-prog">Programa e jogo</a><a href="#set-dados">Dados</a></nav>
+      <h2 class="set-h" id="set-conta">Conta e estatísticas</h2>
+      <p class="set-d">De onde vêm os números que decidem a recomendação.</p>
+      <div class="panels">
+        <div class="seg set-wide" id="srcSeg" role="group" aria-label="Fonte das estatísticas">
         <button data-src="opgg">OP.GG, só com o Riot ID</button>
         <button data-src="riot">Minhas partidas, com chave da Riot</button>
-      </div>
-      <div class="panels">
+        </div>
         <div class="panel">
           <h2>Sua conta</h2>
           <p>Com o seu Riot ID o programa também considera como você joga com cada campeão.</p>
@@ -1854,11 +1860,7 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
           <button class="btn" id="clearStats">Apagar estatísticas</button>
         </div>
       </div>
-    </section>
-
-    <!-- AJUSTES -->
-    <section class="view" id="v-settings" aria-label="Ajustes">
-      <div class="view-head"><div><h1>Ajustes</h1><p>As mudanças são salvas na hora.</p></div></div>
+      <h2 class="set-h" id="set-visual">Aparência</h2>
       <div class="panels">
         <div class="panel">
           <h2>Aparência e sons</h2>
@@ -1881,6 +1883,9 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
           <p>Português, English, Español. Os nomes de campeões, itens e runas seguem o idioma oficial do jogo.</p>
           <div class="seg fx-choice" id="langSeg"><button data-lang="pt">Português</button><button data-lang="en">English</button><button data-lang="es">Español</button></div>
         </div>
+      </div>
+      <h2 class="set-h" id="set-rec">Recomendação</h2>
+      <div class="panels">
         <div class="panel">
           <h2>O que pesa mais na nota</h2>
           <p>0 desliga o fator, 1 é o normal, 2 conta o dobro.</p>
@@ -1889,6 +1894,9 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
           <label class="f" for="wMatchup">Matchups (estatísticas e seus ajustes)</label>
           <div class="range-row"><input type="range" id="wMatchup" min="0" max="3" step="0.25"><output id="wMatchupV"></output></div>
         </div>
+      </div>
+      <h2 class="set-h" id="set-prog">Programa e jogo</h2>
+      <div class="panels">
         <div class="panel">
           <h2>Cliente do LoL</h2>
           <p>Deixe vazio para o programa encontrar o jogo sozinho.</p>
@@ -1897,7 +1905,36 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
           <label class="toggle"><input type="checkbox" id="onTop"> Manter a janela por cima do jogo</label>
           <label class="toggle"><input type="checkbox" id="assistAuto"> Abrir o assistente nas partidas de Summoner's Rift</label>
           <p class="hint" style="margin:2px 0 6px">Janelinha com objetivos, ouro pelos itens, seu farm, opções de itens e o placar. Só usa o que o jogo já mostra.</p>
-          <div class="btns"><button class="btn" id="openAssist">Abrir assistente agora</button><button class="btn" id="openData">Abrir pasta de dados</button></div>
+          <div class="btns"><button class="btn" id="openAssist">Abrir assistente agora</button></div>
+        </div>
+        <div class="panel">
+          <h2>Ao abrir o programa</h2>
+          <label class="toggle"><input type="checkbox" id="pStartWin"> Abrir junto com o Windows</label>
+          <p class="hint" id="pStartWinNote" style="margin:2px 0 6px">Ele abre minimizado e aparece sozinho quando a seleção de campeões começa.</p>
+          <label class="toggle"><input type="checkbox" id="pStartMin"> Sempre abrir minimizado</label>
+          <label class="toggle"><input type="checkbox" id="pFocus"> Trazer a janela para a frente quando a seleção começar</label>
+          <label class="f" for="pStartView">Tela inicial</label>
+          <select class="inp" id="pStartView"></select>
+        </div>
+        <div class="panel">
+          <h2>Atualizações</h2>
+          <label class="toggle"><input type="checkbox" id="pUpdNotify"> Avisar quando sair uma versão nova</label>
+          <div class="btns"><button class="btn" id="pUpdCheck">Procurar agora</button></div>
+          <div class="msg" id="pUpdMsg" aria-live="polite"></div>
+        </div>
+      </div>
+      <h2 class="set-h" id="set-dados">Dados</h2>
+      <div class="panels">
+        <div class="panel">
+          <h2>Backup</h2>
+          <p>Salva a sua lista de campeões, os ajustes de matchup e as preferências num arquivo. As chaves de API não vão junto.</p>
+          <div class="btns"><button class="btn" id="pExport">Salvar backup</button><button class="btn" id="pImport">Restaurar backup</button></div>
+          <div class="msg" id="pBackupMsg" aria-live="polite"></div>
+        </div>
+        <div class="panel">
+          <h2>Espaço em disco</h2>
+          <p>Imagens guardadas de campeões, itens e skins: <b id="pCache">–</b>. Elas voltam a ser baixadas quando aparecerem.</p>
+          <div class="btns"><button class="btn" id="pClearCache">Limpar imagens</button><button class="btn" id="openData">Abrir pasta de dados</button></div>
         </div>
       </div>
       <p class="hint" id="versionLine"></p>
@@ -2031,7 +2068,7 @@ function renderView(){
   if(S.view==="modes" && !S.modes.shown){ S.modes.shown=true; renderModes(); }
   if(S.view==="live") renderLive();
   else if(S.view==="pool") renderPool();
-  else if(S.view==="stats"){ renderSource(); renderStatsLive(); }
+  else if(S.view==="settings"){ renderSource(); renderStatsLive(); }
 }
 function show(view){
   if(view===S.view) return;
@@ -2042,6 +2079,7 @@ function show(view){
   if(view==="runes") renderRunes();
   if(view==="champs") renderChamps();
   if(view==="cbuilds") renderCB();
+  if(view==="settings") renderPrefs();
   if(view==="provids") renderProVideos();
   if(view==="compare"){ if(!S.cmp.a && !S.cmp.b) S.cmp.pos = S.poolPos; renderCompareControls(); if(!$("cmpOut").innerHTML) runCompare(); }
   document.querySelectorAll(".nav").forEach(b => b.dataset.view===view ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
@@ -3205,6 +3243,8 @@ async function poll(){
       else if(!rr && el) el.remove(); }
     if(st.newPatch && st.newPatch.to!==S.newPatchSeen){ const first=S.newPatchSeen===undefined; S.newPatchSeen=st.newPatch.to;
       if(!first || Date.now()/1000-st.newPatch.t<600){ api("patch_notes_index", true).then(r=>{ const v=r.ok&&r.patches[0]?r.patches[0].v:st.newPatch.to.split(".").slice(0,2).join("."); toast(`Patch novo (${v}): as notas completas estão em Histórico → Notas do patch.`); S.ph.sel=null; S.ph.idx=null; S.ph.notes={}; if(S.histTab==="patch") loadPatches(); }); } }
+    if(S.startApplied === undefined){ S.startApplied = true; const v = st.startView;
+      if(v && v!=="live" && st.phase!=="ChampSelect" && document.querySelector(`.nav[data-view="${v}"]`)) show(v); }
     if(S.lang === undefined){ S.lang = st.lang||"pt"; document.querySelectorAll("#langSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===S.lang)));
       if(S.lang!=="pt"){ const names = await api("i18n_names", S.lang); I18N.start(S.lang, names); } }
     if(st.fx !== S.fx){ S.fx = st.fx; setFxLevel(st.fx); document.querySelectorAll("#fxSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.fx===st.fx))); }
@@ -3715,7 +3755,7 @@ function renderAcct(){
   $("countNormals").onchange=async e=>{ await api("set_count_normals", e.target.checked); acctKey=""; refreshSoon(); toast(e.target.checked?"Partidas normais entram na conta.":"Só partidas ranqueadas entram na conta."); };
   $("syncNow").onclick=async ()=>{ await api("sync_account"); acctKey=""; toast("Buscando as suas partidas no OP.GG."); };
   if($("restoreHidden")) $("restoreHidden").onclick=async ()=>{ await api("restore_hidden"); refreshSoon(); toast("Campeões removidos de volta na lista."); };
-  $("changeRiot").onclick=()=>{ show("stats"); setTimeout(()=>$("riotId").focus(),50); };
+  $("changeRiot").onclick=()=>{ show("settings"); setTimeout(()=>{ $("riotId").scrollIntoView({block:"center"}); $("riotId").focus(); },50); };
 }
 async function saveRiotFromPool(){
   const rid=$("poolRiot").value.trim();
@@ -4810,6 +4850,30 @@ async function cbEdClick(e){
 
 $("langSeg").addEventListener("click", async e=>{ const b=e.target.closest("button"); if(!b||b.dataset.lang===S.lang) return;
   await api("set_lang", b.dataset.lang); location.reload(); });
+
+/* ---------- Configurações: opções do programa, atualizações, backup e espaço ---------- */
+async function renderPrefs(){
+  const P=await api("prefs_get");
+  $("pStartWin").checked=P.startWithWindows; $("pStartWin").disabled=!P.startAvailable;
+  $("pStartWinNote").textContent=P.startAvailable?"Ele abre minimizado e aparece sozinho quando a seleção de campeões começa.":"Só funciona na versão instalada do programa.";
+  $("pStartMin").checked=P.startMinimized; $("pFocus").checked=P.focusOnSelect; $("pUpdNotify").checked=P.updateNotify;
+  const views=[...document.querySelectorAll(".nav[data-view]")].map(b=>[b.dataset.view,(b.querySelector(".tip")||{}).textContent||b.dataset.view]);
+  $("pStartView").innerHTML=views.map(([k,l])=>`<option value="${k}" ${k===P.startView?"selected":""}>${esc(l)}</option>`).join("");
+  $("pCache").textContent=P.cacheMB.toLocaleString("pt-BR")+" MB";
+}
+$("pStartWin").addEventListener("change",async e=>{ const r=await api("set_start_with_windows",e.target.checked); if(!r.ok){ e.target.checked=!e.target.checked; toast(r.msg,true); } });
+$("pStartMin").addEventListener("change",e=>api("set_pref","start_minimized",e.target.checked));
+$("pFocus").addEventListener("change",e=>api("set_pref","focus_on_select",e.target.checked));
+$("pUpdNotify").addEventListener("change",e=>api("set_pref","update_notify",e.target.checked));
+$("pStartView").addEventListener("change",e=>api("set_pref","start_view",e.target.value));
+$("pUpdCheck").addEventListener("click",async e=>{ e.target.disabled=true; $("pUpdMsg").innerHTML=`<span class="spin"></span> Procurando…`;
+  const r=await api("check_update_now"); e.target.disabled=false;
+  $("pUpdMsg").textContent=r.available?`Versão ${r.version} disponível. Use o aviso no topo para atualizar.`:`Você está na versão mais nova (${r.current}).`; });
+$("pExport").addEventListener("click",async()=>{ const r=await api("export_backup"); if(r.cancel) return; $("pBackupMsg").textContent=r.ok?`Backup salvo em ${r.path}.`:r.msg; });
+$("pImport").addEventListener("click",async()=>{ const r=await api("import_backup"); if(r.cancel) return;
+  if(!r.ok){ $("pBackupMsg").textContent=r.msg; return; } toast("Backup restaurado."); setTimeout(()=>location.reload(),600); });
+$("pClearCache").addEventListener("click",async()=>{ const r=await api("clear_image_cache"); toast(`${r.freedMB.toLocaleString("pt-BR")} MB liberados.`); renderPrefs(); });
+document.querySelector(".set-nav").addEventListener("click",e=>{ const a=e.target.closest("a"); if(!a) return; e.preventDefault(); $(a.getAttribute("href").slice(1)).scrollIntoView({behavior:"smooth",block:"start"}); });
 </script>
 </body>
 </html>
