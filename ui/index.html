@@ -1550,6 +1550,18 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .cpt-s.me img,.cpt-s.me .ini{border-color:var(--gold)}.cpt-s.hover img{opacity:.55;filter:grayscale(.4)}.cpt-s.empty i{border-style:dashed;background:var(--deep2)}
 .cpt-s small{font-size:10px;color:var(--muted)}.cpt-s.en img{border-color:color-mix(in srgb,var(--bad) 60%,var(--line))}
 @media (max-width:1000px){.cpick.v2 .cph-g{grid-template-columns:1fr}.cph-div{display:none}}
+/* cards de vídeo */
+.vc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.vc{display:grid;grid-template-rows:auto 1fr;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--deep);color:var(--parch);cursor:pointer;text-align:left;font:inherit}
+.vc:hover{border-color:var(--gold)}
+.vc-th{position:relative;aspect-ratio:16/9;background:#000;display:block}.vc-th img{width:100%;height:100%;object-fit:cover;display:block}
+.vc-th i{position:absolute;inset:auto auto 8px 8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#000a;color:#fff;font-style:normal;font-size:12px}
+.vc-t{padding:8px 10px;display:grid;gap:2px}.vc-t b{font-size:13px}.vc-t small{color:var(--gold);font-size:11px}.vc-t em{font-style:normal;color:var(--muted);font-size:11.5px;line-height:1.35}
+.cr-cur{margin-bottom:12px}.cr-cur h4{margin:0 0 6px;font-size:13px;color:var(--gold)}
+.cr-more summary{cursor:pointer;color:var(--muted);font-size:12.5px;margin:6px 0}
+.pv-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.pv-bar .inp{flex:1;min-width:220px}.pv-bar small{color:var(--muted)}
+.pv-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start}.pv-ch{border:1px solid var(--line);border-radius:12px;padding:10px;background:color-mix(in srgb,var(--deep) 70%,transparent)}.pv-ch .vc-g{grid-template-columns:1fr}.pv-chh{display:flex;align-items:center;gap:10px;margin-bottom:8px}.pv-chh img,.pv-chh .ini{width:34px;height:34px;border-radius:50%}.pv-chh b{font-size:16px}
+.vc-g.one{grid-template-columns:minmax(0,320px);margin-bottom:8px}
 </style>
 </head>
 <body data-theme="padrao">
@@ -1605,6 +1617,9 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
     <button class="nav" data-view="champs">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V8l8-5 8 5v12"/><path d="M9 20v-6h6v6"/><circle cx="12" cy="9.5" r="1.5"/></svg>
       <span class="tip">Campeões</span></button>
+    <button class="nav" data-view="provids">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>
+      <span class="tip">Vídeos de pros</span></button>
     <button class="nav" data-view="runes">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6l3.5 6L12 18l-3.5-6z"/></svg>
       <span class="tip">Runas</span></button>
@@ -1705,6 +1720,10 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
     <section class="view" id="v-champs" aria-label="Campeões">
       <div class="view-head"><div><h1>Campeões</h1><p>História, região, relações e criadores de conteúdo de cada campeão.</p></div></div>
       <div id="champsOut"><p class="rp-sub"><span class="spin"></span> Carregando…</p></div>
+    </section>
+    <section class="view" id="v-provids" aria-label="Vídeos de profissionais">
+      <div class="view-head"><div><h1>Vídeos de pros</h1><p>Jogadas e aulas de profissionais do Brasil e de fora e dos monos brasileiros, com o campeão que marcou cada um.</p></div></div>
+      <div id="proVidOut"><p class="rp-sub"><span class="spin"></span> Carregando…</p></div>
     </section>
     <section class="view" id="v-runes" aria-label="Runas">
       <div class="view-head"><div><h1>Runas</h1><p>O que cada runa faz, explicado para quem está começando, e quando vale a pena usar.</p></div></div>
@@ -1981,6 +2000,7 @@ function show(view){
   if(view==="items") renderItems();
   if(view==="runes") renderRunes();
   if(view==="champs") renderChamps();
+  if(view==="provids") renderProVideos();
   if(view==="compare"){ if(!S.cmp.a && !S.cmp.b) S.cmp.pos = S.poolPos; renderCompareControls(); if(!$("cmpOut").innerHTML) runCompare(); }
   document.querySelectorAll(".nav").forEach(b => b.dataset.view===view ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id==="v-"+view));
@@ -2614,14 +2634,41 @@ function comboSeq(seq, r){
   return `<span class="cseq" title="${esc(seq)}">${out.join('<i aria-hidden="true">›</i>')}</span>`;
 }
 /* criadores de conteúdo */
+function vidCard(v, champ){
+  return `<button class="vc" onclick="openVideo(${esc(JSON.stringify(v.url))},${esc(JSON.stringify(v.name+": "+v.title))})" title="${esc(v.title)}">
+    <span class="vc-th"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><i aria-hidden="true">▶</i></span>
+    <span class="vc-t"><b>${esc(v.name)}</b><small>${esc(v.note)}</small><em>${esc(v.title)}</em></span></button>`;
+}
 function creatorsHtml(c, name){
   if(!c) return "";
   const link=(u,l,sub="",q="")=>`<a href="#" class="cr-l" onclick="${q?`playQuery(${esc(JSON.stringify(q))},${esc(JSON.stringify(l))},${esc(JSON.stringify(u))})`:`api('open_url',${esc(JSON.stringify(u))})`};return false"><span aria-hidden="true">▶</span><span><b>${esc(l)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span></a>`;
   const ppl=list=>list.map(p=>`<div class="cr-person"><b>${esc(p.name)}</b><small>${esc(p.note)} · ${esc(p.where)}</small><span>${link(p.url,"Vídeo mais visto",`${p.name} jogando de ${name}`,p.q)}${link(p.live,"Ao vivo","Twitch")}</span></div>`).join("");
-  return `<div class="cr"><h3>Criadores que jogam de ${esc(name)}</h3><div class="cr-cols">
-    <div><h4>Brasileiros</h4>${(c.br||[]).length?`<div class="cr-p">${ppl(c.br)}</div>`:""}<div class="cr-s">${(c.brSearch||[]).map(x=>link(x.url,x.label,"",x.q)).join("")}</div></div>
-    <div><h4>Gringos</h4>${(c.people||[]).length?`<div class="cr-p">${ppl(c.people)}</div>`:""}<div class="cr-s">${(c.intlSearch||c.searches||[]).map(x=>link(x.url,x.label,"",x.q)).join("")}</div></div></div>
-    <p class="rp-sub">Os nomes em destaque são jogadores conhecidos por jogar quase só com ${esc(name)}. As buscas trazem os monos (quem só joga de um campeão) e os guias mais recentes.</p></div>`;
+  const cur=(title,list)=>{ const ok=(list||[]).filter(v=>v.id); const missing=(list||[]).filter(v=>!v.id);
+    return ok.length||missing.length?`<div class="cr-cur"><h4>${title}</h4><div class="vc-g">${ok.map(v=>vidCard(v,name)).join("")}</div>${missing.map(v=>`<p class="rp-sub">${esc(v.name)} (${esc(v.note)}): ${link("https://www.youtube.com/results?search_query="+encodeURIComponent(v.name+" "+name),"Ver vídeos no YouTube","","")}</p>`).join("")}</div>`:""; };
+  const curated=cur("Monos brasileiros (vídeos em português)",c.monosBr)+cur("Profissionais do Brasil",c.prosBr)+cur("Profissionais de fora",c.prosIntl);
+  const A=c.auto||{}, AL=[["guia_pt","Guia em português"],["mono_br","Mono brasileiro jogando"],["guide_en","Guia em inglês"],["otp","One trick de alto elo"]];
+  const autoCards=AL.filter(([k])=>A[k]).map(([k,l])=>vidCard({...A[k], name:l, note:A[k].channel+(A[k].views?` · ${Number(A[k].views).toLocaleString("pt-BR")} visualizações`:"")}, name)).join("");
+  const missing=AL.filter(([k])=>!A[k]).map(([,l])=>l);
+  const guides=`<div class="cr-cur"><h4>Guias e gameplays</h4>${autoCards?`<div class="vc-g">${autoCards}</div>`:""}${missing.length?`<p class="rp-sub">${autoCards?"Ainda sendo escolhidos":"Os vídeos de guia deste campeão ainda estão sendo escolhidos"}: ${missing.join(", ").toLowerCase()}. A lista é completada todo dia.</p>`:""}</div>`;
+  return `<div class="cr"><h3>Quem joga de ${esc(name)}</h3>${curated}${guides}
+    ${(c.br||[]).length||(c.people||[]).length?`<details class="cr-more"><summary>Outros profissionais e streamers da rota de ${esc(name)}</summary><div class="cr-cols">
+    <div><h4>Brasileiros</h4>${(c.br||[]).length?`<div class="cr-p">${ppl(c.br)}</div>`:""}</div>
+    <div><h4>Gringos</h4>${(c.people||[]).length?`<div class="cr-p">${ppl(c.people)}</div>`:""}</div></div></details>`:""}</div>`;
+}
+/* aba Vídeos de profissionais */
+S.pv={data:null,tab:"br",q:""};
+async function renderProVideos(){
+  const box=$("proVidOut"); if(!box) return;
+  if(!S.pv.data){ const r=await api("pro_videos"); S.pv.data=r.videos||[]; }
+  const q=nq(S.pv.q), list=S.pv.data.filter(v=>v.region===S.pv.tab&&(!q||nq(v.champ+" "+v.name).includes(q)));
+  const cnt=k=>S.pv.data.filter(v=>v.region===k).length;
+  const by={}; list.forEach(v=>(by[v.champ]=by[v.champ]||[]).push(v));
+  box.innerHTML=`<div class="pv-bar"><div class="seg">${[["br","Profissionais do Brasil"],["intl","Profissionais de fora"],["mono","Monos brasileiros"]].map(([k,l])=>`<button aria-pressed="${S.pv.tab===k}" data-pvt="${k}">${l} <small>${cnt(k)}</small></button>`).join("")}</div>
+      <input class="inp" id="pvQ" type="search" placeholder="Procurar campeão ou jogador" value="${esc(S.pv.q)}" aria-label="Procurar vídeos"></div>
+    <div class="pv-list">${Object.keys(by).sort().map(ch=>`<div class="pv-ch"><div class="pv-chh">${pic(ch,"icon",(by[ch][0]||{}).alias)}<b>${esc(ch)}</b><button class="prof-btn" onclick="openProfile(${esc(JSON.stringify(ch))})">Perfil</button></div><div class="vc-g">${by[ch].map(v=>vidCard(v,ch)).join("")}</div></div>`).join("")||`<p class="rp-sub">Nenhum vídeo com esse filtro.</p>`}</div>
+    <p class="rp-sub">Vídeos escolhidos um por um. Tocam aqui no app, sem precisar de chave do YouTube.</p>`;
+  box.querySelectorAll("[data-pvt]").forEach(b=>b.onclick=()=>{ S.pv.tab=b.dataset.pvt; renderProVideos(); });
+  const qi=$("pvQ"); qi.oninput=()=>{ clearTimeout(qi._t); qi._t=setTimeout(()=>{ S.pv.q=qi.value; renderProVideos().then(()=>{ const n=$("pvQ"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); }); },220); };
 }
 /* página de runas */
 S.rn={data:null,tree:null,sel:null};
@@ -2677,7 +2724,7 @@ function profileHtml(r, combos, inPage){
   const linkA=(u,l,q)=>`<a href="#" class="pv" onclick="${ytId(u)?`openVideo(${esc(JSON.stringify(u))},${esc(JSON.stringify(l))})`:q?`playQuery(${esc(JSON.stringify(q))},${esc(JSON.stringify(l))},${esc(JSON.stringify(u))})`:`api('open_url',${esc(JSON.stringify(u))})`};return false"><span aria-hidden="true">▶</span>${esc(l)}</a>`;
   const rel=(r.relations.length||r.npcs.length)?`<div class="prof-tree"><div class="pt-me">${pic(r.name,"icon",r.alias)}<b>${esc(r.name)}</b></div>
       <div class="pt-list">${r.relations.map(x=>`<button class="pt-r ${KC_REL[x.kind]||""}" data-prof="${esc(x.name)}" title="Abrir o perfil de ${esc(x.name)}"><i aria-hidden="true"></i>${pic(x.name,"icon",x.alias)}<span><b>${esc(x.name)}</b><small>${esc(x.kindLabel)}: ${esc(x.text)}</small></span></button>`).join("")}
-      ${r.npcs.map(x=>`<a href="#" class="pt-r npc" onclick="api('open_url',${esc(JSON.stringify("https://wiki.leagueoflegends.com/en-us/"+encodeURIComponent(x.name.replace(/ /g,"_"))))});return false" title="Personagem que não é jogável no LoL"><i aria-hidden="true"></i>${x.img?`<img class="npc-img" src="${esc(x.img)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=npc-av>${esc(initials(x.name))}</span>'">`:`<span class="npc-av">${esc(initials(x.name))}</span>`}<span><b>${esc(x.name)}</b><small>${esc(x.relation)} · fora do LoL: ${esc(x.text)}</small></span></a>`).join("")}</div></div>`
+      ${r.npcs.map(x=>`<a href="#" class="pt-r npc" onclick="api('open_url',${esc(JSON.stringify("https://wiki.leagueoflegends.com/en-us/"+encodeURIComponent(x.name.replace(/ /g,"_"))))});return false" title="Personagem que não é jogável no LoL"><i aria-hidden="true"></i>${x.img?`<img class="npc-img" style="object-position:${esc(x.pos||"50% 20%")}" src="${esc(x.img)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=npc-av>${esc(initials(x.name))}</span>'">`:`<span class="npc-av">${esc(initials(x.name))}</span>`}<span><b>${esc(x.name)}</b><small>${esc(x.relation)} · fora do LoL: ${esc(x.text)}</small></span></a>`).join("")}</div></div>`
     :`<p class="rp-sub">Nenhuma relação famosa registrada para ${esc(r.name)} ainda.</p>`;
   const reg=r.region?`<div class="prof-reg"><span class="reg-b">${esc(r.region.name)}</span><p>${esc(r.region.desc)}</p>
       ${r.sameRegion&&r.sameRegion.length?`<div class="reg-row"><small>Também de ${esc(r.region.name)}</small>${r.sameRegion.map(c=>`<button class="reg-c" data-prof="${esc(c.name)}" title="${esc(c.name)}">${pic(c.name,"icon",c.alias)}</button>`).join("")}</div>`:""}</div>`:"";
@@ -2688,10 +2735,11 @@ function profileHtml(r, combos, inPage){
         <h3>Região</h3>${reg||`<p class="rp-sub">Região não registrada.</p>`}
         <h3>História</h3>${r.lore?`<div class="prof-lore">${esc(r.lore).split(/\n+/).map(p=>`<p>${p}</p>`).join("")}</div>`:`<p class="rp-sub">${r.loading?"Baixando a história do patch…":"Sem história disponível."}</p>`}
         <p class="rp-sub">Texto oficial da Riot. <a href="#" class="prof-link" onclick="api('open_url','${esc(r.universe)}');return false">Ler a biografia completa e os contos no Universo de League of Legends</a></p>
-        <h3>Para saber mais sobre a história</h3><div class="prof-vids">${(r.loreLinks||[]).map(v=>linkA(v.url,v.label,v.q)).join("")}</div></div>
+        <h3>Para saber mais sobre a história</h3>${(r.creators&&r.creators.auto&&r.creators.auto.lore_pt)?`<div class="vc-g one">${vidCard({...r.creators.auto.lore_pt, name:"A história de "+r.name, note:r.creators.auto.lore_pt.channel}, r.name)}</div>`:""}
+        <div class="prof-vids">${(r.loreLinks||[]).filter(v=>!(v.q&&r.creators&&r.creators.auto&&r.creators.auto.lore_pt&&/história/.test(v.label))).map(v=>linkA(v.url,v.label,v.q)).join("")}</div></div>
       <div><h3>Relações</h3>${rel}<p class="rp-sub">Ligações da história oficial de Runeterra e da série Arcane, incluindo personagens que não são jogáveis (imagens do TFT). As marcadas como "Especulação dos fãs" são teorias e casais da comunidade, não fatos oficiais.</p>
         ${creatorsHtml(r.creators, r.name)}
-        <h3>Vídeos</h3><div class="prof-vids">${[...r.videos, ...(combos||[]).filter(c=>c.video).slice(0,6).map(c=>({label:`Combo: ${c.name}`,url:c.video}))].map(v=>linkA(v.url,v.label,v.q)).join("")}</div>
+        <h3>Vídeos</h3>${(r.creators&&r.creators.auto&&r.creators.auto.spotlight)?`<div class="vc-g one">${vidCard({...r.creators.auto.spotlight, name:"Apresentação de "+r.name, note:r.creators.auto.spotlight.channel}, r.name)}</div>`:""}<div class="prof-vids">${[...r.videos.filter(v=>!(r.creators&&r.creators.auto&&r.creators.auto.spotlight&&/Apresentação/.test(v.label))), ...(combos||[]).filter(c=>c.video).slice(0,6).map(c=>({label:`Combo: ${c.name}`,url:c.video}))].map(v=>linkA(v.url,v.label,v.q)).join("")}</div>
         <p class="rp-sub">Os vídeos tocam aqui no app, numa janela que você fecha quando quiser. ${r.hasYtKey?"Cada busca escolhe o vídeo com mais visualizações e melhor taxa de curtidas.":"Para escolher automaticamente o vídeo mais assistido e bem avaliado, o app pede uma chave grátis do YouTube no primeiro clique."}</p></div>
       ${(r.skins||[]).length?`<div class="prof-skins-w"><h3>Skins <small class="rp-sub">${r.skins.length} visuais · clique para ver o vídeo da skin</small></h3><div class="prof-skins">${r.skins.map(k=>{ const nm=k.num===0?`${r.name} (padrão)`:k.name; return `<button class="pskin" onclick="playQuery(${esc(JSON.stringify((k.num===0?r.name+" classic":k.name)+" skin spotlight league of legends"))},${esc(JSON.stringify("Skin: "+nm))},${esc(JSON.stringify("https://www.youtube.com/results?search_query="+encodeURIComponent(k.name+" skin spotlight")))})" title="${esc(nm)}"><img src="${DD}/img/champion/loading/${esc(r.alias)}_${k.num}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(nm)}${k.chromas?' <i title="tem cromas">◆</i>':""}</span></button>`; }).join("")}</div></div>`:""}
     </div></div>`;

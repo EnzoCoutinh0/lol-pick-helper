@@ -34,6 +34,7 @@ import creators
 import runeguide
 import lore
 import loredata
+import videos_data
 import livegame
 import shop
 import stats
@@ -1061,7 +1062,52 @@ class Backend:
     def champion_creators(self, name):
         cid = self._id(self._canon(name))
         nm = self._champs[cid]["name"] if cid is not None else str(name)
-        return {"ok": True, "name": nm, **creators.for_champion(nm, self._roles(cid) if cid is not None else [])}
+        return {"ok": True, "name": nm, **creators.for_champion(nm, self._roles(cid) if cid is not None else []), **videos_data.for_champion(nm), "auto": self._auto_videos(nm)}
+
+    def _shared_videos(self):
+        """Vídeos exatos por campeão escolhidos pelo projeto (site do programa), baixados a cada 12 h."""
+        st = getattr(self, "_shv", None)
+        if st is None:
+            st = self._shv = {"data": None, "t": 0, "loading": False}
+            try:
+                with open(os.path.join(core.data_dir(), "shared_videos.json"), encoding="utf-8") as f:
+                    disk = json.load(f)
+                st["data"], st["t"] = disk.get("data"), disk.get("t", 0)
+            except (OSError, ValueError):
+                pass
+        if time.time() - st["t"] > 12 * 3600 and not st["loading"]:
+            st["loading"] = True
+
+            def load():
+                try:
+                    req = urllib.request.Request(f"{core.SITE_URL}/data/videos.json", headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
+                    with urllib.request.urlopen(req, timeout=20) as r:
+                        data = json.loads(r.read().decode("utf-8"))
+                    st["data"] = data
+                    with open(os.path.join(core.data_dir(), "shared_videos.json"), "w", encoding="utf-8") as f:
+                        json.dump({"t": time.time(), "data": data}, f)
+                except (urllib.error.URLError, OSError, ValueError):
+                    pass
+                finally:
+                    st["t"] = time.time()
+                    st["loading"] = False
+            threading.Thread(target=load, daemon=True).start()
+        return ((st["data"] or {}).get("champs") or {})
+
+    def _auto_videos(self, name):
+        got = self._shared_videos().get(name) or {}
+        return {k: {"id": v["id"], "title": v.get("title") or "", "channel": v.get("channel") or "", "views": v.get("views") or 0,
+                    "url": f"https://www.youtube.com/watch?v={v['id']}"} for k, v in got.items() if v.get("id")}
+
+    def pro_videos(self):
+        """Todos os vídeos escolhidos de profissionais e monos, para a aba Vídeos."""
+        rows = []
+        for v in videos_data.all_pros():
+            if self._id(self._canon(v["champ"])) is not None:
+                rows.append({**v, **{k: x for k, x in self._champ_obj(self._canon(v["champ"])).items() if k != "name"}})
+            else:
+                rows.append(v)
+        return {"ok": True, "videos": rows}
 
     def champion_profile(self, name):
         """Perfil do campeão: título, história oficial, relações conhecidas e vídeos."""
@@ -1082,7 +1128,7 @@ class Backend:
                       {"label": f"{nm} lore explained (inglês)", **yq(f"{nm} lore explained league of legends")},
                       {"label": f"Teorias e curiosidades sobre {nm}", **yq(f"{nm} teorias curiosidades lore league of legends")},
                       {"label": f"{nm} na wiki da comunidade (história, relações e aparições)", "url": f"https://wiki.leagueoflegends.com/en-us/{lq(nm.replace(' ', '_'))}"}]
-        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": creators.for_champion(nm, self._roles(cid)),
+        return {"ok": True, **self._champ_obj(nm), "title": det.get("title") or "", "tags": det.get("tags") or [], "creators": {**creators.for_champion(nm, self._roles(cid)), **videos_data.for_champion(nm), "auto": self._auto_videos(nm)},
                 "region": lore.region_of(nm), "npcs": lore.npcs_of(nm), "loreLinks": lore_links, "bio": loredata.of(nm),
                 "skins": det.get("skins") or [], "ddVer": self._dd_version,
                 "hasYtKey": bool(self._cfg.get("youtube_key")),

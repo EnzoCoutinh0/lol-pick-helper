@@ -85,6 +85,14 @@ NPC_IMG = {
     "Maddie": _CD + "tft13_shooter/skins/base/images/tft13_shooter_mobile.png",
     "Scar": _CD + "tft13_flyguy/skins/base/images/tft13_flyguy_mobile.png",
 }
+_WIKI = "https://wiki.leagueoflegends.com/en-us/images/thumb/{f}/{w}px-{f}"
+for _n, _f, _w in (("Mihira", "08MT005-full.png", 512), ("Tianna Crownguard", "01DE002-full.png", 512),
+                   ("Jarvan III", "Jarvan_III_Young_Render.png", 256), ("Cassandra Kiramman", "Cassandra_Arcane_3_Render.png", 256),
+                   ("Isolde", "Isolde_Render.png", 256), ("Kusho", "Kusho_Render.png", 256),
+                   ("Mylo", "Mylo_Arcane_Render.png", 256), ("Claggor", "Claggor_Arcane_Render.png", 256)):
+    NPC_IMG[_n] = _WIKI.format(f=_f, w=_w)
+# onde fica o rosto nas artes largas (cartas do Legends of Runeterra)
+NPC_POS = {"Tianna Crownguard": "70% 18%", "Mihira": "50% 20%", "Jarvan III": "55% 15%", "Isolde": "50% 15%", "Kusho": "50% 15%"}
 NPCS = [
     ("Alune", "Aphelios", "irmã gêmea", "Fica no templo lunar e fala com Aphelios pela magia da lua; é ela quem forma as armas dele. Aparece no TFT e nas artes de Aphelios."),
     ("Powder", "Jinx", "ela mesma quando criança", "O nome de Jinx antes da tragédia que a separou de Vi (Arcane)."),
@@ -97,7 +105,10 @@ NPCS = [
     ("Silco", "Singed", "aliado", "Singed fornecia a química que Silco usava (Arcane)."),
     ("Sevika", "Jinx", "aliada de Silco", "Braço direito de Silco em Zaun (Arcane)."),
     ("Sevika", "Vi", "inimiga", "Sevika luta contra Vi em Arcane."),
-    ("Mylo e Claggor", "Vi", "irmãos de criação", "Amigos de infância de Vi e Powder em Zaun (Arcane)."),
+    ("Mylo", "Vi", "irmão de criação", "Amigo de infância de Vi e Powder, criado por Vander em Zaun (Arcane)."),
+    ("Claggor", "Vi", "irmão de criação", "Amigo de infância de Vi e Powder, criado por Vander em Zaun (Arcane)."),
+    ("Mylo", "Jinx", "irmão de criação", "Cresceu com Powder; sua morte marca a virada de Jinx (Arcane)."),
+    ("Claggor", "Jinx", "irmão de criação", "Cresceu com Powder; sua morte marca a virada de Jinx (Arcane)."),
     ("Smeech", "Jinx", "capanga de Silco", "Comerciante de Zaun que trabalha para Silco (Arcane)."),
     ("Renni", "Ekko", "chefona de Zaun", "Uma das chefes químicas de Zaun (Arcane)."),
     ("Loris", "Caitlyn", "parceiro da polícia", "Policial de Piltover que ajuda Caitlyn e Vi (Arcane)."),
@@ -139,4 +150,4 @@ def region_of(name):
 
 
 def npcs_of(name):
-    return [{"name": n, "relation": rel, "text": txt, "img": NPC_IMG.get(n, "")} for n, champ, rel, txt in NPCS if champ == name]
+    return [{"name": n, "relation": rel, "text": txt, "img": NPC_IMG.get(n, ""), "pos": NPC_POS.get(n, "50% 20%")} for n, champ, rel, txt in NPCS if champ == name]

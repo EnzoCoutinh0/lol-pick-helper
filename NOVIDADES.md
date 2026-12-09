@@ -1,3 +1,11 @@
+## Novidades da versão 5.7.0
+
+- Criadores e profissionais com vídeo escolhido um por um: 34 monos brasileiros (Arthur Lanches no Teemo, Gragolandia no Gragas, Keio na Evelynn, Rei do Retorno no Garen, Nagasawa na Akali e outros), profissionais do Brasil (Kaze de Sylas, Tutsz de Akali, Revolta de Lee Sin, Kami de Orianna...) e de fora (Faker de Azir, Keria de Renata, Froggen de Anivia, xPeke de Kassadin...). Tudo aparece no perfil do campeão, junto dos outros criadores.
+- Nova aba Vídeos de pros, com todos esses vídeos separados em Brasil, fora e monos brasileiros.
+- Guias e gameplays: o perfil mostra vídeos exatos de guia em português, mono brasileiro, guia em inglês, one trick, história e apresentação assim que a lista do projeto estiver publicada.
+- Personagens fora do LoL com imagem: Mihira, Tianna Crownguard, Jarvan III, Cassandra Kiramman, Isolde, Kusho, Mylo e Claggor.
+- Nenhum vídeo precisa mais de chave do YouTube.
+
 ## Novidades da versão 5.6.0
 
 - Seleção de campeões: o quadro "Contra essa composição" foi refeito no estilo do destaque, dividido ao meio. De um lado o melhor da sua lista, do outro o melhor fora dela, cada um com a arte do campeão, o tier no meta, a nota e os motivos, e os outros candidatos logo abaixo com o tier de cada um.
