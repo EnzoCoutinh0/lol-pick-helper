@@ -4,8 +4,8 @@
 
 // campeão: efeitos (em ordem) e cor. Quem não está aqui usa o efeito da função (lutador, mago...).
 const CHAMP_FX_TABLE = `
-Aatrox:chains+slash:#d4252f|Ahri:orbs+hearts:#ff7ad9|Akali:smoke+blades:#38e0a0|Akshan:bullets+rope:#e8d27a|Alistar:ground+shock:#c9a36b
-Ambessa:slash+shock:#ff9a3c|Amumu:bandages+tears:#7fd68a|Anivia:ice+wind:#8fd8ff|Annie:fire+fire:#ff6a1a|Aphelios:moon+bullets:#9fb6ff
+Aatrox:chains+slash:#d4252f|Ahri:orbs+hearts:#ff7ad9|Akali:smoke+kunai:#38e0a0|Akshan:bullets+rope:#e8d27a|Alistar:ground+shock:#c9a36b
+Ambessa:slash+shock:#ff9a3c|Amumu:bandages+tears:#6fd88a|Anivia:ice+wind:#8fd8ff|Annie:fire+fire:#ff6a1a|Aphelios:moon+bullets:#9fb6ff
 Ashe:arrows+ice:#9fdcff|AurelionSol:stars+fire:#7fa2ff|Aurora:spirit+wind:#a68bff|Azir:sand+spears:#e8c36b|Bard:stars+orbs:#ffd36b
 BelVeth:void+slash:#b86bff|Blitzcrank:hook+lightning:#ffd24a|Brand:fire+fire:#ff4d12|Braum:ice+shield:#8fd8ff|Briar:blood+slash:#e0304a
 Caitlyn:bullets+net:#ffb0d0|Camille:slash+hook:#cfe3ff|Cassiopeia:poison+orbs:#9cff5a|Chogath:void+ground:#b86bff|Corki:bullets+fire:#ffb44a
@@ -16,8 +16,8 @@ Gragas:poison+ground:#ffb44a|Graves:bullets+smoke:#ffb44a|Gwen:blades+light:#a8d
 Hwei:paint+orbs:#7fa2ff|Illaoi:tentacles+water:#7fff8a|Irelia:blades+slash:#c8a4ff|Ivern:nature+nature:#8fe36b|Janna:wind+wind:#bfe8ff
 JarvanIV:spears+ground:#ffd36b|Jax:spin+lightning:#c88bff|Jayce:lightning+beam:#4fc4ff|Jhin:bullets+flowers:#ff6aa0|Jinx:bullets+fire:#ff5ad2
 Kaisa:void+orbs:#d06bff|Kalista:spears+spirit:#6be0c8|Karma:light+orbs:#ff9ad0|Karthus:spirit+spirit:#8fe3b0|Kassadin:void+lightning:#b86bff
-Katarina:blades+blood:#e0303a|Kayle:light+fire:#ffd36b|Kayn:shadow+slash:#d4252f|Kennen:lightning+lightning:#b8a4ff|Khazix:void+slash:#b86bff
-Kindred:arrows+spirit:#cfe3ff|Kled:spears+ground:#ffb44a|KogMaw:poison+void:#b6ff4a|KSante:ground+shield:#8fd8ff|Leblanc:chains+orbs:#d06bff
+Katarina:blades+blood:#e0303a|Kayle:light+fire:#ffd36b|Kayn:shadow+slash:#d4252f|Kennen:kunai+lightning:#b8a4ff|Khazix:void+slash:#b86bff
+Kindred:arrows+spirit:#cfe3ff|Kled:rope+ground:#ffb44a|KogMaw:poison+void:#b6ff4a|KSante:ground+shield:#8fd8ff|Leblanc:chains+orbs:#d06bff
 LeeSin:shock+fire:#ffb44a|Leona:light+light:#ffd36b|Lillia:flowers+stars:#ff9ad0|Lissandra:ice+ice:#9fb6ff|Lucian:bullets+light:#cfe3ff
 Lulu:stars+flowers:#c88bff|Lux:light+beam:#ffe27a|Malphite:ground+ground:#c9a36b|Malzahar:void+void:#b86bff|Maokai:nature+ground:#8fe36b
 MasterYi:slash+blades:#ffd36b|Mel:light+orbs:#ffd36b|Milio:fire+flowers:#ffb44a|MissFortune:bullets+bullets:#ff5a5a|MonkeyKing:spin+ground:#ffd36b
@@ -37,7 +37,7 @@ Varus:arrows+void:#d06bff|Vayne:arrows+light:#c4c4ff|Veigar:orbs+stars:#b86bff|V
 Vi:shock+ground:#ff7ad9|Viego:spirit+slash:#3ff0c0|Viktor:beam+lightning:#ffb44a|Vladimir:blood+blood:#d4252f|Volibear:lightning+slash:#8fd8ff
 Warwick:blood+slash:#d4252f|Xayah:spears+blades:#ff6aa0|Xerath:lightning+beam:#4fc4ff|XinZhao:spears+spin:#ffd36b|Yasuo:wind+slash:#8fd8ff
 Yone:slash+spirit:#d4252f|Yorick:spirit+ground:#6be0c8|Yunara:arrows+spirit:#ff9ad0|Yuumi:stars+flowers:#ffd36b|Zac:poison+ground:#7fff8a
-Zed:shadow+blades:#d4252f|Zeri:lightning+bullets:#9cff5a|Ziggs:fire+bullets:#ffb44a|Zilean:time+orbs:#4fd8ff|Zoe:stars+orbs:#ff9ad0|Zyra:nature+flowers:#ff6aa0`;
+Zed:shadow+kunai:#d4252f|Zeri:lightning+bullets:#9cff5a|Ziggs:fire+bullets:#ffb44a|Zilean:time+orbs:#4fd8ff|Zoe:stars+orbs:#ff9ad0|Zyra:nature+flowers:#ff6aa0`;
 const CHAMP_FX = Object.fromEntries(CHAMP_FX_TABLE.trim().split(/[|\n]/).map(x=>x.trim()).filter(Boolean).map(x=>{ const [n,f,c]=x.split(":"); return [n.toLowerCase(), {fx:f.split("+"), col:c}]; }));
 const ROLE_FX = {Marksman:["bullets","light"], Mage:["orbs","beam"], Assassin:["shadow","blades"], Tank:["ground","shield"], Fighter:["slash","shock"], Support:["light","stars"]};
 
@@ -96,7 +96,7 @@ const FX_DRAW = {
   },
   lightning(c,w,h,t,col,R){ if(R()>0.55) return; c.save(); FXM.glow(c,col,22); c.strokeStyle="#fff"; c.lineWidth=2.5;
     for(let k=0;k<2;k++){ let x=w*(.2+R()*.6), y=0; c.beginPath(); c.moveTo(x,y); while(y<h){ x+=(R()-.5)*60; y+=20+R()*30; c.lineTo(x,y); } c.stroke(); }
-    c.globalAlpha=0.15; c.fillStyle=col; c.fillRect(0,0,w,h); c.restore(); },
+    c.restore(); },
   orbs(c,w,h,t,col,R,st){ const n=6, cx=w*.5, cy=h*.55, rad=Math.min(w,h)*(.18+.12*Math.sin(t*3));
     for(let i=0;i<n;i++){ const a=t*7+i/n*Math.PI*2, x=cx+Math.cos(a)*rad*1.6, y=cy+Math.sin(a)*rad*.7;
       const g=c.createRadialGradient(x,y,0,x,y,18); g.addColorStop(0,"#fff"); g.addColorStop(.35,col); g.addColorStop(1,"transparent");
@@ -105,10 +105,6 @@ const FX_DRAW = {
   beam(c,w,h,t,col){ const y=h*.55, k=Math.sin(Math.min(1,t)*Math.PI), th=40*k;
     c.save(); c.globalCompositeOperation="lighter"; const g=c.createLinearGradient(0,y-th,0,y+th); g.addColorStop(0,"transparent"); g.addColorStop(.5,col); g.addColorStop(1,"transparent");
     c.fillStyle=g; c.fillRect(0,y-th,w*Math.min(1,t*3),th*2); c.fillStyle=`rgba(255,255,255,${k*.9})`; c.fillRect(0,y-th*.12,w*Math.min(1,t*3),th*.24); c.restore(); },
-  shadow(c,w,h,t,col,R,st){ st.s=st.s||Array.from({length:18},()=>({x:R()*w,y:h*(.5+R()*.5),r:30+R()*60,v:.5+R()}));
-    c.save(); st.s.forEach(p=>{ p.y-=p.v; const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r); g.addColorStop(0,col+"55"); g.addColorStop(.5,"rgba(0,0,0,.45)"); g.addColorStop(1,"transparent"); c.fillStyle=g; c.beginPath(); c.arc(p.x,p.y,p.r,0,7); c.fill(); });
-    c.restore(); },
-  smoke(c,w,h,t,col,R,st){ FX_DRAW.shadow(c,w,h,t,col,R,st); },
   nature(c,w,h,t,col,R,st){ st.v=st.v||Array.from({length:5},(_,i)=>({x:w*(.1+i*.2),a:R()*6}));
     c.save(); FXM.glow(c,col,10); c.strokeStyle=col; c.lineWidth=4; c.lineCap="round";
     st.v.forEach(v=>{ c.beginPath(); const L=h*.8*FXM.ease(Math.min(1,t*1.5)); for(let y=0;y<=L;y+=6){ const x=v.x+Math.sin(y*.04+v.a)*24; y?c.lineTo(x,h-y):c.moveTo(x,h-y); } c.stroke();
@@ -122,9 +118,14 @@ const FX_DRAW = {
       for(let x=0;x<=w;x+=8){ const y=base+Math.sin(x*.025+t*12+k)*14; x?c.lineTo(x,y):c.moveTo(x,y); } c.stroke(); } c.restore(); },
   bubbles(c,w,h,t,col,R,st){ st.u=st.u||Array.from({length:22},()=>({x:R()*w,y:h+R()*h*.4,r:4+R()*12,v:1+R()*2}));
     st.u.forEach(b=>{ b.y-=b.v*2.4; c.save(); c.strokeStyle=col; c.lineWidth=2; c.globalAlpha=.8; c.beginPath(); c.arc(b.x+Math.sin(b.y*.05)*6,b.y,b.r,0,7); c.stroke(); c.restore(); }); },
-  light(c,w,h,t,col){ const cx=w*.5, cy=-h*.1, k=Math.sin(Math.min(1,t)*Math.PI);
-    c.save(); c.globalCompositeOperation="lighter"; c.globalAlpha=k*.8;
-    for(let i=0;i<9;i++){ const a=Math.PI*.5+(i-4)*0.12; c.fillStyle=i%2?col+"66":"rgba(255,250,220,.35)"; c.beginPath(); c.moveTo(cx,cy); c.lineTo(cx+Math.cos(a-.03)*h*2,cy+Math.sin(a-.03)*h*2); c.lineTo(cx+Math.cos(a+.03)*h*2,cy+Math.sin(a+.03)*h*2); c.closePath(); c.fill(); }
+  light(c,w,h,t,col){ // coluna de luz descendo do céu e abrindo no chão
+    const cx=w*.5, k=Math.sin(Math.min(1,t)*Math.PI), gy=h*.82, bw=w*.09*(.4+k);
+    c.save(); c.globalCompositeOperation="lighter";
+    const g=c.createLinearGradient(cx-bw*2,0,cx+bw*2,0); g.addColorStop(0,"transparent"); g.addColorStop(.35,col+"55"); g.addColorStop(.5,`rgba(255,250,225,${.85*k})`); g.addColorStop(.65,col+"55"); g.addColorStop(1,"transparent");
+    c.globalAlpha=k; c.fillStyle=g; c.fillRect(cx-bw*2,0,bw*4,gy);
+    const r=c.createRadialGradient(cx,gy,0,cx,gy,w*.3); r.addColorStop(0,`rgba(255,250,225,${.8*k})`); r.addColorStop(.3,col+"66"); r.addColorStop(1,"transparent");
+    c.fillStyle=r; c.beginPath(); c.ellipse(cx,gy,w*.3,h*.1,0,0,7); c.fill();
+    c.strokeStyle=col; c.lineWidth=2; c.globalAlpha=k*(1-t); c.beginPath(); c.ellipse(cx,gy,w*.1+t*w*.25,h*.03+t*h*.08,0,0,7); c.stroke();
     c.restore(); },
   void(c,w,h,t,col,R,st){ st.k=st.k||Array.from({length:10},(_,i)=>({x:w*(.08+i*.09+R()*.04),hh:40+R()*120,d:R()*.4}));
     c.save(); FXM.glow(c,col,18); st.k.forEach(k=>{ const e=Math.max(0,Math.min(1,(t-k.d)/.3)); if(!e) return; const H=k.hh*FXM.ease(e)*(t>.75?1-(t-.75)/.25:1);
@@ -139,11 +140,19 @@ const FX_DRAW = {
   arrows(c,w,h,t,col,R,st){ st.a=st.a||[]; if(R()>.6) st.a.push({x:-30,y:h*(.2+R()*.6),v:22+R()*10,a:(R()-.5)*.2});
     c.save(); FXM.glow(c,col,10); st.a.forEach(p=>{ p.x+=p.v; p.y+=p.a*p.v; c.save(); c.translate(p.x,p.y); c.rotate(p.a); c.strokeStyle=col; c.lineWidth=2.5; c.beginPath(); c.moveTo(-40,0); c.lineTo(0,0); c.stroke();
       c.fillStyle="#fff"; c.beginPath(); c.moveTo(8,0); c.lineTo(-4,-5); c.lineTo(-4,5); c.closePath(); c.fill(); c.restore(); }); st.a=st.a.filter(p=>p.x<w+50); c.restore(); },
-  spears(c,w,h,t,col,R,st){ FX_DRAW.arrows(c,w,h,t,col,R,st); },
-  ground(c,w,h,t,col,R,st){ const cx=w*.5, y=h*.9; st.r=st.r||Array.from({length:16},()=>({x:cx,y,vx:(R()-.5)*14,vy:-4-R()*10,s:5+R()*12,a:R()*6}));
-    c.save(); c.strokeStyle=col; FXM.glow(c,col,12); c.lineWidth=3;
-    for(let i=0;i<7;i++){ const a=Math.PI+i/6*Math.PI, L=Math.min(1,t*2.5)*w*.4; c.beginPath(); c.moveTo(cx,y); let x=cx, yy=y; for(let s=0;s<6;s++){ x+=Math.cos(a)*L/6+(R()-.5)*6; yy+=Math.sin(a)*L/12; c.lineTo(x,yy); } c.stroke(); }
-    if(t>.15) st.r.forEach(r=>{ r.x+=r.vx; r.y+=r.vy; r.vy+=.6; r.a+=.1; c.save(); c.translate(r.x,r.y); c.rotate(r.a); c.fillStyle="#6b5a45"; c.fillRect(-r.s/2,-r.s/2,r.s,r.s); c.restore(); });
+  ground(c,w,h,t,col,R,st){ // chão rachando com brilho por dentro e pedras voando
+    const cx=w*.5, y=h*.9;
+    st.r=st.r||Array.from({length:16},()=>({x:cx,y,vx:(R()-.5)*14,vy:-4-R()*10,s:5+R()*12,a:R()*6,sh:R()}));
+    st.k=st.k||Array.from({length:7},(_,i)=>{ const a=Math.PI+(i+.5)/7*Math.PI; let x=0, yy=0; const pts=[[0,0]];
+      for(let s2=0;s2<7;s2++){ x+=Math.cos(a+(R()-.5)*.6)*w*.06; yy+=Math.sin(a)*h*.02+(R()-.5)*4; pts.push([x,yy]); } return pts; });
+    const k=Math.min(1,t*2.2), fade=1-Math.max(0,t-.75)/.25;
+    c.save(); c.globalAlpha=fade; c.lineJoin="round";
+    st.k.forEach(pts=>{ const n=Math.max(1,Math.round(k*(pts.length-1)));
+      for(const [lw,cl,b] of [[7,"#2a1d10",0],[3,col,14],[1.2,"#fff6d8",6]]){ c.lineWidth=lw; c.strokeStyle=cl; FXM.glow(c,col,b); c.beginPath();
+        for(let i=0;i<=n;i++){ const [px,py]=pts[i]; i?c.lineTo(cx+px,y+py):c.moveTo(cx+px,y+py); } c.stroke(); } });
+    c.shadowBlur=0;
+    if(t>.12) st.r.forEach(r=>{ r.x+=r.vx; r.y+=r.vy; r.vy+=.6; r.a+=.1; c.save(); c.translate(r.x,r.y); c.rotate(r.a); c.fillStyle=r.sh>.5?"#7a6a52":"#5b4c38";
+      c.beginPath(); c.moveTo(-r.s/2,-r.s/3); c.lineTo(r.s/3,-r.s/2); c.lineTo(r.s/2,r.s/4); c.lineTo(-r.s/4,r.s/2); c.closePath(); c.fill(); c.restore(); });
     c.restore(); },
   shock(c,w,h,t,col){ const cx=w*.5, cy=h*.55; c.save(); FXM.glow(c,col,20);
     for(let k=0;k<3;k++){ const tt=t-k*.12; if(tt<=0) continue; c.globalAlpha=Math.max(0,1-tt*1.3); c.strokeStyle=k?col:"#fff"; c.lineWidth=6-k*2; c.beginPath(); c.arc(cx,cy,tt*Math.max(w,h)*.7,0,7); c.stroke(); }
@@ -178,16 +187,91 @@ const FX_DRAW = {
   time(c,w,h,t,col){ const cx=w*.5, cy=h*.55, r=Math.min(w,h)*.3; c.save(); FXM.glow(c,col,18); c.strokeStyle=col; c.lineWidth=3; c.globalAlpha=Math.sin(Math.min(1,t)*Math.PI);
     c.beginPath(); c.arc(cx,cy,r,0,7); c.stroke(); for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; c.beginPath(); c.moveTo(cx+Math.cos(a)*r*.85,cy+Math.sin(a)*r*.85); c.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r); c.stroke(); }
     const a=-t*Math.PI*6; c.lineWidth=4; c.beginPath(); c.moveTo(cx,cy); c.lineTo(cx+Math.cos(a)*r*.75,cy+Math.sin(a)*r*.75); c.stroke(); c.restore(); },
-  hook(c,w,h,t,col,R){ FX_DRAW.chains(c,w,h,t,col,R); },
-  rope(c,w,h,t,col,R){ FX_DRAW.chains(c,w,h,t,col,R); },
-  tentacles(c,w,h,t,col,R,st){ FX_DRAW.nature(c,w,h,t,col,R,st); },
-  tongue(c,w,h,t,col,R){ FX_DRAW.beam(c,w,h,t,col); },
   sand(c,w,h,t,col,R,st){ FX_DRAW.wind(c,w,h,t,col); FX_DRAW.ground(c,w,h,t,col,R,st); },
   paint(c,w,h,t,col,R,st){ FX_DRAW.water(c,w,h,t,col,R); FX_DRAW.stars(c,w,h,t,col,R,st); },
   net(c,w,h,t,col){ const cx=w*.5, cy=h*.5, r=Math.min(w,h)*.35*FXM.ease(Math.min(1,t*2)); c.save(); c.strokeStyle=col; c.lineWidth=2; c.globalAlpha=1-Math.max(0,t-.7)/.3;
     for(let i=-4;i<=4;i++){ c.beginPath(); c.moveTo(cx+i*r/4,cy-r); c.lineTo(cx+i*r/4,cy+r); c.stroke(); c.beginPath(); c.moveTo(cx-r,cy+i*r/4); c.lineTo(cx+r,cy+i*r/4); c.stroke(); } c.restore(); },
-  bandages(c,w,h,t,col,R){ FX_DRAW.chains(c,w,h,t,"#d9cfb0",R); },
-  tears(c,w,h,t,col,R,st){ FX_DRAW.bubbles(c,w,h,t,col,R,st); },
+  shadow(c,w,h,t,col,R,st){ // sombra viva: fiapos escuros subindo como chama, com a borda na cor do campeão
+    st.s=st.s||Array.from({length:26},()=>({x:w*(.1+R()*.8),y:h+R()*60,v:1.2+R()*1.8,L:40+R()*70,ph:R()*6,d:R()*.35}));
+    c.save(); const fade=1-Math.max(0,t-.75)/.25;
+    const vg=c.createRadialGradient(w*.5,h*.55,Math.min(w,h)*.15,w*.5,h*.55,Math.max(w,h)*.7); vg.addColorStop(0,"transparent"); vg.addColorStop(1,`rgba(4,2,12,${.55*fade*Math.min(1,t*4)})`);
+    c.fillStyle=vg; c.fillRect(0,0,w,h);
+    st.s.forEach(p=>{ if(t<p.d) return; p.y-=p.v*2.2; const sway=Math.sin(p.y*.03+p.ph)*14;
+      c.globalAlpha=.8*fade; c.lineCap="round";
+      const g=c.createLinearGradient(0,p.y,0,p.y+p.L); g.addColorStop(0,"transparent"); g.addColorStop(.3,col); g.addColorStop(1,"transparent");
+      c.strokeStyle=g; c.lineWidth=7; c.beginPath(); c.moveTo(p.x+sway,p.y); c.quadraticCurveTo(p.x-sway,p.y+p.L*.5,p.x+sway*.5,p.y+p.L); c.stroke();
+      c.strokeStyle="rgba(6,3,14,.7)"; c.lineWidth=3; c.stroke(); });
+    c.restore(); },
+  smoke(c,w,h,t,col,R,st){ // névoa que fecha num anel (W da Akali, granada do Graves): fumaça macia, sem manchas pretas
+    const cx=w*.5, cy=h*.58, rad=Math.min(w,h)*(.18+.3*FXM.ease(Math.min(1,t*1.6)));
+    st.m=st.m||Array.from({length:70},()=>({a:R()*Math.PI*2,r:.75+R()*.5,s:18+R()*26,ph:R()*6,sp:(R()-.5)*.6}));
+    c.save(); const fade=1-Math.max(0,t-.72)/.28;
+    st.m.forEach(m=>{ const a=m.a+t*m.sp, x=cx+Math.cos(a)*rad*m.r*1.5, y=cy+Math.sin(a)*rad*m.r*.62+Math.sin(t*6+m.ph)*4, r=m.s*(.7+t*.6);
+      const g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,col+"55"); g.addColorStop(.55,col+"22"); g.addColorStop(1,"transparent");
+      c.globalAlpha=fade; c.fillStyle=g; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); });
+    c.globalAlpha=.35*fade; c.strokeStyle=col; c.lineWidth=1.5; FXM.glow(c,col,16); c.beginPath(); c.ellipse(cx,cy,rad*1.5,rad*.62,0,0,7); c.stroke();
+    c.restore(); },
+  kunai(c,w,h,t,col,R,st){ // leque de kunais (Q da Akali) e uma shuriken girando (E da Akali, Q do Zed)
+    const ox=w*.04, oy=h*.62;
+    for(let i=0;i<5;i++){ const a=-.36+i*.15, k=FXM.ease(Math.min(1,Math.max(0,(t-i*.03)/.45))), d=k*w*.8;
+      const x=ox+Math.cos(a)*d, y=oy+Math.sin(a)*d*.9; if(k<=0||t>.85) continue;
+      c.save(); c.globalAlpha=1-Math.max(0,t-.6)/.25; FXM.glow(c,col,14);
+      const g=c.createLinearGradient(x-Math.cos(a)*80,y-Math.sin(a)*72,x,y); g.addColorStop(0,"transparent"); g.addColorStop(1,col);
+      c.strokeStyle=g; c.lineWidth=2.5; c.beginPath(); c.moveTo(x-Math.cos(a)*80,y-Math.sin(a)*72); c.lineTo(x,y); c.stroke();
+      c.translate(x,y); c.rotate(a); c.fillStyle="#f4fbff"; c.beginPath(); c.moveTo(16,0); c.lineTo(2,-4.5); c.lineTo(-6,0); c.lineTo(2,4.5); c.closePath(); c.fill();
+      c.strokeStyle=col; c.lineWidth=2; c.beginPath(); c.moveTo(-6,0); c.lineTo(-14,0); c.stroke(); c.beginPath(); c.arc(-17,0,3,0,7); c.stroke(); c.restore(); }
+    const k2=Math.max(0,(t-.35)/.65); if(k2>0){ const x=w*(1.05-k2*1.1), y=h*(.3+Math.sin(k2*Math.PI)*.12);
+      c.save(); c.translate(x,y); c.rotate(k2*30); FXM.glow(c,col,18); c.fillStyle="#f4fbff"; c.strokeStyle=col; c.lineWidth=2;
+      c.beginPath(); for(let i=0;i<4;i++){ const a=i*Math.PI/2; c.lineTo(Math.cos(a)*20,Math.sin(a)*20); c.lineTo(Math.cos(a+Math.PI/4)*6,Math.sin(a+Math.PI/4)*6); } c.closePath(); c.fill(); c.stroke();
+      c.fillStyle="#111a24"; c.beginPath(); c.arc(0,0,3,0,7); c.fill(); c.restore(); } },
+  spears(c,w,h,t,col,R,st){ // lanças de verdade: haste longa e ponta em folha, arremessadas em arco
+    st.l=st.l||Array.from({length:3},(_,i)=>({d:i*.14,y0:h*(.35+i*.18),arc:30+R()*30}));
+    st.l.forEach(s=>{ const k=Math.max(0,Math.min(1,(t-s.d)/.55)); if(!k) return; const e=FXM.ease(k), x=-60+e*(w+140), y=s.y0-Math.sin(e*Math.PI)*s.arc, a=Math.atan2(-Math.cos(e*Math.PI)*s.arc*Math.PI, w+140)*.6;
+      c.save(); c.translate(x,y); c.rotate(-a); FXM.glow(c,col,12);
+      c.strokeStyle="#8a6a44"; c.lineWidth=4; c.beginPath(); c.moveTo(-90,0); c.lineTo(0,0); c.stroke();
+      c.fillStyle="#f4f0e4"; c.strokeStyle=col; c.lineWidth=2; c.beginPath(); c.moveTo(26,0); c.quadraticCurveTo(8,-9,-4,0); c.quadraticCurveTo(8,9,26,0); c.fill(); c.stroke();
+      c.globalAlpha=.5; c.strokeStyle=col; c.lineWidth=2; c.beginPath(); c.moveTo(-90,0); c.lineTo(-170,0); c.stroke(); c.restore(); }); },
+  hook(c,w,h,t,col,R){ // um gancho só, lançado e puxando de volta (Q do Blitzcrank, do Thresh, do Pyke)
+    const sx=-20, sy=h*.62, ex=w*.62, out=t<.5?FXM.ease(t/.5):1-FXM.ease((t-.5)/.5)*.85, x=sx+(ex-sx)*out, y=sy-Math.sin(out*Math.PI)*18;
+    c.save(); FXM.glow(c,col,14); c.strokeStyle=col; c.lineWidth=2.5;
+    const n=Math.max(2,Math.floor((x-sx)/12)); for(let k=0;k<n;k++){ const f=k/n; c.beginPath(); c.ellipse(sx+(x-sx)*f,sy+(y-sy)*f,6,k%2?1.5:3.5,0,0,7); c.stroke(); }
+    c.translate(x,y); c.lineWidth=5; c.strokeStyle="#f4f0e4"; c.beginPath(); c.moveTo(0,0); c.lineTo(14,0); c.arc(14,12,12,-Math.PI/2,Math.PI*.75); c.stroke();
+    c.lineWidth=2; c.strokeStyle=col; c.stroke(); c.restore();
+    if(t>.45&&t<.65){ c.save(); c.globalAlpha=1-(t-.45)/.2; FXM.glow(c,col,24); c.strokeStyle="#fff"; c.lineWidth=3; c.beginPath(); c.arc(ex+14,sy,10+(t-.45)*200,0,7); c.stroke(); c.restore(); } },
+  rope(c,w,h,t,col,R){ // corda com peso, girando e laçando (urso do Kled, gancho do Akshan)
+    const ax=w*.2, ay=h*.15, L=h*.55, a=Math.sin(t*Math.PI*2.2)*1.1, x=ax+Math.sin(a)*L, y=ay+Math.cos(a)*L;
+    c.save(); c.strokeStyle="#c9a36b"; c.lineWidth=3; c.setLineDash([7,4]); c.beginPath(); c.moveTo(ax,ay); c.quadraticCurveTo((ax+x)/2+20,(ay+y)/2+20,x,y); c.stroke(); c.setLineDash([]);
+    FXM.glow(c,col,16); c.fillStyle=col; c.beginPath(); c.arc(x,y,9,0,7); c.fill(); c.restore(); },
+  tentacles(c,w,h,t,col,R,st){ // tentáculos grossos que sobem do chão e se curvam (Illaoi)
+    st.q=st.q||Array.from({length:4},(_,i)=>({x:w*(.15+i*.23),ph:R()*6,d:i*.08}));
+    c.save(); FXM.glow(c,col,12);
+    st.q.forEach(q=>{ const k=FXM.ease(Math.max(0,Math.min(1,(t-q.d)/.45)))*(t>.8?1-(t-.8)/.2:1); if(k<=0) return; const H=h*.75*k, pts=[];
+      for(let i=0;i<=20;i++){ const f=i/20; pts.push([q.x+Math.sin(f*3+q.ph+t*4)*30*f, h-H*f]); }
+      for(let i=0;i<20;i++){ const f=i/20, wd=(1-f)*22+3; c.strokeStyle=i%2?col:"#2a5e3a"; c.lineWidth=wd; c.lineCap="round"; c.beginPath(); c.moveTo(...pts[i]); c.lineTo(...pts[i+1]); c.stroke(); }
+      c.fillStyle="#e8ffe8"; for(let i=2;i<18;i+=3){ const [x,y]=pts[i]; c.beginPath(); c.arc(x+(1-i/20)*7,y,2.5,0,7); c.fill(); } });
+    c.restore(); },
+  tongue(c,w,h,t,col){ // língua que estica, agarra e volta (Q do Tahm Kench)
+    const out=t<.45?FXM.ease(t/.45):1-FXM.ease((t-.45)/.55), sx=0, sy=h*.6, ex=w*.75*out;
+    c.save(); c.lineCap="round"; c.strokeStyle="#c04a6a"; c.lineWidth=14; c.beginPath(); c.moveTo(sx,sy); c.quadraticCurveTo(ex*.5,sy-40*out,ex,sy); c.stroke();
+    c.strokeStyle="#ff9ab4"; c.lineWidth=5; c.stroke(); FXM.glow(c,col,14); c.fillStyle="#e0607e"; c.beginPath(); c.ellipse(ex,sy,16,12,0,0,7); c.fill(); c.restore(); },
+  bandages(c,w,h,t,col,R,st){ // faixas de múmia (Amumu): uma faixa lançada (Q) e faixas se desenrolando em espiral (R)
+    const cx=w*.5, cy=h*.56, cloth="#e6dcc0", dark="#a89a74", fade=1-Math.max(0,t-.8)/.2;
+    const strip=(pts,wd)=>{ c.lineCap="round"; c.lineJoin="round"; c.strokeStyle=dark; c.lineWidth=wd+3; c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p)); c.stroke();
+      c.strokeStyle=cloth; c.lineWidth=wd; c.stroke(); c.strokeStyle="rgba(120,100,70,.55)"; c.lineWidth=1; c.setLineDash([2,7]); c.stroke(); c.setLineDash([]); };
+    c.save(); c.globalAlpha=fade;
+    const q=FXM.ease(Math.min(1,t/.35)), qx=-20+q*(cx+20);   // a faixa lançada, ondulando
+    const qp=[]; for(let x=-20;x<=qx;x+=10) qp.push([x,cy+Math.sin(x*.05-t*14)*10]); if(qp.length>1) strip(qp,9);
+    if(t>.3){ const k=FXM.ease(Math.min(1,(t-.3)/.5)), n=6;   // a maldição: faixas girando para fora
+      for(let i=0;i<n;i++){ const base=i/n*Math.PI*2+t*2, pts=[];
+        for(let f=0;f<=1;f+=.05){ const r=f*Math.min(w,h)*.55*k, a=base+f*2.4; pts.push([cx+Math.cos(a)*r*1.4,cy+Math.sin(a)*r*.8+Math.sin(f*12+t*10)*4]); }
+        strip(pts,7); }
+      FXM.glow(c,col,30); c.globalAlpha=fade*.5*(1-k*.5); c.fillStyle=col; c.beginPath(); c.arc(cx,cy,26+k*20,0,7); c.fill(); }
+    c.restore(); },
+  tears(c,w,h,t,col,R,st){ // lágrimas caindo (Amumu)
+    st.e=st.e||Array.from({length:22},()=>({x:R()*w,y:-R()*h*.6,v:2+R()*2.5,s:4+R()*4}));
+    c.save(); FXM.glow(c,col,10); st.e.forEach(d=>{ d.y+=d.v*2.4; if(d.y>h+20) return; c.fillStyle=col; c.globalAlpha=.85;
+      c.beginPath(); c.moveTo(d.x,d.y-d.s*2.2); c.quadraticCurveTo(d.x+d.s,d.y,d.x,d.y+d.s); c.quadraticCurveTo(d.x-d.s,d.y,d.x,d.y-d.s*2.2); c.fill();
+      c.fillStyle="#fff"; c.globalAlpha=.7; c.beginPath(); c.arc(d.x-d.s*.3,d.y,d.s*.25,0,7); c.fill(); }); c.restore(); },
   spider(c,w,h,t,col,R,st){ // patas descendo pelos fios (Elise)
     st.p=st.p||Array.from({length:6},()=>({x:R()*w,d:R()*.3}));
     c.save(); c.strokeStyle=col; FXM.glow(c,col,10); st.p.forEach(p=>{ const k=FXM.ease(Math.max(0,Math.min(1,(t-p.d)/.5))); const y=k*h*.6;
