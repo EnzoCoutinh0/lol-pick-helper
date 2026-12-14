@@ -49,7 +49,7 @@ function drawLiveGame(){
   const st = LG.st;
   if(!st || !st.ok){ body.innerHTML = `<div class="modes-load">${esc((st&&st.msg)||"Esperando os dados da partida…")}</div>`; return; }
   const F = st.farm, L = st.lane, me = st.allies.find(p=>p.me) || {};
-  $("lgSub").textContent = `${st.time} de jogo${st.position?" · "+({TOP:"Topo",JUNGLE:"Selva",MIDDLE:"Meio",BOTTOM:"Atirador",UTILITY:"Suporte"}[String(st.position).toUpperCase()]||st.position):""}${L?` · contra ${L.opp}`:""}`;
+  $("lgSub").textContent = `${st.time} de jogo${st.position?" · "+({TOP:"Topo",JUNGLE:"Selva",MIDDLE:"Meio",BOTTOM:"Atirador",UTILITY:"Suporte"}[String(st.position).toUpperCase()]||st.position):""}${L?` · contra ${L.opp}`:""}${st.posGuess?" · rotas estimadas (a partida não informa)":""}`;
 
   // números grandes
   const tiles = [

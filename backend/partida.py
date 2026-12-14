@@ -30,8 +30,9 @@ class PartidaMixin:
         key = (cid, pos)
         cache = getattr(self, "_assist_bcache", {})
         self._assist_bcache = cache
-        if key in cache:
-            return cache[key]
+        hit = cache.get(key)
+        if hit is not None and (hit[0] is not None or time.time() - hit[1] < 60):
+            return hit[0]  # falha do OP.GG não fica guardada para sempre: tenta de novo depois de 1 minuto
         build = None
         if cid is not None and pos:
             try:
@@ -43,8 +44,49 @@ class PartidaMixin:
                 build = {"core": [i["id"] for i in core_], "next": nxt, "names": names, "boots": boots}
             except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError, KeyError, IndexError):
                 build = None
-        cache[key] = build
+        cache[key] = (build, time.time())
         return build
+
+    API_POS = {"top": "TOP", "jungle": "JUNGLE", "middle": "MIDDLE", "bottom": "BOTTOM", "utility": "UTILITY"}
+
+    def _fill_positions(self, d):
+        """Partidas contra bots, personalizadas e às cegas chegam sem rota nos jogadores. Preenche:
+        a sua com a rota da seleção (ou a principal do campeão) e a dos outros pela rota mais jogada
+        de cada campeão, sem repetir rota no mesmo time. Devolve True se alguma rota foi estimada."""
+        players = d.get("allPlayers") or []
+        if all(p.get("position") for p in players):
+            return False
+        act = livegame._name(d.get("activePlayer") or {})
+        me = next((p for p in players if livegame._name(p) == act), None)
+        mine = str((getattr(self, "_ingame", None) or {}).get("position") or "").lower()
+        if me is not None and not me.get("position"):
+            cid = self._id(me.get("championName") or "")
+            guess = mine or ((self._roles(cid) or [""])[0] if cid is not None else "")
+            me["position"] = self.API_POS.get(guess, "")
+        for team in {p.get("team") for p in players}:
+            side = [p for p in players if p.get("team") == team]
+            taken = {p["position"] for p in side if p.get("position")}
+            todo = [p for p in side if not p.get("position")]
+            prefs = {}
+            for p in todo:
+                cid = self._id(p.get("championName") or "")
+                prefs[id(p)] = [self.API_POS[r] for r in (self._roles(cid) if cid is not None else []) if r in self.API_POS]
+            todo.sort(key=lambda p: len(prefs[id(p)]) or 9)  # quem só joga numa rota escolhe primeiro
+            for rank in range(5):
+                for p in todo:
+                    if p.get("position"):
+                        continue
+                    pr = prefs[id(p)]
+                    if rank < len(pr) and pr[rank] not in taken:
+                        p["position"] = pr[rank]
+                        taken.add(pr[rank])
+            for p in todo:  # sobrou alguém: a primeira rota livre
+                if not p.get("position"):
+                    free = [r for r in self.API_POS.values() if r not in taken]
+                    if free:
+                        p["position"] = free[0]
+                        taken.add(free[0])
+        return True
 
     def _boots_vs(self, enemy_names, default=None):
         """Bota recomendada contra esses campeões, com o nome do item e o motivo."""
@@ -69,9 +111,14 @@ class PartidaMixin:
 
     def assist_state(self):
         """Estado do assistente da partida (chamado pela janelinha a cada 2 s)."""
-        d = livegame.fetch()
+        d = livegame.fetch(timeout=2.5)
+        last = getattr(self, "_assist_last", None)
         if not d:
+            # o jogo às vezes demora a responder (carregando, travadinha): segura o último estado por alguns segundos
+            if last and time.time() - last[0] < 10:
+                return last[1]
             return {"ok": False, "msg": "Esperando uma partida de Summoner's Rift começar."}
+        guessed = self._fill_positions(d)
         act = d.get("activePlayer") or {}
         me = next((p for p in d.get("allPlayers") or [] if livegame._name(p) == livegame._name(act)), {})
         build = self._assist_build(me.get("championName"), me.get("position"))
@@ -83,6 +130,8 @@ class PartidaMixin:
                    "dmg_of": {p.get("championName"): self._dmg(self._id(p.get("championName") or "")) for p in d.get("allPlayers") or []}}
         st = livegame.compute(d, build, counter, self._item_tree())
         if not st:
+            if last and time.time() - last[0] < 10:
+                return last[1]
             return {"ok": False, "msg": "Lendo a partida…"}
         for side in ("allies", "enemies"):
             for p in st[side]:
@@ -106,12 +155,14 @@ class PartidaMixin:
                     st["lane"]["predGames"] = vs[0]
             except Exception:
                 core.log_swallowed()
-        return {"ok": True, **st, "theme": self._cfg.get("theme", "padrao"),
+        out = {"ok": True, **st, "posGuess": guessed, "theme": self._cfg.get("theme", "padrao"),
                 "palette": {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if k.startswith("--")}
                 if self._cfg.get("theme") == "skin" else None, "imgBase": self._images.base,
                 "auto": bool(self._cfg.get("assist_auto", True)),
                 "sections": self._cfg.get("assist_sections") or list(self.ASSIST_SECTIONS),
                 "compact": bool(self._cfg.get("assist_compact"))}
+        self._assist_last = (time.time(), out)
+        return out
 
     def tab_down(self):
         """Tab apertado com o jogo em primeiro plano (para mostrar o placar de ouro na janelinha)."""

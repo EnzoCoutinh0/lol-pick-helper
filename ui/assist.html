@@ -150,7 +150,7 @@ function render(){
   const sw=mb?`<select class="bsel" id="bsel" title="Trocar a build desta partida"><option value="">Automática</option>${(mb.options||[]).map(o=>`<option value="${esc(o.id)}"${S.pick===o.id?" selected":""}>${esc(o.title)}</option>`).join("")}<option value="opgg"${S.pick==="opgg"?" selected":""}>Build do OP.GG</option></select>`:"";
   const mine=mb&&mb.items&&mb.items.length?`<div class="card"><h4 class="bh">${esc(mb.title||"Sua build")}${sw}</h4>${mb.auto&&mb.why?`<p class="note" style="text-align:left;margin:-2px 0 5px">Escolhida sozinha: ${esc(mb.why)}.</p>`:""}<div class="mine-its">${(()=>{ let nextSet=false; return mb.items.map((i,k)=>{ const got=haveIds.has(i.id); const nx=!got&&!nextSet; if(nx) nextSet=true;
       return `<span class="mi${got?" got":""}${nx?" next":""}" title="${esc(i.name||"")}"><img src="${esc(itemImg(i.id))}" alt="" onerror="this.style.visibility='hidden'"><i>${k+1}</i></span>`; }).join(""); })()}</div></div>`:"";
-  $("main").innerHTML=`${on("obj")?`<div class="card"><h4>Objetivos e farm</h4><div class="obj">${obj}</div>${farm?`<div style="margin-top:6px">${farm}</div>`:""}</div>`:""}
+  const html=`${on("obj")?`<div class="card"><h4>Objetivos e farm</h4><div class="obj">${obj}</div>${farm?`<div style="margin-top:6px">${farm}</div>`:""}</div>`:""}
     ${on("lane")&&lane?`<div class="card"><h4>Seu confronto agora</h4>${lane}</div>`:""}
     ${on("gold")?`<div class="card"><h4>Ouro (pelos itens) <small class="hint">segure Tab no jogo para ver o placar de ouro</small></h4>${gold}</div>`:""}
     ${on("items")?mine:""}
@@ -158,6 +158,8 @@ function render(){
     ${on("plan")&&plan?`<div class="card"><h4>Item em construção</h4>${plan}</div>`:""}
     ${on("items")&&!mine&&(opts||def)?`<div class="card"><h4>Opções de item da build</h4>${opts}${def}<p class="note" style="margin-top:6px">Opções da build mais comum do campeão. A escolha é sua.</p></div>`:""}
     ${on("players")?`<div class="card"><h4>Jogadores</h4><div class="two"><div>${st.allies.map(pl).join("")}</div><div>${st.enemies.map(pl).join("")}</div></div></div>`:""}`;
+  // nada nas seções escolhidas ainda (começo da partida, sem build carregada): diz isso em vez de ficar em branco
+  $("main").innerHTML=html.trim()?html:`<p class="wait">${on("items")||on("plan")?"Sua build aparece aqui assim que os dados do campeão carregarem. O item em construção aparece quando você comprar o primeiro componente.":"Nada para mostrar nessas seções ainda."}</p>`;
   fit();
 }
 

@@ -1718,7 +1718,7 @@ body.fx-min .card,body.fx-min .panel,body.fx-min .cp-hero,body.fx-min .mc{box-sh
 .lg-it{width:32px;height:32px;border-radius:7px;overflow:hidden;flex:none;border:1px solid var(--line);background:var(--deep2)}
 .lg-it img{width:100%;height:100%;display:block}.lg-it.lg-sm{width:24px;height:24px;border-radius:5px}.lg-it.lg-big{width:52px;height:52px;border-radius:11px;border-color:var(--gold-dim)}
 .lg-it .ini{display:grid;place-items:center;height:100%;font-size:10px;color:var(--muted)}
-.lg-first{display:flex;gap:12px;align-items:center;margin-bottom:10px}.lg-first>div{display:grid;gap:1px;flex:1}.lg-first small{font-size:11.5px;color:var(--muted)}.lg-first b{font-size:15px}
+.lg-first{display:flex;gap:12px;align-items:center;margin-bottom:10px}.lg-first>div:not(.lg-it){display:grid;gap:1px;flex:1}.lg-first small{font-size:11.5px;color:var(--muted)}.lg-first b{font-size:15px}
 .lg-row{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}.lg-row small{width:100%;font-size:11.5px;color:var(--muted)}
 .lg-boots{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .lg-boots small{font-size:11.5px;color:var(--muted);display:block}.lg-boots p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
@@ -2077,3 +2077,11 @@ main::before{will-change:auto}
 #intro .intro-title{background:none;-webkit-text-fill-color:initial;color:inherit}
 #intro .intro-name{background:linear-gradient(180deg,#F0E6D2,#C8AA6E 60%,#A07B38);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 #intro .intro-name:has(.in-c){background:none}
+
+/* fotos e ícones dentro das molduras: sempre do tamanho da moldura (sem isso a imagem de 120 px aparecia
+   inteira dentro de uma caixa de 32 px e só o canto de cima ficava visível). :where não pesa: as regras
+   específicas de cada tela continuam valendo */
+:where(.face,.pic,.ch-img,.mc-pic,.sk-key,.skp-i,.it,.item,.rune,.spell,.lg-it,.si,.cb-champ,.vs-chip)>img{width:100%;height:100%;display:block;object-fit:cover}
+:where(.face,.lg-it,.si){overflow:hidden}
+.exo-f .si,.exo-f .it{width:28px;height:28px;flex:none;border-radius:6px}
+:where(.si){width:28px;height:28px;flex:none}
