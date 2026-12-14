@@ -1632,3 +1632,24 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .fb-row{display:flex;justify-content:flex-end;gap:8px;align-items:center}
 .fb-row .rp-sub{margin:0 auto 0 0}
 .cr-fb{margin-top:10px}
+
+/* ---------- ordem de habilidades (5.10) ---------- */
+.skp{display:flex;align-items:stretch;gap:8px;margin:2px 0 4px;flex-wrap:wrap}
+.skp-i{--c:var(--line);position:relative;display:grid;grid-template-columns:40px auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;
+  padding:6px 12px 6px 6px;border-radius:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,var(--deep)),var(--deep));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);min-width:0}
+.skp-i img{grid-row:1/3;width:40px;height:40px;border-radius:9px;object-fit:cover;display:block;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 70%,transparent)}
+.skp-i b{font:700 15px var(--display);color:var(--c);line-height:1}
+.skp-i small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.skp-i:not(:has(img)){grid-template-columns:auto;padding:8px 14px}.skp-i:not(:has(img)) b{font-size:18px}
+.skp-i.k-Q{--c:#5BA8FF}.skp-i.k-W{--c:#2FD4C0}.skp-i.k-E{--c:#C38BFF}.skp-i.k-R{--c:#F2C94C}
+.skp-arrow{align-self:center;width:8px;height:8px;border-top:2px solid var(--gold-dim);border-right:2px solid var(--gold-dim);transform:rotate(45deg);margin:0 2px}
+.skp-hint{margin:0 0 12px;font-size:11.5px;color:var(--muted)}
+.skx{display:grid;grid-template-columns:30px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:center;max-width:560px}
+.skx-corner{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.skx-lv{font:600 10px var(--display);color:var(--muted);text-align:center;opacity:.7}.skx-lv.ult{color:var(--gold);opacity:1}
+.skx-key .sk-key,.skx-key .sk-key.sk-img{width:28px;height:28px}
+.skx-cell{aspect-ratio:1;max-height:28px;border-radius:5px;background:color-mix(in srgb,var(--deep) 70%,transparent);border:1px solid color-mix(in srgb,var(--line) 55%,transparent);
+  display:grid;place-items:center;font:700 11px var(--display);color:#08131F;min-width:0}
+.skx-cell.on{border-color:transparent;box-shadow:inset 0 -2px 0 #0003}
+.skx-cell.on.k-Q{background:#5BA8FF}.skx-cell.on.k-W{background:#2FD4C0}.skx-cell.on.k-E{background:#C38BFF}.skx-cell.on.k-R{background:#F2C94C}
+.cp-hero.reveal ~ .cp-grid .skx-cell.on{animation:skIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--d) * 30ms + .4s)}

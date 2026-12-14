@@ -32,7 +32,7 @@ function modeHtml(L){
         <section class="cp-box">
           ${L.mode==="mayhem" ? "" : `<h3>Runas</h3>${runePageHtml(b.rune_page,true)}${b.rune_page?`<p class="rp-sub">${runeNames(b.rune_page)}</p>`:""}`}
           ${b.spells?`<h3 style="margin-top:${L.mode==="mayhem"?0:16}px">Feitiços</h3><div class="cp-spell best">${spellsHtml(b.spells)}<span class="cp-wr">${pct1(b.spells.win,b.spells.play)}</span><small>${(b.spells.play||0).toLocaleString("pt-BR")} jogos</small></div><p class="rp-sub">A dupla de feitiços com melhor resultado para ${esc(ic.name)} no ${esc(L.modeLabel)}.</p>`:""}
-          ${b.skills&&b.skills.length?`<h3 style="margin-top:16px">Habilidades</h3><div class="cp-prio">${b.skills.map((k,i)=>(i?'<span class="arrow">›</span>':"")+`<span class="sk-key k-${k}">${k}</span>`).join("")}<small>ordem para maximizar</small></div>`:""}
+          ${b.skills&&b.skills.length?`<h3 style="margin-top:16px">Habilidades</h3>${skillPrio(b.skills, b.abilities)}`:""}
         </section>
       </div>`;
     }

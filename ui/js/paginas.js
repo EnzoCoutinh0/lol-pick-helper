@@ -84,8 +84,18 @@ function skKey(k, ab){
 }
 function skillGrid(order, ab){
   if(!order || !order.length) return "";
-  const keys = ["Q","W","E","R"];
-  return `<div class="cp-skills" role="table" aria-label="Ordem de habilidades">${keys.map(k=>`<div class="sk-row" role="row">${skKey(k,ab)}${ab&&ab[k]?`<span class="sk-name">${esc(ab[k].name)}</span>`:""}${order.map((o,i)=>`<span class="sk-cell${o===k?" on k-"+k:""}" role="cell" style="--d:${i}">${o===k?i+1:""}</span>`).join("")}</div>`).join("")}</div>`;
+  const keys = ["Q","W","E","R"], n = Math.min(order.length, 18);
+  const head = `<span class="skx-corner">Nível</span>${order.slice(0,n).map((_,i)=>`<span class="skx-lv${[5,10,15].includes(i)?" ult":""}">${i+1}</span>`).join("")}`;
+  const rows = keys.map(k=>`<span class="skx-key">${skKey(k,ab)}</span>${order.slice(0,n).map((o,i)=>`<span class="skx-cell${o===k?" on k-"+k:""}" style="--d:${i}" ${o===k?`title="Nível ${i+1}: ${k}"`:""}>${o===k?i+1:""}</span>`).join("")}`).join("");
+  return `<div class="skx" role="table" aria-label="Ordem de habilidades nível a nível" style="--n:${n}">${head}${rows}</div>`;
+}
+/* prioridade para maximizar: cartões com ícone, tecla e nome da habilidade */
+function skillPrio(skills, ab){
+  if(!skills || !skills.length) return "";
+  const item = k => { const a = ab && ab[k];
+    return `<div class="skp-i k-${k}">${a?`<img src="${esc(a.img)}" alt="" onerror="this.remove()">`:""}<b>${k}</b>${a?`<small>${esc(a.name)}</small>`:""}</div>`; };
+  return `<div class="skp" aria-label="Ordem para maximizar">${skills.map((k,i)=>(i?'<span class="skp-arrow" aria-hidden="true"></span>':"")+item(k)).join("")}</div>
+    <p class="skp-hint">Ordem para maximizar as habilidades</p>`;
 }
 function counterList(rows, good){
   if(!rows || !rows.length) return `<p class="rp-sub">Sem dados suficientes.</p>`;
@@ -124,7 +134,7 @@ function champHtml(d){
       ${spells.map(s=>`<div class="cp-spell${s===sp?" best":""}">${spellsHtml(s)}<span class="cp-wr">${pct1(s.win,s.play)}</span><small>${s.play.toLocaleString("pt-BR")} jogos</small></div>`).join("")||'<p class="rp-sub">Sem dados.</p>'}
       ${sp?applyBtns(null, sp, c.name):""}
       <h3 style="margin-top:18px">Habilidades</h3>
-      ${d.skills&&d.skills.length?`<div class="cp-prio">${d.abilities&&d.abilities.P?`<span class="sk-key sk-img k-P" title="Passiva: ${esc(d.abilities.P.name)}"><img src="${esc(d.abilities.P.img)}" alt="" onerror="this.remove()"><i>P</i></span>`:""}${d.skills.map((k,i)=>(i?'<span class="arrow">›</span>':"")+skKey(k,d.abilities)).join("")}<small>ordem para maximizar</small></div>`:""}
+      ${skillPrio(d.skills, d.abilities)}
       ${skillGrid(d.skill_order, d.abilities)}
     </section>
     <section class="cp-box cp-items"><h3>Itens</h3>
