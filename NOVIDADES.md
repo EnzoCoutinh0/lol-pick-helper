@@ -1,3 +1,7 @@
+## Novidades da versão 6.0.3
+
+- Removidas as animações por campeão da versão 6.0.2. A tela Campeões volta a mostrar o efeito de antes ao escolher um campeão.
+
 ## Novidades da versão 6.0.2
 
 - Animação própria para cada um dos 173 campeões na tela Campeões: fica ligada no perfil do campeão escolhido e acende ao passar o mouse nos cards da grade.
