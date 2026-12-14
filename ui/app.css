@@ -2010,3 +2010,7 @@ body:has(#cbDlg) .picker{z-index:95}body:has(#cbDlg) #scrim.on{z-index:90}
 .rb-shards{display:flex;gap:5px}
 .rb-sh{flex:1;padding:6px 4px;border-radius:9px;border:1px solid var(--hair);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;line-height:1.2}
 .rb-sh.on{color:var(--parch);border-color:color-mix(in srgb,var(--tc) 60%,transparent);background:color-mix(in srgb,var(--tc) 14%,transparent)}
+.fg-n.can>.it{box-shadow:0 0 0 2px var(--gold),0 0 18px color-mix(in srgb,var(--gold) 50%,transparent);animation:fgPulse 1.2s ease-in-out infinite}
+@keyframes fgPulse{50%{box-shadow:0 0 0 2px var(--gold),0 0 6px transparent}}
+.fg-comb{margin:4px 0 2px;padding:4px 10px;font-size:11.5px}
+.fg-fee{display:block;font-size:10px;color:var(--muted)}

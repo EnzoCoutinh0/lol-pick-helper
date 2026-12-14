@@ -183,62 +183,67 @@ async function renderTftItems(){
 /* minigame: monte o item */
 function forgeTargets(){ const by=S.it.by; return S.it.data.items.filter(i=>i.mode==="sr"&&!i.into.length&&i.from.length>=2&&i.from.every(f=>by[f])&&i.cls!=="botas"&&i.cls!=="inicial"); }
 function forgeTree(id, acc=new Set()){ const it=S.it.by[id]; if(!it) return acc; for(const f of it.from){ acc.add(f); forgeTree(f, acc); } return acc; }
+function forgeLeaves(id, out=[]){ const it=S.it.by[id]; if(!it) return out; if(!it.from.length) out.push(id); else for(const f of it.from) forgeLeaves(f, out); return out; }
 function forgeNew(){
-  const T=forgeTargets(); if(!T.length) return null;
-  const t=T[Math.floor(Math.random()*T.length)], tree=[...forgeTree(t.id)];
-  const comps=S.it.data.items.filter(i=>i.mode==="sr"&&i.cls==="componente"&&!tree.includes(i.id));
-  const decoys=[]; while(decoys.length<Math.min(7,comps.length)){ const c=comps[Math.floor(Math.random()*comps.length)]; if(!decoys.includes(c.id)) decoys.push(c.id); }
-  const shop=[...tree, ...decoys].sort(()=>Math.random()-.5);
+  const T=forgeTargets().filter(t=>t.from.some(f=>S.it.by[f]&&S.it.by[f].from.length));  // com pelo menos um item intermediário
+  const pool=T.length?T:forgeTargets(); if(!pool.length) return null;
+  const t=pool[Math.floor(Math.random()*pool.length)], leaves=[...new Set(forgeLeaves(t.id))];
+  // a loja só vende os itens básicos (sem receita): o resto você monta combinando as peças
+  const basics=S.it.data.items.filter(i=>i.mode==="sr"&&!i.from.length&&i.into.length&&i.cost>0&&!leaves.includes(i.id)&&i.cls!=="botas");
+  const decoys=[]; while(decoys.length<Math.min(6,basics.length)){ const c=basics[Math.floor(Math.random()*basics.length)]; if(!decoys.includes(c.id)) decoys.push(c.id); }
+  const shop=[...leaves, ...decoys].sort((x,y)=>S.it.by[x].cost-S.it.by[y].cost);
   return {target:t.id, shop, inv:[], gold:t.cost, spent:0, wrong:0, t0:Date.now(), done:false};
 }
-function forgePrice(F, id){
-  // como na loja: o preço cai pelo valor dos componentes da receita que você já tem
-  const by=S.it.by, it=by[id], pool=[...F.inv], used=[];
-  let disc=0; for(const f of it.from){ const k=pool.indexOf(f); if(k>=0){ pool.splice(k,1); used.push(f); disc+=by[f].cost; } else { const sub=by[f]; if(sub) for(const g of sub.from){ const j=pool.indexOf(g); if(j>=0){ pool.splice(j,1); used.push(g); disc+=by[g].cost; } } } }
-  return {price:it.cost-disc, used};
+/* combinar: precisa de todas as peças da receita no inventário e do ouro da combinação */
+function forgeFee(id){ const by=S.it.by, it=by[id]; return it.cost-it.from.reduce((a,f)=>a+(by[f]?by[f].cost:0),0); }
+function forgeCanCombine(F, id){
+  const it=S.it.by[id]; if(!it||!it.from.length) return false;
+  const pool=[...F.inv]; for(const f of it.from){ const k=pool.indexOf(f); if(k<0) return false; pool.splice(k,1); }
+  return F.gold>=forgeFee(id);
 }
-function forgeBuy(F, id){
-  const {price, used}=forgePrice(F, id);
-  for(const u of used){ const k=F.inv.indexOf(u); if(k>=0) F.inv.splice(k,1); }
-  F.inv.push(id); F.gold-=price;
-  forgeFinish(F);
+function forgeCombine(F, id){
+  if(!forgeCanCombine(F,id)) return false;
+  for(const f of S.it.by[id].from){ F.inv.splice(F.inv.indexOf(f),1); }
+  F.inv.push(id); F.gold-=forgeFee(id);
+  if(id===F.target){ F.done=true; F.secs=Math.round((Date.now()-F.t0)/1000); }
+  return true;
 }
+function forgePrice(F, id){ return {price:S.it.by[id].cost, used:[]}; }
+function forgeBuy(F, id){ F.inv.push(id); F.gold-=S.it.by[id].cost; }
 function forgeMissingGold(F){
-  const by=S.it.by, t=by[F.target], pool=[...F.inv];
+  const t=S.it.by[F.target], pool=[...F.inv];
   for(const f of t.from){ const k=pool.indexOf(f); if(k<0) return 0; pool.splice(k,1); }
-  const fee=t.cost-t.from.reduce((a,f)=>a+(by[f]?by[f].cost:0),0);
-  return Math.max(0, fee-F.gold);
+  return Math.max(0, forgeFee(t.id)-F.gold);
 }
-function forgeFinish(F){
-  // o item final se completa quando você tem todas as peças dele e o ouro da combinação
-  if(F.done) return;
-  const by=S.it.by, t=by[F.target], pool=[...F.inv]; let ok=true;
-  for(const f of t.from){ const k=pool.indexOf(f); if(k<0){ ok=false; break; } pool.splice(k,1); }
-  const fee=t.cost-t.from.reduce((a,f)=>a+(by[f]?by[f].cost:0),0);
-  if(ok && F.gold>=fee){ F.inv=[...pool, t.id]; F.gold-=fee; F.done=true; F.secs=Math.round((Date.now()-F.t0)/1000); }
-}
+function forgeFinish(F){}
 function renderForge(){
   const box=$("itemsOut"), by=S.it.by;
   if(!S.forge||S.forge.next){ const st=S.forge?S.forge.stats:{rounds:0,ok:0,streak:0,best:0}; S.forge=forgeNew(); if(!S.forge){ box.innerHTML=itemsTabs()+`<p class="cmp-empty">Sem itens para o jogo.</p>`; bindItemsCommon(box); return; } S.forge.stats=st; }
   const F=S.forge, t=by[F.target];
   let best=0; try{ best=+localStorage.getItem("lph_forge_best")||0; }catch(e){}
-  const node=(id,depth=0)=>{ const it=by[id]; if(!it) return ""; const have=F.inv.includes(id)||F.done&&id===F.target;
-    return `<div class="fg-n${have?" have":""}" style="--d:${depth}">${F.done||depth===0||have?itemPic({id,name:it.name}):`<div class="it fg-q" title="Descubra qual item vai aqui">?</div>`}<span>${F.done||depth===0||have?esc(it.name):"???"}</span><em>${it.cost.toLocaleString("pt-BR")}</em>${it.from.length?`<div class="fg-kids">${it.from.map(f=>node(f,depth+1)).join("")}</div>`:""}</div>`; };
+  const node=(id,depth=0,up=false)=>{ const it=by[id]; if(!it) return ""; const have=up||F.inv.includes(id)||F.done&&id===F.target;
+    const can=!have&&!F.done&&forgeCanCombine(F,id), show=F.done||depth===0||have||can;
+    return `<div class="fg-n${have?" have":""}${can?" can":""}" style="--d:${depth}">${show?itemPic({id,name:it.name}):`<div class="it fg-q" title="Descubra qual item vai aqui">?</div>`}<span>${show?esc(it.name):"???"}</span><em>${it.cost.toLocaleString("pt-BR")}</em>
+      ${it.from.length&&!have&&!F.done?`<small class="fg-fee">${can?"":"Combinar: +"+forgeFee(id).toLocaleString("pt-BR")}</small>`:""}${can?`<button class="btn primary fg-comb" data-fcomb="${id}">Combinar (+${forgeFee(id).toLocaleString("pt-BR")})</button>`:""}
+      ${it.from.length?`<div class="fg-kids">${it.from.map(f=>node(f,depth+1,have&&depth>0||up)).join("")}</div>`:""}</div>`; };
   box.innerHTML=`${itemsTabs()}<div class="forge">
-    <div class="fg-head"><div><h2>Monte o item</h2><p class="rp-sub">Compre as peças certas com o ouro exato. Como na loja do jogo, um item intermediário fica mais barato quando você já tem os componentes dele, e o item final se completa quando você tem todas as peças.</p></div>
+    <div class="fg-head"><div><h2>Monte o item</h2><p class="rp-sub">A loja só vende os itens básicos. Compre as peças certas e combine na árvore: dois básicos viram um item intermediário, e os intermediários viram o item final. Cada combinação custa o ouro da receita, e o ouro é exato.</p></div>
       <div class="fg-score"><div><b>${F.stats.ok}/${F.stats.rounds}</b><small>Acertos</small></div><div><b>${F.stats.streak}</b><small>Sequência</small></div><div><b>${best}</b><small>Recorde</small></div></div></div>
     <div class="fg-grid"><div class="panel fg-target"><small>Objetivo</small>${itemPic({id:t.id,name:t.name})}<b>${esc(t.name)}</b><span class="it-s">${esc(shortStats(t))}</span>
         <div class="fg-gold"><span>Ouro</span><b class="${F.gold<0?"bad-t":""}">${F.gold.toLocaleString("pt-BR")}</b></div>
         <div class="fg-tree">${node(t.id)}</div>
         ${!F.done&&forgeMissingGold(F)?`<p class="bad-t">Você tem todas as peças, mas faltam ${forgeMissingGold(F).toLocaleString("pt-BR")} de ouro para combinar: venda o que não faz parte da receita.</p>`:""}${F.done?`<p class="good-t">Montou em ${F.secs}s${F.wrong?` com ${F.wrong} compra(s) errada(s)`:" sem errar"}!</p><button class="btn primary" id="fgNext">Próximo item</button>`:`<button class="link" id="fgSkip">Pular este item</button>`}</div>
-      <div><div class="panel"><h3>Loja</h3><div class="fg-shop">${F.shop.map(id=>{ const it=by[id], pr=forgePrice(F,id).price; return `<button class="it-c" data-fbuy="${id}" ${F.done||pr>F.gold||F.inv.length>=6&&pr===it.cost?"disabled":""} title="${esc(it.name)}${pr<it.cost?` (com desconto pelos componentes que você já tem)`:""}">${itemPic({id,name:it.name})}<small>${esc(it.name)}</small><em>${pr<it.cost?`<s>${it.cost.toLocaleString("pt-BR")}</s> `:""}${pr.toLocaleString("pt-BR")}</em></button>`; }).join("")}</div></div>
+      <div><div class="panel"><h3>Loja</h3><div class="fg-shop">${F.shop.map(id=>{ const it=by[id], pr=forgePrice(F,id).price; return `<button class="it-c" data-fbuy="${id}" ${F.done||pr>F.gold||F.inv.length>=6?"disabled":""} title="${esc(it.name)}${pr<it.cost?` (com desconto pelos componentes que você já tem)`:""}">${itemPic({id,name:it.name})}<small>${esc(it.name)}</small><em>${pr<it.cost?`<s>${it.cost.toLocaleString("pt-BR")}</s> `:""}${pr.toLocaleString("pt-BR")}</em></button>`; }).join("")}</div></div>
         <div class="panel"><h3>Seu inventário <small class="rp-sub">clique para vender</small></h3><div class="fg-inv">${[0,1,2,3,4,5].map(k=>{ const id=F.inv[k]; return id?`<button class="fg-slot" data-fsell="${k}" title="Vender ${esc(by[id].name)}">${itemPic({id,name:by[id].name})}</button>`:`<span class="fg-slot"></span>`; }).join("")}</div></div></div></div></div>`;
   bindItemsCommon(box);
-  box.querySelectorAll("[data-fbuy]").forEach(b=>b.onclick=()=>{ const id=+b.dataset.fbuy; if(F.inv.length>=6&&!forgePrice(F,id).used.length){ toast("Inventário cheio: venda algo."); return; }
-    if(!forgeTree(F.target).has(id)) F.wrong++; forgeBuy(F, id);
+  box.querySelectorAll("[data-fbuy]").forEach(b=>b.onclick=()=>{ const id=+b.dataset.fbuy; if(F.inv.length>=6){ toast("Inventário cheio: combine ou venda algo."); return; }
+    if(!forgeLeaves(F.target).includes(id)) F.wrong++; if(F.gold<by[id].cost){ toast("Ouro insuficiente."); return; } forgeBuy(F, id);
     if(F.done){ F.stats.rounds++; F.stats.ok++; F.stats.streak++; const pts=F.stats.streak; try{ if(pts>best) localStorage.setItem("lph_forge_best",String(pts)); }catch(e){} }
     renderForge(); });
   box.querySelectorAll("[data-fsell]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.fsell, id=F.inv[k]; F.inv.splice(k,1); F.gold+=by[id].cost; forgeFinish(F);
+    if(F.done){ F.stats.rounds++; F.stats.ok++; F.stats.streak++; try{ const best=+localStorage.getItem("lph_forge_best")||0; if(F.stats.streak>best) localStorage.setItem("lph_forge_best",String(F.stats.streak)); }catch(e){} }
+    renderForge(); });
+  box.querySelectorAll("[data-fcomb]").forEach(b=>b.onclick=()=>{ if(!forgeCombine(F,+b.dataset.fcomb)) return; sfx&&sfx("ping");
     if(F.done){ F.stats.rounds++; F.stats.ok++; F.stats.streak++; try{ const best=+localStorage.getItem("lph_forge_best")||0; if(F.stats.streak>best) localStorage.setItem("lph_forge_best",String(F.stats.streak)); }catch(e){} }
     renderForge(); });
   const nx=$("fgNext"); if(nx) nx.onclick=()=>{ S.forge.next=true; renderForge(); };
