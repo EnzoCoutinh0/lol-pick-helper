@@ -326,7 +326,9 @@ window.__repaint=()=>{ const v=document.querySelector(".view.on"); if(!v) return
 window.__relayout=()=>{ S.lastLiveKey=""; renderView(); window.__repaint(); document.body.style.transform="translateZ(0)"; requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.style.transform="";})); };
 window.addEventListener("resize",()=>{ clearTimeout(S._rz); S._rz=setTimeout(()=>window.__relayout(),120); });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(()=>window.__relayout(),150); });
-function applyCompact(on){ document.body.classList.toggle("compact", !!on); if(on){ show("live"); $("v-live").scrollTop=0; } }
+// modo tela de toque (antigo modo compacto): todas as telas, navegação embaixo e alvos grandes para o dedo
+function applyCompact(on){ document.body.classList.remove("compact"); document.body.classList.toggle("touch", !!on);
+  const b=$("compactBtn"); if(b){ b.setAttribute("aria-pressed", String(!!on)); b.querySelector(".tip").textContent = on ? "Sair do modo toque" : "Tela de toque"; } }
 async function setCompact(on){
   // animação: a janela "dobra" para o tamanho pequeno ou "abre" de volta
   document.body.classList.remove("cmp-in","cmp-out"); void document.body.offsetWidth;
@@ -335,7 +337,7 @@ async function setCompact(on){
   applyCompact(on); await api("set_compact", on);
   setTimeout(() => document.body.classList.remove("cmp-in","cmp-out"), 600);
 }
-$("compactBtn").addEventListener("click", () => setCompact(true));
+$("compactBtn").addEventListener("click", () => setCompact(!document.body.classList.contains("touch")));
 $("expandBtn").addEventListener("click", () => setCompact(false));
 
 /* ---------------- início ---------------- */

@@ -262,14 +262,14 @@ class PatchMixin:
             return True
 
     def set_compact(self, on):
-        """Janela pequena só com a recomendação (ou de volta ao tamanho normal)."""
+        """Modo tela de toque (no tamanho das telinhas de 7"–10") ou de volta ao tamanho normal."""
         with self._lock:
             self._cfg["compact"] = bool(on)
             self._save()
         win = self._window
         if win is None:
             return True
-        wdt, hgt = (420, 680) if on else (1080, 760)
+        wdt, hgt = (1024, 600) if on else (1080, 760)
         try:
             import ctypes
             sw, sh = (ctypes.windll.user32.GetSystemMetrics(0), ctypes.windll.user32.GetSystemMetrics(1)) if os.name == "nt" else (1920, 1080)

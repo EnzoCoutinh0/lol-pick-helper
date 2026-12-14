@@ -306,10 +306,10 @@ function sfx(kind){
   else { tone(988,0,.18,"sine",.5); }
 }
 document.addEventListener("keydown", e=>{
-  if(e.key==="Escape" && document.body.classList.contains("compact")){ setCompact(false); return; }
+  if(e.key==="Escape" && document.body.classList.contains("touch") && !document.querySelector(".prof-dlg,#cbDlg,[role=dialog]:not([hidden])")){ setCompact(false); return; }
   if(!e.ctrlKey || e.altKey) return;
   const k=e.key.toLowerCase();
   if(k==="r"){ e.preventDefault(); const b=[...document.querySelectorAll(".view.on .btn")].find(x=>x.textContent.includes("Aplicar runas")); if(b) b.click(); else toast("Nenhuma página de runas na tela agora.", true); }
   else if(k==="t"){ e.preventDefault(); api("open_tft_overlay"); }
-  else if(k==="m"){ e.preventDefault(); setCompact(!document.body.classList.contains("compact")); }
+  else if(k==="m"){ e.preventDefault(); setCompact(!document.body.classList.contains("touch")); }
 });
