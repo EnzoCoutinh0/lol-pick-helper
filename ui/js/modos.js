@@ -298,11 +298,7 @@ function waitingHtml(){
       <p>${lg.recommended?(lg.followed?"Você seguiu a recomendação.":`A recomendação era ${esc(lg.recommended.name)}.`):""}${lg.lane?` Adversário de rota: ${esc(lg.lane.name)}.`:""} <button class="link" style="color:var(--gold)" onclick="show('history')">Ver histórico</button></p>
       ${postGameHtml(lg)}</div></div>` : "";
   return `<div class="view-head"><div></div><div class="status-line">${esc(S.state?S.state.status.text:"")}</div></div>
-    <div class="waiting">${last}<div class="orb" aria-hidden="true"><svg viewBox="0 0 170 170">
-      <g class="r1"><circle cx="85" cy="85" r="80" fill="none" stroke="#C8AA6E" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="40 10 4 10"/></g>
-      <g class="r2"><path d="M85 14 146 49.5v71L85 156 24 120.5v-71z" fill="none" stroke="#C8AA6E" stroke-opacity=".8" stroke-width="2"/></g>
-      <g class="r3"><circle cx="85" cy="85" r="52" fill="none" stroke="#2FD4C0" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="2 7"/><circle cx="85" cy="33" r="4" fill="#9FFFF2" style="filter:drop-shadow(0 0 6px #2FD4C0)"/></g>
-    </svg><div class="heart"></div></div>${meHtml()}<h2>Esperando a seleção de campeões</h2>
+    <div class="waiting">${last}<div class="orb" aria-hidden="true">${crestSvg("cw")}</div>${meHtml()}<h2>Esperando a seleção de campeões</h2>
     <p>Deixe esta janela aberta. Quando a seleção começar, ela vem para a frente e mostra o melhor campeão da sua lista contra o time inimigo. Enquanto isso, clique num campeão para ver a história, a região, as relações e quem joga com ele.</p>
     ${groups || `<p>Sua lista está vazia.</p><button class="btn primary" onclick="show('pool')">Adicionar campeões</button>`}</div>`;
 }

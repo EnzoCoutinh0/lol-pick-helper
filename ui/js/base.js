@@ -64,3 +64,18 @@ function scrollToEl(el, {block="start", smooth=false}={}){
   if(block==="center") top -= (box.clientHeight - r.height) / 2 - 12;
   box.scrollTo({top: Math.max(0, top), behavior: smooth ? "smooth" : "auto"});
 }
+
+/* brasão do programa (abertura e tela de espera), no estilo da moldura dourada do cliente do LoL */
+function crestSvg(p){ return `<svg class="crest" viewBox="0 0 200 200" aria-hidden="true">
+  <defs><linearGradient id="${p}Gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0E6D2"/><stop offset=".45" stop-color="#C8AA6E"/><stop offset="1" stop-color="#785A28"/></linearGradient>
+    <radialGradient id="${p}Gem" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#E6FFFE"/><stop offset=".35" stop-color="#0AC8B9"/><stop offset="1" stop-color="#004E6E"/></radialGradient></defs>
+  <circle class="cr-o" cx="100" cy="100" r="92" fill="none" stroke="url(#${p}Gold)" stroke-width="1.2" stroke-opacity=".55"/>
+  <g class="cr-t" stroke="#C8AA6E" stroke-opacity=".45" stroke-width="1.2"><line x1="100" y1="13" x2="100" y2="17" transform="rotate(15 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(30 100 100)"/><line x1="100" y1="13" x2="100" y2="20" transform="rotate(45 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(60 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(75 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(105 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(120 100 100)"/><line x1="100" y1="13" x2="100" y2="20" transform="rotate(135 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(150 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(165 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(195 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(210 100 100)"/><line x1="100" y1="13" x2="100" y2="20" transform="rotate(225 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(240 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(255 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(285 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(300 100 100)"/><line x1="100" y1="13" x2="100" y2="20" transform="rotate(315 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(330 100 100)"/><line x1="100" y1="13" x2="100" y2="17" transform="rotate(345 100 100)"/></g>
+  <circle class="cr-i" cx="100" cy="100" r="78" fill="#0A1428" fill-opacity=".55" stroke="url(#${p}Gold)" stroke-width="3"/>
+  <g class="cr-d" fill="url(#${p}Gold)"><path d="M100 3l6 8-6 8-6-8z"/><path d="M197 100l-8 6-8-6 8-6z"/><path d="M100 197l-6-8 6-8 6 8z"/><path d="M3 100l8-6 8 6-8 6z"/></g>
+  <g class="cr-g">
+    <path d="M100 38l44 62-44 62-44-62z" fill="#091521" stroke="url(#${p}Gold)" stroke-width="3.5" stroke-linejoin="round"/>
+    <path class="cr-gem" d="M100 60l28 40-28 40-28-40z" fill="url(#${p}Gem)"/>
+    <path d="M100 60v80M72 100h56M100 60l-14 40 14 40 14-40z" fill="none" stroke="#E6FFFE" stroke-opacity=".3" stroke-width="1"/>
+  </g>
+</svg>`; }

@@ -1653,3 +1653,32 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .skx-cell.on{border-color:transparent;box-shadow:inset 0 -2px 0 #0003}
 .skx-cell.on.k-Q{background:#5BA8FF}.skx-cell.on.k-W{background:#2FD4C0}.skx-cell.on.k-E{background:#C38BFF}.skx-cell.on.k-R{background:#F2C94C}
 .cp-hero.reveal ~ .cp-grid .skx-cell.on{animation:skIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--d) * 30ms + .4s)}
+
+/* ---------- abertura e brasão (5.10): moldura dourada e cristal hextech ---------- */
+#intro{background:radial-gradient(55% 55% at 50% 45%,#0E1D2E,#010A13 75%)}
+#intro:not(.go) .intro-wrap{visibility:hidden}
+.intro-wrap{display:grid;justify-items:center;gap:20px}
+.crest{width:170px;height:170px;overflow:visible;display:block}
+.crest .cr-g{transform-box:fill-box;transform-origin:center}
+#intro .cr-o{stroke-dasharray:578;stroke-dashoffset:578;animation:crDraw 1s .05s cubic-bezier(.6,0,.2,1) forwards}
+#intro .cr-i{stroke-dasharray:490;stroke-dashoffset:490;animation:crDraw .9s .15s cubic-bezier(.6,0,.2,1) forwards}
+#intro .cr-t{animation:fadeIn .5s .5s both}
+#intro .cr-d{animation:fadeIn .4s .75s both}
+#intro .cr-g{animation:crGem .65s .5s cubic-bezier(.2,1.3,.4,1) both}
+#intro .cr-gem{animation:crShine 1.1s 1.05s ease-out both}
+@keyframes crDraw{to{stroke-dashoffset:0}}
+@keyframes crGem{from{opacity:0;transform:scale(.55) rotate(-45deg)}}
+@keyframes crShine{0%{opacity:.5}40%{opacity:1;filter:brightness(1.6)}100%{opacity:1;filter:none}}
+#intro .intro-title{position:static;font:700 28px var(--display);letter-spacing:.24em;padding-left:.24em;text-align:center;
+  background:linear-gradient(180deg,#F0E6D2,#C8AA6E 60%,#A07B38);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  animation:titleInL .6s .85s ease both}
+.intro-rule{display:flex;align-items:center;justify-content:center;gap:0;margin:10px auto 0;width:220px}
+.intro-rule::before,.intro-rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#C8AA6E)}
+.intro-rule::after{background:linear-gradient(90deg,#C8AA6E,transparent)}
+.intro-rule i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #C8AA6E;margin:0 8px}
+#intro .intro-title small{font:500 12.5px var(--body);letter-spacing:.14em;margin-top:10px;color:#A09B8C;-webkit-text-fill-color:#A09B8C}
+.orb{width:150px;height:150px;margin:4px 0 18px}
+.orb .crest{width:100%;height:100%}
+.orb .cr-gem{animation:gemPulse 4s ease-in-out infinite}
+@keyframes gemPulse{50%{opacity:.78}}
+body.fx-lite .orb .cr-gem{animation:none}
