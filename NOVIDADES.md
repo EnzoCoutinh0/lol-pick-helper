@@ -1,3 +1,8 @@
+## Novidades da versão 6.0.2
+
+- Animação própria para cada um dos 173 campeões na tela Campeões: fica ligada no perfil do campeão escolhido e acende ao passar o mouse nos cards da grade.
+- Cada animação carrega só quando o campeão aparece, para o app continuar leve. Desligadas em "Leves" e "PC fraco".
+
 ## Novidades da versão 6.0.1
 
 **Correções**
