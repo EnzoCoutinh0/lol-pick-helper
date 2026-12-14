@@ -328,8 +328,11 @@ window.__relayout=()=>{ S.lastLiveKey=""; renderView(); window.__repaint(); docu
 window.addEventListener("resize",()=>{ clearTimeout(S._rz); S._rz=setTimeout(()=>window.__relayout(),120); });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(()=>window.__relayout(),150); });
 // modo tela de toque (antigo modo compacto): todas as telas, navegação embaixo e alvos grandes para o dedo
+const TOUCH_SHORT={live:"Seleção",pool:"Sua lista",player:"Jogador",items:"Itens",cbuilds:"Builds",exotic:"Exóticas",champs:"Campeões",provids:"Vídeos",runes:"Runas",compare:"Comparar",tft:"TFT",modes:"Modos",history:"Histórico",settings:"Ajustes"};
 function applyCompact(on){ document.body.classList.remove("compact"); document.body.classList.toggle("touch", !!on);
-  const b=$("compactBtn"); if(b){ b.setAttribute("aria-pressed", String(!!on)); b.querySelector(".tip").textContent = on ? "Sair do modo toque" : "Tela de toque"; } }
+  document.querySelectorAll(".rail .nav[data-view]").forEach(n=>{ const t=n.querySelector(".tip"); if(!t) return; if(!t.dataset.full) t.dataset.full=t.textContent;
+    t.textContent = on && TOUCH_SHORT[n.dataset.view] ? TOUCH_SHORT[n.dataset.view] : t.dataset.full; });
+  const b=$("compactBtn"); if(b){ b.setAttribute("aria-pressed", String(!!on)); b.querySelector(".tip").textContent = on ? "Sair" : "Tela de toque"; } }
 async function setCompact(on){
   // animação: a janela "dobra" para o tamanho pequeno ou "abre" de volta
   document.body.classList.remove("cmp-in","cmp-out"); void document.body.offsetWidth;

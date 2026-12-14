@@ -137,7 +137,8 @@ function applyThemeOnly(l){
 function moveGlider(){
   const g = document.querySelector(".rail .glider"), a = document.querySelector(".nav[aria-current='page']");
   if(!g) return; if(!a){ g.style.opacity=0; return; }
-  g.style.opacity=1; g.style.top = a.offsetTop + "px";
+  // posição e tamanho do próprio botão: o destaque fica sempre centrado no ícone
+  g.style.opacity=1; g.style.top = a.offsetTop + "px"; g.style.left = a.offsetLeft + "px"; g.style.width = a.offsetWidth + "px"; g.style.height = a.offsetHeight + "px";
 }
 new MutationObserver(moveGlider).observe(document.querySelector(".rail"), {attributes:true, subtree:true, attributeFilter:["aria-current"]});
 addEventListener("resize", moveGlider); setTimeout(moveGlider, 50);

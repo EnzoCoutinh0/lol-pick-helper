@@ -1658,8 +1658,8 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 #intro{background:radial-gradient(55% 55% at 50% 45%,#0E1D2E,#010A13 75%)}
 #intro:not(.go) .intro-wrap{visibility:hidden}
 .intro-wrap{display:grid;justify-items:center;gap:20px}
-.crest{width:170px;height:170px;overflow:visible;display:block}
-.crest .cr-g{transform-box:fill-box;transform-origin:center}
+svg.crest{width:170px;height:170px;overflow:visible;display:block}
+svg.crest .cr-g{transform-box:fill-box;transform-origin:center}
 #intro .cr-o{stroke-dasharray:578;stroke-dashoffset:578;animation:crDraw 1s .05s cubic-bezier(.6,0,.2,1) forwards}
 #intro .cr-i{stroke-dasharray:490;stroke-dashoffset:490;animation:crDraw .9s .15s cubic-bezier(.6,0,.2,1) forwards}
 #intro .cr-t{animation:fadeIn .5s .5s both}
@@ -1678,7 +1678,7 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .intro-rule i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #C8AA6E;margin:0 8px}
 #intro .intro-title small{font:500 12.5px var(--body);letter-spacing:.14em;margin-top:10px;color:#A09B8C;-webkit-text-fill-color:#A09B8C}
 .orb{width:150px;height:150px;margin:4px 0 18px}
-.orb .crest{width:100%;height:100%}
+.orb svg.crest{width:100%;height:100%}
 .orb .cr-gem{animation:gemPulse 4s ease-in-out infinite}
 @keyframes gemPulse{50%{opacity:.78}}
 body.fx-lite .orb .cr-gem{animation:none}
@@ -1958,3 +1958,19 @@ body.touch .ch-bar2{top:-16px}
 .cal-days{grid-template-rows:13px repeat(7,13px)}
 .cal-days span:nth-child(1){grid-row:2}.cal-days span:nth-child(3){grid-row:4}.cal-days span:nth-child(5){grid-row:6}.cal-days span:nth-child(7){grid-row:8}
 .cal-days span:nth-child(2n){display:none}
+
+/* ---------- barra lateral centrada (5.10.1) ---------- */
+.rail{align-items:center}
+.rail>*{flex:none}
+.logo{margin:0 auto 12px}
+.rail .glider{border-radius:14px;transition:top .45s cubic-bezier(.3,1.5,.5,1),left .2s,opacity .2s}
+.rail .glider::before{left:-13px;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0}
+.nav[aria-current="page"]{background:transparent}
+.nav[aria-current="page"]::before{display:none}
+.nav svg{display:block;margin:auto}
+/* modo toque: todos os botões cabem na barra de baixo, sem ficar nenhum escondido */
+body.touch .rail{justify-content:space-between;gap:2px;padding:6px 6px}
+body.touch .nav{flex:1 1 0;min-width:0;padding:0 2px}
+body.touch .nav .tip{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+body.touch #compactBtn{margin-left:0}
+@media (max-width:900px){body.touch .nav .tip{display:none}body.touch .nav{height:52px}}
