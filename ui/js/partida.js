@@ -128,3 +128,22 @@ function matchupHelp(m, opp, hard){
     list("Habilidades dele para respeitar", respect) +
     (g ? list("Começo da rota", g.early) + list("Quando trocar", g.trade) + list("Evite", g.avoid) + list("Caçador", g.jungle) : "");
 }
+
+/* runa principal para esta partida (seleção de campeões), olhando os dois times */
+async function loadGameRune(key){
+  S.gr = S.gr || {};
+  let r = S.gr[key];
+  const [champ,pos,opp,en,al] = key.split("|");
+  if(!r){ const box=$("gameRune"); if(box) box.innerHTML=`<h4>Runa para este jogo</h4><p class="rp-sub"><span class="spin"></span> Olhando os dois times…</p>`;
+    try{ r = await api("game_runes", champ, pos, al?al.split(","):[], en?en.split(","):[], opp||null); }catch(e){ r={ok:false}; }
+    S.gr[key] = r; }
+  const box=$("gameRune"); if(!box || box.dataset.key!==key) return;
+  if(!r.ok){ box.innerHTML=""; return; }
+  const p=r.page, k=p.keystone;
+  const bar=(lab,v)=>`<span class="gr-m"><small>${lab}</small><i class="gr-dots">${[-2,-1,0,1,2].map(x=>`<b class="${x<=v&&x>0||(v<0&&x>=v&&x<0)?"on "+(v<0?"neg":"pos"):""}"></b>`).join("")}</i></span>`;
+  box.innerHTML=`<h4><span>Runa para este jogo${r.enemies<5?` <small class="rp-sub">(${r.enemies} de 5 inimigos)</small>`:""}</span>
+      <button class="link" onclick="applyRunes('${reg(p)}',${esc(JSON.stringify(champ))})">Aplicar no jogo</button></h4>
+    <div class="gr"><div class="gr-k">${smallIcon("rune",k.id,k.name,"si")}<div><b>${esc(k.name)}</b><small>${esc(p.secondary&&p.secondary.name||"")} · ${String(r.winrate).replace(".",",")}% de vitória</small></div></div>
+      <div class="gr-bars">${bar("Rota",r.lane)}${bar("Lutas em equipe",r.team)}</div></div>
+    <ul class="gr-why">${r.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>${r.trade?`<p class="gr-trade">${esc(r.trade)}</p>`:""}`;
+}

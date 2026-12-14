@@ -99,3 +99,18 @@ def test_build_exotica():
     assert T.exotic_kind("On-hit", "AP", ["Assassin"])                                          # Katarina on-hit
     assert T.exotic_kind("AD", "AD", ["Fighter"]) is None and T.exotic_kind("AP", "AP", ["Mage"]) is None
     assert T.exotic_kind("Tanque", "AD", ["Assassin"]) and not T.exotic_kind("Tanque", "AD", ["Fighter", "Tank"])
+
+
+def test_runa_para_a_partida():
+    import gamerunes as g
+    nome = {g.CONQ: "Conquistador", g.ELEC: "Eletrocutar", g.GRASP: "Aperto dos Mortos-Vivos", g.AFTERSHOCK: "Pós-Choque"}.get
+    page = lambda k, play, win: {"keystone": {"id": k, "name": nome(k)}, "play": play, "win": win}
+    pages = [page(g.ELEC, 4000, 2040), page(g.CONQ, 1500, 760)]
+    ctx = {"me": "Akali", "opp": "Yone", "name": nome, "enemy_tanks": 0, "enemy_assassins": 0, "enemy_burst": 0,
+           "me_ranged": False, "opp_ranged": False, "me_frontline": False, "ally_frontline": 2}
+    r = g.choose(pages, ctx)
+    assert r["page"]["keystone"]["id"] == g.ELEC and r["common"]  # sem nada especial: a que mais vence
+    r = g.choose(pages, {**ctx, "enemy_tanks": 3})
+    assert r["page"]["keystone"]["id"] == g.CONQ and "3 tanques" in r["why"][0]
+    assert r["trade"] and "lutas em equipe ficam melhores" in r["trade"]
+    assert g.choose([], ctx) is None

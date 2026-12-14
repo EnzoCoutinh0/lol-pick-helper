@@ -150,6 +150,7 @@ function renderLive(){
         <div class="breakdown" aria-label="De onde vem a nota">${rows}</div>
         ${L.lane && L.lane!==shown.champ ? `<button class="duel-link" onclick="openCompare(${esc(JSON.stringify(shown.champ))},${esc(JSON.stringify(L.lane))},'${L.position}')">Ver o confronto ${esc(shown.champ)} x ${esc(L.lane)} em detalhe</button>`
           : `<button class="duel-link" onclick="openStyles(${esc(JSON.stringify(shown.champ))},'${L.position}')">Formas de jogar ${esc(shown.champ)}</button>`}
+        ${L.source==="opgg" && L.position && L.enemies.length ? `<div class="game-rune" id="gameRune" data-key="${esc([shown.champ,L.position,L.lane||"",L.enemies.map(e=>e.name).join(","),L.allies.map(a=>a.name).join(",")].join("|"))}"></div>`:""}
         ${L.lane && L.lane!==shown.champ && L.source==="opgg" ? `<div class="hero-build" id="heroBuild" data-key="${esc([shown.champ,L.lane,L.position].join("|"))}"></div><div class="insights" id="insights" data-key="${esc([shown.champ,L.lane,L.position].join("|"))}"></div>`:""}
         ${L.hasStats ? `<ul class="reasons">${shown.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${L.source==="opgg"?`<p class="credit">Estatísticas: OP.GG${L.statsLoading?" (baixando…)":""}</p>`:""}`
           : `<p class="no-stats">Ainda sem estatísticas: a nota usa só o seu domínio e os seus ajustes. <button onclick="show('stats')">Baixar partidas</button> para comparar matchups de verdade.</p>`}
@@ -178,6 +179,7 @@ function renderLive(){
   if(S.pendingReveal){ S.pendingReveal=false; revealHero(); }
   markNewEnemies();
   const dl=$("duoLive"); if(dl) loadDuoLive(dl);
+  const gr=$("gameRune"); if(gr) loadGameRune(gr.dataset.key);
   const hb=$("heroBuild"); if(hb){ const [c,o,p]=hb.dataset.key.split("|"); loadHeroBuild(c,o,p); loadMatchupInsights(c,o,p); }
 }
 function laneCountersHtml(L){

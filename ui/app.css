@@ -1749,3 +1749,13 @@ body.fx-min .card,body.fx-min .panel,body.fx-min .cp-hero,body.fx-min .mc{box-sh
 .exo-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.exo-st div{background:#ffffff07;border-radius:9px;padding:6px 8px}
 .exo-st b{display:block;font:700 17px var(--display)}.exo-st small{font-size:11px;color:var(--muted)}
 .exo-f{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}.exo-f .link{margin-left:auto}
+
+/* runa para este jogo */
+.game-rune{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--deep);border:1px solid var(--gold-dim)}
+.game-rune h4{margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--gold)}
+.gr{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.gr-k{display:flex;gap:10px;align-items:center}.gr-k .si{width:40px;height:40px}.gr-k b{display:block;font-size:15px}.gr-k small{color:var(--muted);font-size:12px}
+.gr-bars{display:grid;gap:4px}.gr-m{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}.gr-m small{width:100px;text-align:right}
+.gr-dots{display:flex;gap:3px}.gr-dots b{width:14px;height:6px;border-radius:3px;background:#ffffff14}.gr-dots b.on.pos{background:var(--good)}.gr-dots b.on.neg{background:var(--bad)}
+.gr-why{margin:8px 0 0;padding-left:18px;font-size:12.5px;display:grid;gap:2px}
+.gr-trade{margin:6px 0 0;font-size:12.5px;color:var(--gold)}

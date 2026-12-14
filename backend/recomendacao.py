@@ -6,6 +6,7 @@ import urllib.request
 import urllib.parse
 
 import core
+import gamerunes
 import opgg
 import profiles
 
@@ -499,6 +500,35 @@ class RecomendacaoMixin:
             return {"ok": bool(guide), "guide": guide, "mine": [], "theirs": []}
         return {"ok": True, "tip": mine.get("tip"), "style": mine.get("style"), "guide": guide,
                 "mine": mine.get("game_lengths") or [], "theirs": theirs.get("game_lengths") or []}
+
+    def game_runes(self, champ, pos, allies=(), enemies=(), opp=None):
+        """Runa principal para esta partida, olhando os dois times, com o porquê (ver gamerunes.py)."""
+        a = self._id(champ)
+        pos = core.POS_ALIASES.get(pos, pos)
+        if a is None or pos not in opgg.POS_OPGG:
+            return {"ok": False}
+        b = self._id(opp) if opp else None
+        try:
+            side = self._opgg.matchup_detail(a, b, pos) if b is not None and b != a else self._opgg.champion_page(a, pos)
+        except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError):
+            return {"ok": False}
+        tags = lambda n: (self._champs.get(self._id(n)) or {}).get("tags") or [] if self._id(n) is not None else []
+        prof = self._profiles() or {}
+        ranged = lambda n: bool((prof.get(self._id(n)) or {}).get("ranged")) if self._id(n) is not None else False
+        enemies = [e for e in enemies or [] if e]
+        allies = [x for x in allies or [] if x and core.norm(x) != core.norm(champ)]
+        kname = lambda k: (self._extras.get("runes", {}).get(k) or {}).get("name") or str(k)
+        ctx = {"me": self._canon(champ), "opp": self._canon(opp) if opp else "", "name": kname,
+               "enemy_tanks": sum(1 for e in enemies if "Tank" in tags(e)),
+               "enemy_assassins": sum(1 for e in enemies if "Assassin" in tags(e)),
+               "enemy_burst": sum(1 for e in enemies if "Mage" in tags(e)) // 2,
+               "me_ranged": ranged(champ), "opp_ranged": ranged(opp) if opp else False,
+               "me_frontline": bool({"Tank", "Fighter"} & set(tags(champ))),
+               "ally_frontline": sum(1 for x in allies if {"Tank", "Fighter"} & set(tags(x)))}
+        res = gamerunes.choose(side.get("rune_pages") or [], ctx)
+        if not res:
+            return {"ok": False}
+        return {"ok": True, **res, "page": self._decorate(res["page"]), "enemies": len(enemies)}
 
     def _pool_comfort(self, cfg):
         best = {}
