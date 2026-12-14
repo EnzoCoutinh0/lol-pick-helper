@@ -114,3 +114,33 @@ def test_runa_para_a_partida():
     assert r["page"]["keystone"]["id"] == g.CONQ and "3 tanques" in r["why"][0]
     assert r["trade"] and "lutas em equipe ficam melhores" in r["trade"]
     assert g.choose([], ctx) is None
+
+
+def test_itens_assinatura_dos_melhores_jogadores():
+    from backend.tft import TftMixin
+
+    class Opgg:
+        def champion_page(self, cid, pos):
+            return {"core_list": [{"items": [{"id": 3078}, {"id": 6631}]}], "boots_list": [{"items": [{"id": 3047}]}]}
+
+    class B(TftMixin):
+        _champs = {6: {"name": "Urgot", "alias": "Urgot"}}
+        _opgg = Opgg()
+        def _shared(self, name):
+            return {"champions": {"6": {"players": [
+                {"region": "KR", "rank": 1, "games": 20, "win": 0.6, "pos": "top",
+                 "items": [{"id": 3078, "rate": 0.9, "all": 0.8}, {"id": 3742, "rate": 0.7, "all": 0.15}]},
+                {"region": "BR", "rank": 2, "games": 12, "win": 0.5, "pos": "top", "items": [{"id": 3078, "rate": 1.0, "all": 0.8}]}]}}}
+        def _items_info(self):
+            return {3078: "Força da Trindade", 3742: "Couraça do Defunto", 6631: "Quebra-passos", 3047: "Botas"}
+        def _id(self, n):
+            return 6 if n == "Urgot" else None
+        def _canon(self, n):
+            return n
+
+    r = B().pro_signatures("Urgot")
+    kr = next(x for x in r["rows"] if x["region"] == "KR")
+    assert [s["name"] for s in kr["signature"]] == ["Couraça do Defunto"]  # fora da build comum
+    assert next(x for x in r["rows"] if x["region"] == "BR")["signature"] == []
+    geral = B().pro_signatures()
+    assert len(geral["rows"]) == 1 and geral["rows"][0]["champ"] == "Urgot"

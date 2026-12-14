@@ -198,7 +198,13 @@ async function renderExotic(){
   const styles=[...new Set(r.rows.map(x=>x.style))];
   const rows=r.rows.filter(x=>(!q||norm(x.champ).includes(norm(q)))&&(!st||x.style===st));
   const pct=v=>(v*100).toFixed(1).replace(".",",")+"%";
-  box.innerHTML=`<div class="cb-bar"><input class="inp" id="exoQ" placeholder="Filtrar por campeão" value="${esc(q)}">
+  const tab=S.exoTab||"styles";
+  const tabs=`<div class="seg exo-tabs"><button aria-pressed="${tab==="styles"}" data-tab="styles">Estilos fora do comum</button><button aria-pressed="${tab==="pros"}" data-tab="pros">Assinaturas dos melhores jogadores</button></div>`;
+  if(tab==="pros"){ box.innerHTML=`${tabs}<div class="cb-bar"><input class="inp" id="exoQ" placeholder="Filtrar por campeão" value="${esc(q)}"></div><div id="proOut"><p class="rp-sub"><span class="spin"></span> Carregando…</p></div>`;
+    box.querySelector(".exo-tabs").onclick=e=>{ const b=e.target.closest("button"); if(b){ S.exoTab=b.dataset.tab; renderExotic(); } };
+    $("exoQ").addEventListener("change",e=>{ S.exoQ=e.target.value.trim(); renderExotic(); });
+    renderProSig($("proOut")); return; }
+  box.innerHTML=`${tabs}<div class="cb-bar"><input class="inp" id="exoQ" placeholder="Filtrar por campeão" value="${esc(q)}">
       <div class="seg" id="exoSt"><button aria-pressed="${!st}" data-s="">Todas</button>${styles.map(x=>`<button aria-pressed="${st===x}" data-s="${esc(x)}">${esc(x)}</button>`).join("")}</div></div>
     ${rows.length?`<div class="exo-grid">${rows.slice(0,120).map(x=>`<div class="exo-card">
       <div class="exo-h"><span class="face">${pic(x.champ,"icon",x.alias)}</span><div><h3>${esc(x.champ)} <span class="badge">${esc(x.style)}</span></h3><small>${esc(x.posLabel)} · ${esc(x.why)}</small></div></div>
@@ -210,4 +216,35 @@ async function renderExotic(){
     <p class="credit">Partidas de elo alto coletadas pelo projeto${r.patch?` · patch ${esc(r.patch)}`:""}. Só entram builds com 8 partidas ou mais.</p>`;
   $("exoQ").addEventListener("change",e=>{ S.exoQ=e.target.value.trim(); renderExotic(); });
   $("exoSt").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; S.exoStyle=b.dataset.s; renderExotic(); };
+  box.querySelector(".exo-tabs").onclick=e=>{ const b=e.target.closest("button"); if(b){ S.exoTab=b.dataset.tab; renderExotic(); } };
+}
+
+/* ---------- o que os melhores jogadores de cada campeão fazem diferente ---------- */
+const proPct=v=>Math.round(v*100)+"%";
+function proCard(x, withChamp){
+  return `<div class="pro-card"><div class="pro-h">${withChamp?`<span class="face">${pic(x.champ,"icon",x.alias)}</span>`:""}
+      <div><b>${withChamp?esc(x.champ)+" · ":""}Nº ${x.rank} do ranking ${x.regionLabel?`(${esc(x.regionLabel)})`:""}</b>
+      <small>${x.posLabel?esc(x.posLabel)+" · ":""}${x.games} partidas recentes · ${proPct(x.win)} de vitória</small></div></div>
+    ${x.signature.length?`<div class="pro-sig-l">${x.signature.map(i=>`<div class="pro-it">${itemPic(i)}<div><b>${esc(i.name)}</b><small>Em ${proPct(i.rate)} das partidas dele${i.all!=null?` · ${proPct(i.all)} entre os outros do topo`:""}</small></div><span class="badge b-app">Fora do comum</span></div>`).join("")}</div>`:""}
+    <div class="items">${x.items.map(i=>`<span class="pro-mini" title="${esc(i.name)}: ${proPct(i.rate)}">${itemPic(i)}<i>${proPct(i.rate)}</i></span>`).join("")}</div></div>`;
+}
+async function loadProSig(name){
+  const box=$("proSig"); if(!box) return;
+  let r; try{ r=await api("pro_signatures", name); }catch(e){ r={ok:false}; }
+  const b=$("proSig"); if(!b||!S.cp||S.cp.name!==name) return;
+  if(!r.ok||r.pending||!r.rows.length){ b.remove(); return; }
+  const sig=r.rows.filter(x=>x.signature.length);
+  b.innerHTML=`<h3>O que os melhores jogadores de ${esc(name)} fazem</h3>
+    <p class="rp-sub">${sig.length?`${sig.length} dos melhores jogadores fazem itens fora da build comum.`:"Os melhores jogadores seguem a build comum."} Itens que eles mais fazem, com a porcentagem das partidas.</p>
+    <div class="pro-grid">${r.rows.slice(0,8).map(x=>proCard(x,false)).join("")}</div>`;
+}
+async function renderProSig(box){
+  if(!S.proAll){ S.proAll=await api("pro_signatures"); }
+  const r=S.proAll;
+  if(!r.ok){ box.innerHTML=`<p class="cmp-empty">${esc(r.msg||"Não consegui carregar.")}</p>`; return; }
+  if(r.pending||!r.rows.length){ box.innerHTML=`<p class="cmp-empty">Os itens assinatura dos melhores jogadores aparecem depois da próxima coleta de dados (a cada 6 horas).</p>`; return; }
+  const q=S.exoQ||"";
+  const rows=r.rows.filter(x=>!q||norm(x.champ).includes(norm(q)));
+  box.innerHTML=`<div class="pro-grid">${rows.map(x=>proCard(x,true)).join("")||`<p class="cmp-empty">Nada para esse campeão.</p>`}</div>
+    <p class="credit">Partidas ranqueadas recentes dos 6 melhores jogadores de cada campeão por região (sem nomes)${r.patch?` · patch ${esc(r.patch)}`:""}.</p>`;
 }

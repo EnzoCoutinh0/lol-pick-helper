@@ -18,10 +18,11 @@ async function renderChamp(){
     if(S.cp !== cp) return;
   }
   if(!d.ok){ box.innerHTML = `${champTop(cp.name)}<p class="cmp-empty">${esc(d.msg)}</p>`; return; }
-  box.innerHTML = champHtml(d) + `<div class="panel cp-ex" id="cpExplain"><h3>Sobre o campeão</h3><p class="rp-sub"><span class="spin"></span> Carregando…</p></div>`;
+  box.innerHTML = champHtml(d) + `<section class="cp-box pro-sig" id="proSig"></section><div class="panel cp-ex" id="cpExplain"><h3>Sobre o campeão</h3><p class="rp-sub"><span class="spin"></span> Carregando…</p></div>`;
   revealChamp();
   loadCpDuo();
   loadExplain(cp.name);
+  loadProSig(cp.name);
 }
 S.ex={};
 async function loadExplain(name){

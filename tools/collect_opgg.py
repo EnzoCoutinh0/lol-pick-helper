@@ -4,7 +4,8 @@ publica no site do programa (docs/data/), de onde o programa baixa:
 
   builds.json       builds de cada campeão separadas por estilo (AD, AP, tanque, crítico...), vindas das
                     partidas ranqueadas dos melhores jogadores de cada campeão. Mostra também as "fora do
-                    meta" (Akali AD, Ezreal AP...) quando aparecem em partidas suficientes.
+                    meta" (Akali AD, Ezreal AP...) quando aparecem em partidas suficientes, e os itens
+                    "assinatura" de cada um dos melhores jogadores (só a posição no ranking e a região, sem nome).
   tft_doubles.json  comps do modo Duplas (Double Up) do TFT, achadas seguindo partidas de jogador em jogador.
   tft_archive.json  unidades e traits de todos os sets do TFT, mais as comps do meta de cada set guardadas
                     enquanto ele estava no ar.
@@ -185,7 +186,7 @@ def collect_builds(api, state, regions, champions, table):
             lb = api.call("lol_list_champion_leaderboard", {"region": reg, "champion": key,
                                                             "desired_output_fields": ["leaderboard[].summoner.{game_name,tagline}"]})
             rows = (lb or {}).get("leaderboard") or []
-            for row in rows[:6]:
+            for rank, row in enumerate(rows[:6], 1):
                 s = row.get("summoner") or {}
                 if not s.get("game_name") or not s.get("tagline"):
                     continue
@@ -223,11 +224,21 @@ def collect_builds(api, state, regions, champions, table):
                     sp = ",".join(str(x) for x in sorted(p.get("spells") or []))
                     if sp:
                         a["spells"][sp] = a["spells"].get(sp, 0) + 1
+                    # itens de cada jogador do topo (sem nome: só região e posição no ranking do campeão)
+                    pl = state.setdefault("players", {}).setdefault(week_of(ts), {}).setdefault(str(p["champion_id"]), {}).setdefault(
+                        f"{reg}#{rank}", {"g": 0, "w": 0, "items": {}, "pos": {}})
+                    pl["g"] += 1
+                    pl["w"] += (p.get("stats") or {}).get("result") == "WIN"
+                    pl["pos"][pos] = pl["pos"].get(pos, 0) + 1
+                    for i in set(items):
+                        if i in table and (table[i]["final"] or (table[i]["boots"] and table[i]["gold"] > 500)):
+                            pl["items"][str(i)] = pl["items"].get(str(i), 0) + 1
                     samples += 1
     except TimeoutError:
         pass
     keep = recent_weeks()
     state["builds"] = {w: v for w, v in agg.items() if w in keep}
+    state["players"] = {w: v for w, v in (state.get("players") or {}).items() if w in keep}
     state["lol_queue"] = list(queue)
     state["seen_lol"] = list(seen)
     return samples
@@ -271,9 +282,39 @@ def builds_output(state, table, version):
         for r in rows:
             r["main"] = top[r["pos"]] is r
         rows.sort(key=lambda r: (-by_pos[r["pos"]], not r["main"], -r["games"]))
-        out[champ] = {"games": total, "builds": rows}
+        out[champ] = {"games": total, "builds": rows, "players": player_signatures(state, champ, table)}
     return {"version": 1, "updated": int(time.time()), "patch": ".".join(version.split(".")[:2]),
             "source": "opgg-top-players", "public": True, "champions": out}
+
+
+def player_signatures(state, champ, table, min_games=6, top=6):
+    """Itens de cada um dos melhores jogadores do campeão (região + posição no ranking, sem nome).
+
+    "rate" = em quantas partidas dele o item aparece; "all" = o mesmo entre todos os melhores jogadores.
+    Um item que ele faz muito e os outros pouco (ex.: Cutelo Negro no Yone) é a "assinatura" dele.
+    """
+    merged, total = {}, Counter()
+    for week in (state.get("players") or {}).values():
+        for key, a in (week.get(champ) or {}).items():
+            m = merged.setdefault(key, {"g": 0, "w": 0, "items": Counter(), "pos": Counter()})
+            m["g"] += a["g"]
+            m["w"] += a["w"]
+            m["items"].update(a["items"])
+            m["pos"].update(a.get("pos") or {})
+    games = sum(m["g"] for m in merged.values())
+    for m in merged.values():
+        total.update(m["items"])
+    out = []
+    for key, m in merged.items():
+        if m["g"] < min_games:
+            continue
+        reg, rank = key.split("#")
+        items = [{"id": int(i), "rate": round(n / m["g"], 3), "all": round(total[i] / max(1, games), 3)}
+                 for i, n in m["items"].most_common(10) if n / m["g"] >= 0.25]
+        out.append({"region": reg, "rank": int(rank), "games": m["g"], "win": round(m["w"] / m["g"], 4),
+                    "pos": m["pos"].most_common(1)[0][0] if m["pos"] else "", "items": items})
+    out.sort(key=lambda r: (r["rank"], -r["games"]))
+    return out[:top * 4]
 
 
 # ------------------------------------------------------------------ TFT: Duplas e meta por set

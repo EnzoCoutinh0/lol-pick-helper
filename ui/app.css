@@ -1927,3 +1927,14 @@ body.touch .ch-bar2{top:-16px}
 .sg-t img{width:96px;height:174px;object-fit:cover;border-radius:10px;border:2px solid transparent;transition:transform .18s,border-color .15s}
 .sg-t:hover img{transform:translateY(-3px)}.sg-t.on img{border-color:var(--gold)}
 .sg-t span{font-size:11px;line-height:1.2;color:var(--muted)}.sg-t.on span{color:var(--parch)}
+
+/* ---------- assinaturas dos melhores jogadores ---------- */
+.exo-tabs{margin-bottom:12px}
+.pro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-top:10px}
+.pro-card{padding:14px;border-radius:14px;background:var(--deep);border:1px solid var(--hair);display:grid;gap:10px}
+.pro-h{display:flex;gap:10px;align-items:center}.pro-h .face{width:40px;height:40px;border-radius:10px;overflow:hidden;flex:none}
+.pro-h b{display:block;font-size:14px}.pro-h small{color:var(--muted);font-size:12px}
+.pro-sig-l{display:grid;gap:6px}
+.pro-it{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--gold) 9%,transparent);border:1px solid color-mix(in srgb,var(--gold) 35%,transparent)}
+.pro-it>div:not(.it){flex:1}.pro-it .it{flex:none;width:40px;height:40px}.pro-it b{display:block;font-size:13.5px}.pro-it small{font-size:11.5px;color:var(--muted)}
+.pro-mini{position:relative;display:inline-block}.pro-mini i{position:absolute;right:-2px;bottom:-4px;font:700 9px var(--display);font-style:normal;background:var(--abyss);color:var(--parch);border-radius:4px;padding:0 3px;border:1px solid var(--hair)}

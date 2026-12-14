@@ -134,6 +134,68 @@ class TftMixin:
         rows.sort(key=lambda r: -((r["win"] * r["games"] + 0.5 * 30) / (r["games"] + 30)))
         return {"ok": True, "rows": rows, "updated": d.get("updated"), "patch": d.get("patch")}
 
+    REGION_LABEL = {"BR": "Brasil", "NA": "América do Norte", "EUW": "Europa Oeste", "KR": "Coreia", "EUNE": "Europa Nórdica", "LAN": "LAN", "LAS": "LAS"}
+
+    def _common_items(self, cid, pos):
+        """Itens da build comum do campeão na rota (OP.GG), para saber o que é diferente."""
+        try:
+            d = self._opgg.champion_page(cid, pos)
+        except Exception:
+            core.log_swallowed()
+            return None
+        ids = set()
+        for k in ("core_list", "fourth_list", "fifth_list", "sixth_list", "last_list", "boots_list", "starter_list"):
+            for e in d.get(k) or []:
+                ids.update(i["id"] for i in e.get("items") or [])
+        return ids
+
+    def pro_signatures(self, champ=None, limit=60):
+        """Itens "assinatura" dos melhores jogadores de cada campeão: o que eles fazem muito e quase ninguém faz.
+
+        Com campeão: compara com a build comum do OP.GG daquela rota. Sem campeão: lista os casos mais
+        marcantes de todos os campeões (item em 50%+ das partidas do jogador e em até 20% das dos outros do topo).
+        """
+        d = self._shared("builds")
+        if d is None:
+            return {"ok": True, "rows": [], "pending": True}
+        names = self._items_info()
+        champs = d.get("champions") or {}
+        want = self._id(champ) if champ else None
+        if champ and want is None:
+            return {"ok": False, "msg": "Campeão desconhecido."}
+        rows = []
+        for cid, entry in champs.items():
+            try:
+                cid = int(cid)
+            except ValueError:
+                continue
+            if want is not None and cid != want:
+                continue
+            ch = self._champs.get(cid) or {}
+            common = {}
+            for p in entry.get("players") or []:
+                pos = self.STYLE_POS.get(p.get("pos"), p.get("pos")) or ""
+                if want is not None and pos and pos not in common:
+                    common[pos] = self._common_items(cid, pos) if pos in opgg.POS_OPGG else None
+                sig = []
+                for it in p.get("items") or []:
+                    if it["id"] not in names:
+                        continue
+                    outside = common.get(pos)
+                    unusual = (it["id"] not in outside) if outside else it.get("all", 1) <= 0.2
+                    if it["rate"] >= (0.4 if want is not None else 0.5) and unusual:
+                        sig.append({"id": it["id"], "name": names[it["id"]], "rate": it["rate"], "all": it.get("all")})
+                if not sig and want is None:
+                    continue
+                rows.append({"champ": self._canon(ch.get("name") or "") or ch.get("name") or str(cid), "alias": ch.get("alias") or "",
+                             "region": p["region"], "regionLabel": self.REGION_LABEL.get(p["region"], p["region"]), "rank": p["rank"],
+                             "games": p["games"], "win": p["win"], "pos": pos, "posLabel": core.POS_LABEL.get(pos, pos),
+                             "signature": sig, "items": [{"id": i["id"], "name": names.get(i["id"], ""), "rate": i["rate"]}
+                                                         for i in p.get("items") or [] if i["id"] in names][:7]})
+        rows.sort(key=lambda r: (-(max((x["rate"] - (x.get("all") or 0)) for x in r["signature"]) if r["signature"] else 0), r["rank"]))
+        return {"ok": True, "rows": rows[:limit] if want is None else sorted(rows, key=lambda r: (r["rank"], r["region"])),
+                "updated": d.get("updated"), "patch": d.get("patch")}
+
     # ---- TFT: sets antigos e Duplas (coletados pelo projeto, publicados no site) --------
     SET_NAMES = {"2": "Rise of the Elements", "3": "Galaxies", "3.5": "Return to the Stars", "4": "Fates",
                  "4.5": "Festival of Beasts", "5": "Reckoning", "5.5": "Dawn of Heroes", "6": "Gizmos & Gadgets",
