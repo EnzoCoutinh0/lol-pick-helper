@@ -1,3 +1,20 @@
+## Novidades da versão 6.0.1
+
+**Correções**
+- Fotos de campeões e ícones não aparecem mais cortados.
+- Partida ao vivo contra bots e personalizadas: rotas estimadas para mostrar o confronto, a build e o farm.
+- A tela da partida não volta para "Esperando" quando o jogo demora a responder.
+- A janelinha por cima do jogo explica o que vai aparecer em vez de ficar em branco.
+- Ícone de runa gigante nas builds exóticas.
+
+**Animações**
+- Animações de campeão refeitas: faixas do Amumu, névoa e kunais da Akali, gancho, lança, língua, tentáculos, sombra, luz e chão rachando.
+- O ícone da tela escolhida se redesenha ao abrir.
+
+**Mais leve**
+- O efeito 3D do fundo carrega só depois que o app abre e para durante a partida.
+- Minimizado, o app consulta o jogo com menos frequência.
+
 ## Novidades da versão 6.0.0
 
 **Visual e animações**
