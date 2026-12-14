@@ -107,21 +107,20 @@ function drawCBEditor(){
   const prow=(T,i)=>`<div class="cb-rrow${i===0?" key":""}">${T.slots[i].map(x=>{ const on=i===0?(R.keystone&&R.keystone.id===x.id):(R.primary_runes[i-1]&&R.primary_runes[i-1].id===x.id); return `<button aria-pressed="${!!on}" data-prune="${i}:${x.id}" title="${esc(x.name)}"><img src="${esc(ic(x.icon))}" alt=""></button>`; }).join("")}</div>`;
   const srow=(T,i)=>`<div class="cb-rrow">${T.slots[i].map(x=>`<button aria-pressed="${R.secondary_runes.some(r=>r.id===x.id)}" data-srune="${i}:${x.id}" title="${esc(x.name)}"><img src="${esc(ic(x.icon))}" alt=""></button>`).join("")}</div>`;
   dlg.innerHTML=`<div class="cb-ed"><h2>${E.local?(E.id?"Editar sua build":"Nova build no seu PC"):E.id?"Editar build":"Nova build"}</h2>
-    <div class="cb-grid"><div><label for="cbeChamp">Campeão</label><input class="inp" id="cbeChamp" list="cbChampList2" value="${esc(E.champion)}"><datalist id="cbChampList2">${S.champs.map(c=>`<option value="${esc(c.name)}">`).join("")}</datalist></div>
+    <div class="cb-grid"><div><label>Campeão</label><button class="cb-champ" data-pickchamp>${E.champion?`<span class="face">${pic(E.champion,"icon")}</span><b>${esc(E.champion)}</b><small>Trocar</small>`:`<span class="face empty">+</span><b>Escolher campeão</b>`}</button></div>
       <div><label for="cbeRole">Rota</label><select class="inp" id="cbeRole"><option value="">Qualquer</option>${POS.map(([k,l])=>`<option value="${k}" ${E.role===k?"selected":""}>${l}</option>`).join("")}</select></div></div>
     <label for="cbeTitle">Nome da build</label><input class="inp" id="cbeTitle" maxlength="80" placeholder="Ex.: Akali AD letalidade" value="${esc(E.title)}">
     ${E.local?`<label>Quando usar esta build</label>
       <div class="cb-sp">${Object.entries(MB_TAGS).map(([k,l])=>`<button aria-pressed="${E.tags.includes(k)}" data-tag="${k}">${esc(l)}</button>`).join("")}</div>
-      <label for="cbeVs">Contra estes campeões (até 5; deixe vazio para valer contra qualquer um)</label>
-      <div class="cb-vs">${E.vs.map((n,j)=>`<span class="chip">${esc(n)} <button class="link" data-unvs="${j}" aria-label="Tirar ${esc(n)}">×</button></span>`).join("")}
-        <input class="inp" id="cbeVs" list="cbChampList2" placeholder="Digite e escolha um campeão" value="${esc(E.vsQ)}"></div>`:""}
+      <label>Contra estes campeões (até 5; deixe vazio para valer contra qualquer um)</label>
+      <div class="cb-vs">${E.vs.map((n,j)=>`<span class="vs-chip"><span class="face">${pic(n,"icon")}</span>${esc(n)}<button data-unvs="${j}" aria-label="Tirar ${esc(n)}">×</button></span>`).join("")}
+        ${E.vs.length<5?`<button class="btn" data-addvs>+ Adicionar campeão</button>`:""}</div>`:""}
     <label>Itens (clique para tirar) · ${E.target==="items"?"escolhendo os itens principais":"escolhendo os itens iniciais"}</label>
     <div class="seg" style="margin-bottom:6px"><button aria-pressed="${E.target==="items"}" data-target="items">Principais (até 6)</button><button aria-pressed="${E.target==="starter"}" data-target="starter">Iniciais (até 4)</button></div>
     <div class="cb-picked">${(E.target==="items"?E.items:E.starter).map((id,j)=>`<span data-unpick="${j}">${itemPic({id,name:(S.it.by[id]||{}).name||id})}</span>`).join("")||`<span class="rp-sub">Nenhum item ainda.</span>`}</div>
     <input class="inp" id="cbeQ" placeholder="Procurar item" value="${esc(E.q)}" style="margin-top:6px">
     <div class="cb-pool">${pool.map(x=>`<button data-pick="${x.id}" title="${esc(x.name)}">${itemPic({id:x.id,name:x.name})}</button>`).join("")}</div>
-    ${R?`<label>Runas: árvore principal</label>${trees(R.primary.id,"p")}${P?[0,1,2,3].map(i=>prow(P,i)).join(""):""}
-      <label>Árvore secundária (2 runas de linhas diferentes)</label>${trees(R.secondary.id,"s")}${Q?[1,2,3].map(i=>srow(Q,i)).join(""):""}`:""}
+    ${R?runeBuilder(R,P,Q,ic):""}
     <label>Feitiços (2)</label><div class="cb-sp">${(S.cb.st.spells||[]).map(x=>`<button aria-pressed="${E.spells.includes(x.id)}" data-spell="${x.id}" title="${esc(x.name)}">${smallIcon("spell",x.id,x.name,"si")}${esc(x.name)}</button>`).join("")}</div>
     <label for="cbeSkill">Ordem das habilidades (opcional)</label><input class="inp" id="cbeSkill" maxlength="40" placeholder="Ex.: Q > E > W" value="${esc(E.skill_order)}">
     <label for="cbeDesc">Como jogar com esta build (opcional)</label><textarea class="inp" id="cbeDesc" maxlength="2000">${esc(E.description)}</textarea>
@@ -136,7 +135,10 @@ function cbEdInput(e){ const E=S.cb.ed; const t=e.target;
 async function cbEdClick(e){
   const E=S.cb.ed, dlg=$("cbDlg"), R=E.runes;
   if(e.target===dlg||e.target.closest("[data-close]")){ dlg.remove(); return; }
-  const el=e.target.closest("[data-pick],[data-unpick],[data-target],[data-rtree],[data-prune],[data-srune],[data-spell],[data-tag],[data-unvs],[data-applyrunes],#cbeSave"); if(!el) return;
+  const el=e.target.closest("[data-pick],[data-unpick],[data-target],[data-rtree],[data-prune],[data-srune],[data-spell],[data-tag],[data-unvs],[data-applyrunes],[data-pickchamp],[data-addvs],[data-shard],#cbeSave"); if(!el) return;
+  if(el.hasAttribute("data-pickchamp")){ openPicker("Campeão da build", c=>{ E.champion=c; closePicker(); drawCBEditor(); }, []); return; }
+  if(el.hasAttribute("data-addvs")){ openPicker("Contra qual campeão?", c=>{ if(!E.vs.includes(c)&&E.vs.length<5) E.vs.push(c); closePicker(); drawCBEditor(); }, [E.champion,...E.vs]); return; }
+  if(el.dataset.shard){ const [row,id]=el.dataset.shard.split(":").map(Number); R.shards=[...(R.shards||[5008,5008,5011])]; R.shards[row]=id; drawCBEditor(); return; }
   if(el.dataset.tag){ const k=el.dataset.tag; E.tags=E.tags.includes(k)?E.tags.filter(x=>x!==k):[...E.tags,k]; drawCBEditor(); return; }
   if(el.dataset.unvs!=null){ E.vs.splice(+el.dataset.unvs,1); drawCBEditor(); return; }
   if(el.hasAttribute("data-applyrunes")){ applyRunes(reg({...R, secondary_runes:R.secondary_runes.map(({id,name})=>({id,name})), name:E.title||"LoL Pick Helper"}), E.champion); return; }
@@ -247,4 +249,28 @@ async function renderProSig(box){
   const rows=r.rows.filter(x=>!q||norm(x.champ).includes(norm(q)));
   box.innerHTML=`<div class="pro-grid">${rows.map(x=>proCard(x,true)).join("")||`<p class="cmp-empty">Nada para esse campeão.</p>`}</div>
     <p class="credit">Partidas ranqueadas recentes dos 6 melhores jogadores de cada campeão por região (sem nomes)${r.patch?` · patch ${esc(r.patch)}`:""}.</p>`;
+}
+
+/* montador de runas no estilo do cliente: árvores com cor própria, pedra fundamental grande, linhas e fragmentos */
+const TREE_COLOR={8000:"#C8AA6E",8100:"#D44242",8200:"#9FAAFC",8300:"#49AAB9",8400:"#A1D586"};
+const SHARDS=[[[5008,"Força adaptativa"],[5005,"Velocidade de ataque"],[5007,"Aceleração de habilidade"]],
+              [[5008,"Força adaptativa"],[5010,"Velocidade de movimento"],[5001,"Vida crescente"]],
+              [[5011,"Vida"],[5013,"Tenacidade e resistência a lentidão"],[5001,"Vida crescente"]]];
+function runeBuilder(R,P,Q,ic){
+  const trees=S.rn.data?S.rn.data.trees:[];
+  const tabs=(sel,role)=>`<div class="rb-trees">${trees.filter(t=>role==="s"?t.id!==R.primary.id:true).map(t=>`<button class="rb-tree${t.id===sel?" on":""}" style="--tc:${TREE_COLOR[t.id]||"var(--gold)"}" data-rtree="${role}:${t.id}" title="${esc(t.name)}"><img src="${esc(ic(t.icon))}" alt=""><span>${esc(t.name)}</span></button>`).join("")}</div>`;
+  const rune=(x,on,attr,big)=>`<button class="rb-r${big?" key":""}${on?" on":""}" ${attr} title="${esc(x.name)}"><img src="${esc(ic(x.icon))}" alt="">${big?`<span>${esc(x.name)}</span>`:""}</button>`;
+  const pcol=TREE_COLOR[R.primary.id]||"var(--gold)", scol=TREE_COLOR[R.secondary.id]||"var(--gold)";
+  const sel=[R.keystone,...R.primary_runes].filter(Boolean).length+R.secondary_runes.length;
+  const sh=R.shards||[5008,5008,5011];
+  return `<div class="rb"><div class="rb-head"><label>Runas</label><span class="rp-sub">${sel}/6 escolhidas${R.keystone?` · ${esc(R.keystone.name)} + ${esc(R.secondary.name)}`:""}</span></div>
+    <div class="rb-cols">
+      <div class="rb-col" style="--tc:${pcol}"><small>Árvore principal</small>${tabs(R.primary.id,"p")}
+        ${P?`<div class="rb-row keys">${P.slots[0].map(x=>rune(x,R.keystone&&R.keystone.id===x.id,`data-prune="0:${x.id}"`,true)).join("")}</div>
+        ${[1,2,3].map(i=>`<div class="rb-row">${P.slots[i].map(x=>rune(x,R.primary_runes[i-1]&&R.primary_runes[i-1].id===x.id,`data-prune="${i}:${x.id}"`)).join("")}</div>`).join("")}`:""}</div>
+      <div class="rb-col" style="--tc:${scol}"><small>Árvore secundária · 2 runas de linhas diferentes</small>${tabs(R.secondary.id,"s")}
+        ${Q?[1,2,3].map(i=>`<div class="rb-row">${Q.slots[i].map(x=>rune(x,R.secondary_runes.some(r=>r.id===x.id),`data-srune="${i}:${x.id}"`)).join("")}</div>`).join(""):""}
+        <small style="margin-top:10px">Fragmentos</small>
+        ${SHARDS.map((row,i)=>`<div class="rb-shards">${row.map(([id,nm])=>`<button class="rb-sh${sh[i]===id?" on":""}" data-shard="${i}:${id}" title="${esc(nm)}">${esc(nm)}</button>`).join("")}</div>`).join("")}
+      </div></div></div>`;
 }
