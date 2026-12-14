@@ -186,3 +186,28 @@ function mbCard(b,i){
       <button class="btn" onclick="openCBEditor(null,{local:true,src:S.mb[${i}]})">Editar</button><button class="link" onclick="mbDelete(${i})">Apagar</button></div></div>`;
 }
 async function mbDelete(i){ const b=S.mb[i]; if(!confirm(`Apagar a build "${b.title}" do seu PC?`)) return; await api("my_build_delete", b.id); toast("Build apagada."); renderMine(); }
+
+/* ---------- builds exóticas ---------- */
+async function renderExotic(){
+  const box=$("exoOut"); if(!box) return;
+  if(!S.exo){ const r=await api("exotic_builds"); S.exo=r; }
+  const r=S.exo;
+  if(!r.ok){ box.innerHTML=`<p class="cmp-empty">${esc(r.msg||"Não consegui carregar.")}</p>`; return; }
+  if(r.pending){ box.innerHTML=`<p class="rp-sub"><span class="spin"></span> Baixando os dados das builds…</p>`; S.exo=null; setTimeout(renderExotic,3000); return; }
+  const q=S.exoQ||"", st=S.exoStyle||"";
+  const styles=[...new Set(r.rows.map(x=>x.style))];
+  const rows=r.rows.filter(x=>(!q||norm(x.champ).includes(norm(q)))&&(!st||x.style===st));
+  const pct=v=>(v*100).toFixed(1).replace(".",",")+"%";
+  box.innerHTML=`<div class="cb-bar"><input class="inp" id="exoQ" placeholder="Filtrar por campeão" value="${esc(q)}">
+      <div class="seg" id="exoSt"><button aria-pressed="${!st}" data-s="">Todas</button>${styles.map(x=>`<button aria-pressed="${st===x}" data-s="${esc(x)}">${esc(x)}</button>`).join("")}</div></div>
+    ${rows.length?`<div class="exo-grid">${rows.slice(0,120).map(x=>`<div class="exo-card">
+      <div class="exo-h"><span class="face">${pic(x.champ,"icon",x.alias)}</span><div><h3>${esc(x.champ)} <span class="badge">${esc(x.style)}</span></h3><small>${esc(x.posLabel)} · ${esc(x.why)}</small></div></div>
+      <div class="exo-st"><div><b class="${x.win>=0.5?"good-t":"bad-t"}">${pct(x.win)}</b><small>Vitória</small></div><div><b>${x.games}</b><small>Partidas</small></div><div><b>${pct(x.share)}</b><small>Das partidas dele</small></div></div>
+      <div class="items path">${x.items.map((i,j)=>(j?'<span class="arrow">›</span>':"")+itemPic(i)).join("")}</div>
+      <div class="exo-f">${x.rune&&x.rune.id?`${smallIcon("rune",x.rune.id,x.rune.name,"si")}<span>${esc(x.rune.name)}</span>`:""}${x.boots?`${itemPic(x.boots)}`:""}
+        <button class="link" onclick="openCBEditor(null,{local:true,src:{champion:${esc(JSON.stringify(x.champ))},title:${esc(JSON.stringify(x.champ+" "+x.style))},items:${esc(JSON.stringify(x.items.map(i=>i.id)))},tags:[]}})">Salvar nas suas builds</button></div>
+    </div>`).join("")}</div>`:`<p class="cmp-empty">Nenhuma build exótica com esse filtro.</p>`}
+    <p class="credit">Partidas de elo alto coletadas pelo projeto${r.patch?` · patch ${esc(r.patch)}`:""}. Só entram builds com 8 partidas ou mais.</p>`;
+  $("exoQ").addEventListener("change",e=>{ S.exoQ=e.target.value.trim(); renderExotic(); });
+  $("exoSt").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; S.exoStyle=b.dataset.s; renderExotic(); };
+}

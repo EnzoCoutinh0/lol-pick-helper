@@ -90,3 +90,12 @@ def test_bota_contra_o_time_inimigo():
     mix = [{"name": "Ahri", "dmg": "AP"}, {"name": "Garen", "dmg": "AD"}, {"name": "Lux", "dmg": "AP"}, {"name": "Vi", "dmg": "AD"}, {"name": "Ezreal", "dmg": "AD"}]
     assert livegame.boots_choice(mix, default=3020)["id"] == 3020
     assert livegame.boots_choice(mix) is None and livegame.boots_choice([]) is None
+
+
+def test_build_exotica():
+    from backend.tft import TftMixin as T
+    assert T.exotic_kind("AP", "AD", ["Marksman"]) == "AP num campeão de dano físico"          # Ezreal AP
+    assert T.exotic_kind("AD", "AP", ["Assassin"]).startswith("AD num campeão de dano mágico")  # Akali AD
+    assert T.exotic_kind("On-hit", "AP", ["Assassin"])                                          # Katarina on-hit
+    assert T.exotic_kind("AD", "AD", ["Fighter"]) is None and T.exotic_kind("AP", "AP", ["Mage"]) is None
+    assert T.exotic_kind("Tanque", "AD", ["Assassin"]) and not T.exotic_kind("Tanque", "AD", ["Fighter", "Tank"])

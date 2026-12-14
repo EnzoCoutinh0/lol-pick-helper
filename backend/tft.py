@@ -86,6 +86,54 @@ class TftMixin:
             rows.sort(key=lambda r: (r["pos"] != pos, not r["main"], -r["games"]))
         return {"ok": True, "rows": rows, "updated": d.get("updated"), "patch": d.get("patch")}
 
+    AP_STYLES, AD_STYLES = {"AP"}, {"AD", "Crítico", "Letalidade", "On-hit"}
+
+    @staticmethod
+    def exotic_kind(style, dmg, tags):
+        """Por que a build é exótica (ex.: "AP num campeão de dano físico"), ou None se é a forma normal."""
+        if dmg == "AD" and style in ("AP",):
+            return "AP num campeão de dano físico"
+        if dmg == "AP" and style in ("AD", "Crítico", "Letalidade", "On-hit"):
+            return f"{style} num campeão de dano mágico"
+        if style == "Tanque" and not ({"Tank", "Fighter"} & set(tags or [])):
+            return "tanque num campeão que não é de linha de frente"
+        if style == "Crítico" and "Marksman" not in (tags or []) and dmg == "AD":
+            return "crítico fora dos atiradores"
+        return None
+
+    def exotic_builds(self, min_games=8):
+        """Builds fora do comum de todos os campeões (Ezreal AP, Irelia AP, Katarina AD, Akali AD...)."""
+        d = self._shared("builds")
+        if d is None:
+            return {"ok": True, "rows": [], "pending": True}
+        names = self._items_info()
+        runes = self._extras.get("runes", {})
+        rows = []
+        for cid, entry in (d.get("champions") or {}).items():
+            try:
+                cid = int(cid)
+            except ValueError:
+                continue
+            ch = self._champs.get(cid) or {}
+            dmg, tags = self._dmg(cid), ch.get("tags") or []
+            main_games = max((b.get("games", 0) for b in entry.get("builds") or [] if b.get("main")), default=0)
+            for b in entry.get("builds") or []:
+                why = self.exotic_kind(b.get("style"), dmg, tags)
+                if not why or b.get("games", 0) < min_games:
+                    continue
+                bpos = self.STYLE_POS.get(b.get("pos"), b.get("pos"))
+                rk = runes.get(b.get("rune")) or {}
+                name = self._canon(ch.get("name") or "") or ch.get("name") or str(cid)
+                rows.append({"champ": name, "alias": ch.get("alias") or "", "style": b["style"], "why": why,
+                             "pos": bpos, "posLabel": core.POS_LABEL.get(bpos, bpos), "games": b["games"], "win": b["win"],
+                             "share": b.get("share", 0), "mainGames": main_games,
+                             "items": [{"id": i, "name": names.get(i) or str(i)} for i in b.get("items") or [] if i in names],
+                             "boots": {"id": b["boots"], "name": names.get(b["boots"], "")} if b.get("boots") in names else None,
+                             "rune": {"id": b.get("rune"), "name": rk.get("name", "")} if b.get("rune") else None})
+        # vitória suavizada (poucas partidas puxam para 50%) para não premiar 3 jogos de sorte
+        rows.sort(key=lambda r: -((r["win"] * r["games"] + 0.5 * 30) / (r["games"] + 30)))
+        return {"ok": True, "rows": rows, "updated": d.get("updated"), "patch": d.get("patch")}
+
     # ---- TFT: sets antigos e Duplas (coletados pelo projeto, publicados no site) --------
     SET_NAMES = {"2": "Rise of the Elements", "3": "Galaxies", "3.5": "Return to the Stars", "4": "Fates",
                  "4.5": "Festival of Beasts", "5": "Reckoning", "5.5": "Dawn of Heroes", "6": "Gizmos & Gadgets",

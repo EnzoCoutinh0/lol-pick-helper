@@ -40,6 +40,7 @@ function show(view){
   if(view==="runes") renderRunes();
   if(view==="champs") renderChamps();
   if(view==="cbuilds") renderCB();
+  if(view==="exotic") renderExotic();
   if(view==="settings") renderPrefs();
   if(view==="provids") renderProVideos();
   if(view==="compare"){ if(!S.cmp.a && !S.cmp.b) S.cmp.pos = S.poolPos; renderCompareControls(); if(!$("cmpOut").innerHTML) runCompare(); }
