@@ -23,7 +23,7 @@ $("pExport").addEventListener("click",async()=>{ const r=await api("export_backu
 $("pImport").addEventListener("click",async()=>{ const r=await api("import_backup"); if(r.cancel) return;
   if(!r.ok){ $("pBackupMsg").textContent=r.msg; return; } toast("Backup restaurado."); setTimeout(()=>location.reload(),600); });
 $("pClearCache").addEventListener("click",async()=>{ const r=await api("clear_image_cache"); toast(`${r.freedMB.toLocaleString("pt-BR")} MB liberados.`); renderPrefs(); });
-document.querySelector(".set-nav").addEventListener("click",e=>{ const a=e.target.closest("a"); if(!a) return; e.preventDefault(); $(a.getAttribute("href").slice(1)).scrollIntoView({behavior:"smooth",block:"start"}); });
+document.querySelector(".set-nav").addEventListener("click",e=>{ const a=e.target.closest("a"); if(!a) return; e.preventDefault(); scrollToEl($(a.getAttribute("href").slice(1)),{smooth:true}); });
 
 /* você contra a média do seu elo */
 async function renderElo(tier){

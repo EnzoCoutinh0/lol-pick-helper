@@ -55,3 +55,9 @@ def test_index_carrega_o_css_e_os_scripts_que_existem():
     assert "app.css" in refs and "js/base.js" in refs
     for ref in refs:
         assert os.path.isfile(os.path.join(UI, ref)), ref
+
+
+def test_ninguem_usa_scroll_into_view():
+    """scrollIntoView rola também a área principal (sem barra de rolagem) e a tela trava: use scrollToEl()."""
+    usos = [nome for nome, texto in _arquivos() if nome.startswith("js") and ".scrollIntoView(" in texto]
+    assert not usos, usos

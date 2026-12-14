@@ -7,7 +7,7 @@
   --body:"Segoe UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--abyss);color:var(--parch);font:14px/1.45 var(--body);overflow:hidden}
+html,body{margin:0;height:100%;background:var(--abyss);color:var(--parch);font:14px/1.45 var(--body);overflow:hidden;overflow:clip}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 img{display:block}
@@ -29,7 +29,7 @@ img{display:block}
 .conn.good{background:var(--good);box-shadow:0 0 0 4px #2FD4C022}
 .conn.bad{background:var(--bad);box-shadow:0 0 0 4px #E8405722}
 
-main{position:relative;overflow:hidden}
+main{position:relative;overflow:hidden;overflow:clip}  /* clip: nem scrollIntoView nem focus() conseguem rolar a área principal */
 .view{position:absolute;inset:0;overflow-y:auto;padding:22px 28px 28px;display:none}
 .view.on{display:block}
 .view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;position:relative;z-index:1}

@@ -38,7 +38,7 @@ function renderAcct(){
   $("countNormals").onchange=async e=>{ await api("set_count_normals", e.target.checked); acctKey=""; refreshSoon(); toast(e.target.checked?"Partidas normais entram na conta.":"Só partidas ranqueadas entram na conta."); };
   $("syncNow").onclick=async ()=>{ await api("sync_account"); acctKey=""; toast("Buscando as suas partidas no OP.GG."); };
   if($("restoreHidden")) $("restoreHidden").onclick=async ()=>{ await api("restore_hidden"); refreshSoon(); toast("Campeões removidos de volta na lista."); };
-  $("changeRiot").onclick=()=>{ show("settings"); setTimeout(()=>{ $("riotId").scrollIntoView({block:"center"}); $("riotId").focus(); },50); };
+  $("changeRiot").onclick=()=>{ show("settings"); setTimeout(()=>{ scrollToEl($("riotId"),{block:"center"}); $("riotId").focus({preventScroll:true}); },50); };
 }
 async function saveRiotFromPool(){
   const rid=$("poolRiot").value.trim();

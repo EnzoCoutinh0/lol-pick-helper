@@ -787,7 +787,7 @@ async function pnHistory(q){
 document.addEventListener("click",async e=>{
   const pv=e.target.closest("[data-pv]"); if(pv){ S.ph.sel=pv.dataset.pv; S.ph.q=""; $("phQ").value=""; renderPatches(); await pnLoad(S.ph.sel); renderPatches(); return; }
   const pt=e.target.closest("[data-pt]"); if(pt){ S.ph.tab=pt.dataset.pt; renderPatches(); return; }
-  const j=e.target.closest("[data-jump]"); if(j&&$("patchRes").contains(j)){ S.ph.tab=j.dataset.jump; renderPatches(); $("patchRes").scrollIntoView({block:"start"}); return; }
+  const j=e.target.closest("[data-jump]"); if(j&&$("patchRes").contains(j)){ S.ph.tab=j.dataset.jump; renderPatches(); scrollToEl($("patchRes")); return; }
   const z=e.target.closest("[data-zoom]"); if(z){ let d=$("pnZoom"); if(!d){ d=document.createElement("div"); d.id="pnZoom"; d.className="prof-dlg"; d.addEventListener("click",()=>d.remove()); document.body.appendChild(d); } d.innerHTML=`<img src="${esc(z.dataset.zoom)}" alt="" style="max-width:96vw;max-height:92vh;border-radius:12px">`; return; }
 });
 document.addEventListener("input",e=>{ if(e.target.id==="phQ"){ S.ph.q=e.target.value; clearTimeout(S.ph._q); S.ph._q=setTimeout(renderPatches,250); } });

@@ -204,7 +204,7 @@ async function openModeCard(name){
   let r=M.champ[M.m+"|"+name]; if(!r){ r=M.champ[M.m+"|"+name]=await api("mode_champ",M.m,name); }
   if(!box.isConnected) return;
   modeCardFill(box,name,r);
-  if(!el) box.scrollIntoView({block:"start",behavior:"smooth"});
+  if(!el) scrollToEl(box,{smooth:true});
 }
 function modeCardFill(box,name,r){
   const M=S.modes;

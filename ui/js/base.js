@@ -52,3 +52,15 @@ function toast(text, err){
   const t=$("toast"); t.textContent=text; t.className="toast on"+(err?" err":"");
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="toast",3200);
 }
+
+/* Rola só a tela (.view) até o elemento. scrollIntoView rolava também a área principal da janela,
+   que não tem barra de rolagem, e a tela ficava deslocada e "travada". */
+function scrollToEl(el, {block="start", smooth=false}={}){
+  if(!el) return;
+  const box = el.closest(".view") || el.closest("[data-scroll]") || el.parentElement;
+  if(!box) return;
+  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  let top = box.scrollTop + (r.top - b.top) - 12;
+  if(block==="center") top -= (box.clientHeight - r.height) / 2 - 12;
+  box.scrollTo({top: Math.max(0, top), behavior: smooth ? "smooth" : "auto"});
+}
