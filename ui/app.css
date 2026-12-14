@@ -1682,3 +1682,5 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .orb .cr-gem{animation:gemPulse 4s ease-in-out infinite}
 @keyframes gemPulse{50%{opacity:.78}}
 body.fx-lite .orb .cr-gem{animation:none}
+/* textos soltos (motivos, selos, legendas) sempre começam com maiúscula, inclusive os que vêm dos dados */
+li::first-letter,.badge::first-letter,.tag::first-letter,.tagx::first-letter,.cp-stat span::first-letter,.adv-label::first-letter,.rp-sub::first-letter{text-transform:uppercase}

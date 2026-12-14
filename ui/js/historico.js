@@ -24,7 +24,7 @@ async function renderEvo(){
   box.innerHTML=`<div class="evo-f"><select class="inp" id="evoChamp"><option value="">Todos os campeões</option>${champsOpt.map(c=>`<option ${c===S.evo.champ?"selected":""}>${esc(c)}</option>`).join("")}</select>
       <select class="inp" id="evoPos"><option value="">Todas as rotas</option>${POS.map(([p,l])=>`<option value="${p}" ${p===S.evo.pos?"selected":""}>${l}</option>`).join("")}</select></div>
     ${myEvoHtml(m)}
-    <div class="panel evo-p"${m&&m.games?" hidden":""}>${chart}<p class="rp-sub"><span class="lg op" style="background:var(--gold)"></span>taxa de vitória por semana <span class="lg me" style="background:#2A4366"></span>partidas na semana. ${r.total} partidas no total (histórico do programa e últimas partidas do OP.GG).</p></div>`;
+    <div class="panel evo-p"${m&&m.games?" hidden":""}>${chart}<p class="rp-sub"><span class="lg op" style="background:var(--gold)"></span>Taxa de vitória por semana <span class="lg me" style="background:#2A4366"></span>partidas na semana. ${r.total} partidas no total (histórico do programa e últimas partidas do OP.GG).</p></div>`;
   $("evoChamp").onchange=e=>{ S.evo.champ=e.target.value; renderEvo(); };
   $("evoPos").onchange=e=>{ S.evo.pos=e.target.value; renderEvo(); };
 }
@@ -61,7 +61,7 @@ $("friendGo").addEventListener("click", async ()=>{
   if(!r.ok){ box.innerHTML=`<p class="rp-sub bad-t">${esc(r.msg)}</p>`; return; }
   const row=c=>`<div class="fr"><span class="face">${pic(c.name,"icon",c.alias)}</span><b>${esc(c.name)}</b>
       <span>${esc(r.friend.split("#")[0])}: <b class="${c.fWr>=50?"good-t":"bad-t"}">${c.fWr}%</b> em ${c.fGames}</span>
-      <span>${c.mGames?`você: <b class="${c.mWr>=50?"good-t":"bad-t"}">${c.mWr}%</b> em ${c.mGames}`:'<i class="rp-sub">você não joga</i>'}</span></div>`;
+      <span>${c.mGames?`você: <b class="${c.mWr>=50?"good-t":"bad-t"}">${c.mWr}%</b> em ${c.mGames}`:'<i class="rp-sub">Você não joga</i>'}</span></div>`;
   box.innerHTML=`${r.note?`<p class="rp-sub" style="margin:0 0 10px">${esc(r.note)}</p>`:""}${r.duo.length?`<div class="panel"><h2>Duplas que combinam</h2><div class="duos">${r.duo.map(d=>`<div class="duo">${pic(d.me.name,"icon",d.me.alias)}<b>${esc(d.me.name)}</b><span>+</span>${pic(d.friend.name,"icon",d.friend.alias)}<b>${esc(d.friend.name)}</b><small>${esc(d.why)}</small></div>`).join("")}</div></div>`:""}
     ${r.both.length?`<div class="panel"><h2>Campeões que vocês dois jogam</h2>${r.both.map(row).join("")}</div>`:""}
     <div class="panel"><h2>Campeões mais jogados de ${esc(r.friend)}</h2>${r.rows.map(row).join("")}</div>`;
@@ -79,10 +79,10 @@ async function renderPlayer(){
     <div class="panel pl-id"><h2>${esc(r.riotId||"Seu perfil")}</h2>
       <p class="rp-sub">${r.games?`${r.games} partidas de Summoner's Rift guardadas · ${r.wr}% de vitória`:"Abra o cliente do LoL para o programa ler as suas partidas."}</p>
       ${r.form.length?`<div class="form" aria-label="Últimas partidas">${r.form.map(w=>`<i class="${w?"w":"l"}" title="${w?"Vitória":"Derrota"}"></i>`).join("")}</div><p class="rp-sub">Últimas ${r.form.length}, da mais recente para a mais antiga.</p>`:""}
-      ${r.avg&&r.avg.kda!=null?`<div class="pl-avg"><div><b>${nf(r.avg.kda)}</b><small>KDA</small></div><div><b>${nf(r.avg.cs)}</b><small>cs/min</small></div><div><b>${nf(r.avg.kp)}%</b><small>participação</small></div><div><b>${nf(r.avg.vision)}</b><small>visão/min</small></div></div>`:""}
+      ${r.avg&&r.avg.kda!=null?`<div class="pl-avg"><div><b>${nf(r.avg.kda)}</b><small>KDA</small></div><div><b>${nf(r.avg.cs)}</b><small>CS/min</small></div><div><b>${nf(r.avg.kp)}%</b><small>Participação</small></div><div><b>${nf(r.avg.vision)}</b><small>Visão/min</small></div></div>`:""}
       ${r.roles.length?`<h4>Por rota</h4>${r.roles.map(x=>`<div class="pl-row"><span>${esc(x.label)}</span><span>${x.games} jogos</span><b class="${x.wr>=50?"good-t":"bad-t"}">${x.wr}%</b></div>`).join("")}`:""}</div>
     ${F?`<div class="panel pl-fav"><h2>Campeão principal</h2><div class="pl-fh"><span class="face big">${pic(F.name,"icon",F.alias)}</span><div><b>${esc(F.name)}</b><small>${esc(F.positions.join(", "))}${F.mastery&&F.mastery.level?` · maestria ${F.mastery.level}`:""}</small></div></div>
-      <div class="pl-avg"><div><b>${F.games||F.local}</b><small>jogos</small></div><div><b class="${(F.wr??F.localWr)>=50?"good-t":"bad-t"}">${F.wr??F.localWr??"–"}%</b><small>vitória</small></div><div><b>${nf(F.kda)}</b><small>KDA</small></div><div><b>${nf(F.cs)}</b><small>cs/min</small></div></div>
+      <div class="pl-avg"><div><b>${F.games||F.local}</b><small>jogos</small></div><div><b class="${(F.wr??F.localWr)>=50?"good-t":"bad-t"}">${F.wr??F.localWr??"–"}%</b><small>Vitória</small></div><div><b>${nf(F.kda)}</b><small>KDA</small></div><div><b>${nf(F.cs)}</b><small>CS/min</small></div></div>
       ${r.favorites.length?`<h4>Seus favoritos</h4><div class="pl-favs">${r.favorites.map(c=>`<button class="pl-c" onclick="openChamp(${esc(JSON.stringify(c.name))})" title="${esc(c.name)}"><span class="face">${pic(c.name,"icon",c.alias)}</span><small>${esc(c.name)}</small><em>${c.wr??c.localWr??"–"}%</em></button>`).join("")}</div><p class="rp-sub">Ordem aprendida pelo que você mais joga, pelos seus resultados e pela maestria.</p>`:""}</div>`:""}
     <div class="panel"><h2>Missões de hoje</h2><p class="rp-sub">Metas um pouco acima da sua média. Contam as partidas de hoje${r.missions.played?` (${r.missions.played})`:""}.</p>
       ${r.missions.list.map(m=>`<div class="ms ${m.done?"done":""}"><i aria-hidden="true">${m.done?"✓":""}</i><span>${esc(m.text)}</span></div>`).join("")}</div>
@@ -225,7 +225,7 @@ function renderForge(){
     return `<div class="fg-n${have?" have":""}" style="--d:${depth}">${F.done||depth===0||have?itemPic({id,name:it.name}):`<div class="it fg-q" title="Descubra qual item vai aqui">?</div>`}<span>${F.done||depth===0||have?esc(it.name):"???"}</span><em>${it.cost.toLocaleString("pt-BR")}</em>${it.from.length?`<div class="fg-kids">${it.from.map(f=>node(f,depth+1)).join("")}</div>`:""}</div>`; };
   box.innerHTML=`${itemsTabs()}<div class="forge">
     <div class="fg-head"><div><h2>Monte o item</h2><p class="rp-sub">Compre as peças certas com o ouro exato. Como na loja do jogo, um item intermediário fica mais barato quando você já tem os componentes dele, e o item final se completa quando você tem todas as peças.</p></div>
-      <div class="fg-score"><div><b>${F.stats.ok}/${F.stats.rounds}</b><small>acertos</small></div><div><b>${F.stats.streak}</b><small>sequência</small></div><div><b>${best}</b><small>recorde</small></div></div></div>
+      <div class="fg-score"><div><b>${F.stats.ok}/${F.stats.rounds}</b><small>Acertos</small></div><div><b>${F.stats.streak}</b><small>Sequência</small></div><div><b>${best}</b><small>Recorde</small></div></div></div>
     <div class="fg-grid"><div class="panel fg-target"><small>Objetivo</small>${itemPic({id:t.id,name:t.name})}<b>${esc(t.name)}</b><span class="it-s">${esc(shortStats(t))}</span>
         <div class="fg-gold"><span>Ouro</span><b class="${F.gold<0?"bad-t":""}">${F.gold.toLocaleString("pt-BR")}</b></div>
         <div class="fg-tree">${node(t.id)}</div>
@@ -290,7 +290,7 @@ async function loadTftHist(refresh){
     if(r.syncing) setTimeout(()=>{ if(S.view==="tft") loadTftHist(); },2500); return; }
   const W=260,H=54, tr=r.trend, x=i=>4+i*(W-8)/Math.max(1,tr.length-1), y=p=>4+(p-1)*(H-8)/7;
   box.innerHTML=`<div class="tfth-h"><h2>Suas partidas de TFT</h2><button class="btn" onclick="loadTftHist(true)">Atualizar</button></div>
-    <div class="pl-avg"><div><b>${fmtv(r.avg)}</b><small>colocação média</small></div><div><b>${r.top4}%</b><small>top 4</small></div><div><b>${r.wins}</b><small>vitórias (1º)</small></div><div><b>${r.n}</b><small>partidas</small></div></div>
+    <div class="pl-avg"><div><b>${fmtv(r.avg)}</b><small>Colocação média</small></div><div><b>${r.top4}%</b><small>Top 4</small></div><div><b>${r.wins}</b><small>Vitórias (1º)</small></div><div><b>${r.n}</b><small>Partidas</small></div></div>
     ${tr.length>1?`<svg class="tf-tr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Colocação nas últimas partidas"><line x1="4" x2="${W-4}" y1="${y(4.5)}" y2="${y(4.5)}" class="mid"/><polyline points="${tr.map((p,i)=>`${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(" ")}"/>${tr.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p)}" r="3" class="${pc(p)}"><title>${p}º</title></circle>`).join("")}</svg>
       <p class="rp-sub">Colocação nas últimas ${tr.length} (acima da linha = top 4).${r.beforeAvg?` Média recente ${fmtv(r.recentAvg)} contra ${fmtv(r.beforeAvg)} antes.`:""}</p>`:""}
     <div class="tfth-g"><div><h4>Suas composições</h4>${r.comps.map(c=>`<div class="pl-row"><span>${esc(c.name)}</span><span>${c.n} jogos · ${c.top4}% top 4</span><b class="${c.avg<=4?"good-t":"bad-t"}">${fmtv(c.avg)}º</b></div>`).join("")}</div>

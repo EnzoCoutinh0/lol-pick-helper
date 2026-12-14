@@ -184,12 +184,12 @@ class TelaMixin:
                         vs.append((c, wr))
                 bans.append({**self._champ_obj(ename), "threat": round(m["t"] + (pl * 2.5 if pg >= 2 else 0), 1),
                              "reason": ", ".join(f"{self._canon(names.get(c, str(c)))} {wr * 100:.0f}%" for c, wr in vs[:3]),
-                             "personal": f"você perdeu {pl} de {pg} contra ele" if pg >= 2 and pl else ""})
+                             "personal": f"Você perdeu {pl} de {pg} contra ele" if pg >= 2 and pl else ""})
             for e, (pg, pl) in personal.items():
                 if pg >= 2 and pl / pg >= 0.6:
                     ename = self._canon(names.get(e, self._champs.get(e, {}).get("name", str(e))))
                     bans.append({**self._champ_obj(ename), "threat": round(pl * 2.5, 1), "reason": "",
-                                 "personal": f"você perdeu {pl} de {pg} contra ele"})
+                                 "personal": f"Você perdeu {pl} de {pg} contra ele"})
             bans = sorted(bans, key=lambda b: -b["threat"])[:3]
         return {
             "position": position,

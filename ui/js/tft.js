@@ -61,8 +61,8 @@ function compHtml(d){
   const open=S.tftOpen[d.id];
   return `<div class="comp" data-comp="${esc(d.id)}"><div class="comp-top"><div class="tierb ${esc(t)}">${esc(t)}</div>
       <div><h3>${esc(name)}</h3><div class="badges">${diff?`<span class="badge">dificuldade ${diff}</span>`:""}${badge.reroll?`<span class="badge">reroll no nível ${badge.reroll}</span>`:""}${badge.honey?`<span class="badge">comp de mel</span>`:""}</div></div>
-      <div class="cstats"><div><b>${s.avgPlacement!=null?String(s.avgPlacement).replace(".",","):"–"}</b><span>colocação média</span></div>
-        <div><b>${pctT(s.top4Rate)}</b><span>top 4</span></div><div><b>${pctT(s.winRate)}</b><span>vitória</span></div><div><b>${pctT(s.pickRate)}</b><span>escolha</span></div></div></div>
+      <div class="cstats"><div><b>${s.avgPlacement!=null?String(s.avgPlacement).replace(".",","):"–"}</b><span>Colocação média</span></div>
+        <div><b>${pctT(s.top4Rate)}</b><span>Top 4</span></div><div><b>${pctT(s.winRate)}</b><span>Vitória</span></div><div><b>${pctT(s.pickRate)}</b><span>Escolha</span></div></div></div>
     <div class="units">${units.map(u=>`<button class="unit${u.isCore?" core":""}" title="${esc(unitName(u.key))}${u.isCore?" (principal)":""}. Clique para ver os melhores itens" onclick="tftUnit('${esc(d.id)}','${esc(u.key)}')">
       <div class="pt">${unitImg(u.key)}${u.tier>1?`<span class="stars">${"★".repeat(u.tier)}</span>`:""}</div>
       <div class="nm">${esc(unitName(u.key))}</div><div class="its">${(u.items||[]).filter(Boolean).map(tftItem).join("")}</div></button>`).join("")}</div>
@@ -208,7 +208,7 @@ async function renderDoubles(){
     const name=c.traits.slice(0,2).map(t=>tsTraitName(t.key)).join(" + ")||"Comp";
     return `<div class="comp"><div class="comp-top"><div class="tierb ${c.avgPlacement<=2?"S":c.avgPlacement<=2.4?"A":"B"}">${c.avgPlacement<=2?"S":c.avgPlacement<=2.4?"A":"B"}</div>
       <div><h3>${esc(name)}</h3><div class="badges"><span class="badge">Duplas</span></div></div>
-      <div class="cstats"><div><b>${String(c.avgPlacement).replace(".",",")}</b><span>colocação média da dupla</span></div><div><b>${pctT(c.topRate)}</b><span>top 2</span></div><div><b>${c.games}</b><span>partidas</span></div></div></div>
+      <div class="cstats"><div><b>${String(c.avgPlacement).replace(".",",")}</b><span>Colocação média da dupla</span></div><div><b>${pctT(c.topRate)}</b><span>Top 2</span></div><div><b>${c.games}</b><span>Partidas</span></div></div></div>
       <div class="units">${c.units.map(u=>`<div class="unit" title="${esc(tsName(u.key))}"><div class="pt">${unitImg(u.key)}</div><div class="nm">${esc(tsName(u.key))}</div><div class="its">${(u.items||[]).map(tftItem).join("")}</div></div>`).join("")}</div>
       <div class="traits">${c.traits.filter(t=>t.style>0).map(traitChip).join("")}</div>
       <div class="comp-more"><button class="btn" onclick="copyKeys(${esc(JSON.stringify(c.units.map(u=>u.key)))},this)" title="Copia o código do Planejador de Time">Passar para o jogo</button></div></div>`; }).join("");
@@ -222,9 +222,9 @@ function tsetNote(){
 function miniComp(c, i){
   const items=c.items||{}, tr=activeTraits(c.keys, items).filter(t=>t.style>0);
   const s=c.deck&&c.deck.stat?(c.deck.stat.deck||{}):(c.stat||null), tier=c.deck&&c.deck.stat?c.deck.stat.opTier:null;
-  const badge=c.origin==="opgg"?`<span class="badge b-og">OP.GG${tier?` · tier ${esc(tier)}`:""}</span>`:c.origin==="fase"?`<span class="badge">fase da comp do OP.GG</span>`:`<span class="badge b-app">montada pelo app</span>`;
+  const badge=c.origin==="opgg"?`<span class="badge b-og">OP.GG${tier?` · tier ${esc(tier)}`:""}</span>`:c.origin==="fase"?`<span class="badge">Fase da comp do OP.GG</span>`:`<span class="badge b-app">Montada pelo app</span>`;
   const keys=[...c.keys].sort((a,b)=>((tsUnit(a)||{}).cost||0)-((tsUnit(b)||{}).cost||0));
-  return `<div class="tcomp"><div class="tc-top"><h3>${esc(c.name)}</h3>${badge}${s&&s.avgPlacement!=null?`<span class="tc-stat">colocação média ${String(s.avgPlacement).replace(".",",")} · top 4 ${pctT(s.top4Rate)}</span>`:""}</div>
+  return `<div class="tcomp"><div class="tc-top"><h3>${esc(c.name)}</h3>${badge}${s&&s.avgPlacement!=null?`<span class="tc-stat">Colocação média ${String(s.avgPlacement).replace(".",",")} · top 4 ${pctT(s.top4Rate)}</span>`:""}</div>
     <div class="tc-units">${keys.map(k=>{ const u=tsUnit(k); return `<span class="tu c${(u||{}).cost||0}" title="${esc(tsName(k))}">${unitImg(k)}<small>${esc(tsName(k))}</small>${(items[k]||[]).length?`<span class="tu-it">${items[k].map(tftItem).join("")}</span>`:""}</span>`; }).join("")}</div>
     <div class="traits">${tr.map(traitChip).join("")}</div>
     <div class="tc-act"><button class="btn primary" data-exp-open="${i}">Abrir no montador</button>${S.tset&&S.tset.archived?"":`<button class="btn" data-exp-code="${i}">Passar para o jogo</button>`}</div></div>`;

@@ -2,7 +2,7 @@
 /* ---------------- modos: ARAM, ARAM: Caos e Arena ---------------- */
 function candRow(r, i, showWr){
   return `<div class="cand${i===0?" best":""}"><div class="face">${pic(r.champ,"icon",r.alias)}</div>
-    <div><b>${esc(r.champ)}</b>${r.isCurrent?`<span class="tagx me">seu campeão</span>`:""}${r.isBench?`<span class="tagx">no banco</span>`:""}
+    <div><b>${esc(r.champ)}</b>${r.isCurrent?`<span class="tagx me">Seu campeão</span>`:""}${r.isBench?`<span class="tagx">No banco</span>`:""}
       <small>${esc((r.reasons||[]).slice(0,2).join("; "))}</small></div>
     <span class="rp-sub">${showWr&&r.stats?`${(r.stats.win_rate*100).toFixed(1).replace(".",",")}%${r.stats.tier?`, tier ${r.stats.tier}`:""}`:""}</span>
     <span class="sc ${tone(r.score)}-t">${fmt(r.score)}</span></div>`;
@@ -19,7 +19,7 @@ function modeHtml(L){
       <div class="ap-art">${pic(ic.name,"splash",ic.alias)}</div>
       <div class="ap-body"><span class="ap-kicker">Você está jogando com</span><h2>${esc(ic.name)}</h2>
         ${(L.allies||[]).length?`<p class="rp-sub">Time: ${L.allies.map(a=>esc(a.name)).join(", ")}</p>`:""}
-        ${b?`<div class="cp-stats" style="margin-top:8px"><div class="cp-stat"><b data-count>${pctv(b.win_rate)}</b><span>vitória no ${esc(L.modeLabel)}</span></div>${b.tier?`<div class="cp-stat"><b>${b.tier}</b><span>tier</span></div>`:""}<div class="cp-stat"><b>${Number(b.play||0).toLocaleString("pt-BR")}</b><span>partidas</span></div></div>`
+        ${b?`<div class="cp-stats" style="margin-top:8px"><div class="cp-stat"><b data-count>${pctv(b.win_rate)}</b><span>vitória no ${esc(L.modeLabel)}</span></div>${b.tier?`<div class="cp-stat"><b>${b.tier}</b><span>Tier</span></div>`:""}<div class="cp-stat"><b>${Number(b.play||0).toLocaleString("pt-BR")}</b><span>Partidas</span></div></div>`
            :`<p class="rp-sub">${ic.missing?"O OP.GG não tem build de ARAM para esse campeão.":'<span class="spin"></span>Buscando a build de ARAM no OP.GG…'}</p>`}
       </div></div>`;
     if(b){
@@ -72,7 +72,7 @@ function modeHtml(L){
   const b=L.build;
   html+=`<div class="hero"><div class="art">${pic(best.champ,"loading",best.alias)}<div class="art-tag">${best.isCurrent?"Seu campeão":"Do banco"}</div></div>
     <div><div class="kicker">${action}</div><h2 class="champ-name">${esc(best.champ)}</h2>
-      <div class="verdict"><div class="adv ${tone(best.score)}">${fmt(best.score)}</div><div class="adv-label">vantagem estimada no ${esc(L.modeLabel)}</div></div>
+      <div class="verdict"><div class="adv ${tone(best.score)}">${fmt(best.score)}</div><div class="adv-label">Vantagem estimada no ${esc(L.modeLabel)}</div></div>
       <div class="breakdown">${rows}</div>
       ${b&&(b.rune_page||b.spells)?`<div class="hero-build"><h4><span>${L.mode==="mayhem"?"Feitiços e itens":"Runas, feitiços e itens"} de ${esc(L.modeLabel)} para ${esc(best.champ)}</span></h4>
         ${L.mode==="mayhem"?"":runePageHtml(b.rune_page,true)}

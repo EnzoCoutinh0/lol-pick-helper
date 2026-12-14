@@ -110,7 +110,7 @@ function renderLive(){
   const slots = [];
   for(let i=0;i<5;i++){
     const e = L.enemies[i];
-    if(!e){ slots.push(`<div class="hex empty"><div class="shape"></div><div class="nm">${i===0&&!L.enemies.length?"aguardando":""}</div></div>`); continue; }
+    if(!e){ slots.push(`<div class="hex empty"><div class="shape"></div><div class="nm">${i===0&&!L.enemies.length?"Aguardando":""}</div></div>`); continue; }
     const lane = L.lane && norm(L.lane)===norm(e.name);
     slots.push(`<div class="hex${lane?" lane":""}" title="Comparar ${esc(shownName)} com ${esc(e.name)}${lane?" (provável adversário de rota)":""}" role="button" tabindex="0" onclick="openCompare(${esc(JSON.stringify(shownName))},${esc(JSON.stringify(e.name))},'${L.position}')">
       <div class="shape">${pic(e.name,"icon",e.alias)}</div><div class="nm">${lane?"rota: ":""}${esc(e.name)}</div></div>`);
@@ -143,10 +143,10 @@ function renderLive(){
     html += `<div class="hero">
       <div class="art${swap?" swap":""}" role="button" tabindex="0" title="Ver runas e itens de ${esc(shown.champ)}" onclick="openChamp(${esc(JSON.stringify(shown.champ))},'${L.position}')">${pic(shown.champ,"loading",shown.alias)}<div class="art-tag">${isBest?"Melhor escolha":"Alternativa"}</div><span class="pic-cta">Ver build completa</span></div>
       <div>
-        <div class="kicker">${isBest?"Melhor escolha para você agora":`Comparando com ${esc(best.champ)} <button onclick="focusOn(null)">voltar para a melhor</button>`}</div>
+        <div class="kicker">${isBest?"Melhor escolha para você agora":`Comparando com ${esc(best.champ)} <button onclick="focusOn(null)">Voltar para a melhor</button>`}</div>
         <h2 class="champ-name">${esc(shown.champ)} <button class="prof-btn" onclick="openProfile(${esc(JSON.stringify(shown.champ))})" title="História, relações e vídeos">Perfil do campeão</button></h2>
         <div class="verdict"><div class="adv ${tone(shown.score)}">${fmt(shown.score)}</div>
-          <div class="adv-label">vantagem estimada, em pontos de chance de vitória</div>${stars(shown.comfort)}</div>
+          <div class="adv-label">Vantagem estimada, em pontos de chance de vitória</div>${stars(shown.comfort)}</div>
         <div class="breakdown" aria-label="De onde vem a nota">${rows}</div>
         ${L.lane && L.lane!==shown.champ ? `<button class="duel-link" onclick="openCompare(${esc(JSON.stringify(shown.champ))},${esc(JSON.stringify(L.lane))},'${L.position}')">Ver o confronto ${esc(shown.champ)} x ${esc(L.lane)} em detalhe</button>`
           : `<button class="duel-link" onclick="openStyles(${esc(JSON.stringify(shown.champ))},'${L.position}')">Formas de jogar ${esc(shown.champ)}</button>`}
@@ -198,7 +198,7 @@ function laneCountersHtml(L){
             <div class="ct-bar"><i style="width:${Math.max(4,Math.min(100,(c.wr-40)*5))}%"></i></div>
           </button>
           <button class="ct-build" onclick="openChamp(${esc(JSON.stringify(c.name))},'${L.position}')">Ver build</button>
-          ${c.inPool ? `<span class="tagx me">na sua lista</span>` : c.owned ? `<button class="ct-add" onclick="addCounter(${esc(JSON.stringify(c.name))},'${L.position}')">+ Adicionar à lista</button>` : `<span class="tagx">você não tem</span>`}
+          ${c.inPool ? `<span class="tagx me">Na sua lista</span>` : c.owned ? `<button class="ct-add" onclick="addCounter(${esc(JSON.stringify(c.name))},'${L.position}')">+ Adicionar à lista</button>` : `<span class="tagx">você não tem</span>`}
         </div>`).join("")}</div>`
         : `<p class="no-stats">O OP.GG ainda não tem jogos suficientes de ${esc(LC.vs.name)} nessa rota para listar counters.</p>`}
     </section>`;

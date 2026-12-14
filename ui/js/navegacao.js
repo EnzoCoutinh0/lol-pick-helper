@@ -182,7 +182,7 @@ function compPickHtml(L){
       <div class="cpf-body"><span class="cpf-k">${kind==="mine"?"Melhor da sua lista":"Melhor fora da sua lista"}</span>
         <h3>${esc(c.name)} ${c.tier!=null?`<span class="ctier t${esc(TIER(c.tier))}">tier ${esc(TIER(c.tier))}</span>`:""}</h3>
         <p class="cpf-sub">${sub(c)}${kind==="mine"&&c.comfort?` · ${"★".repeat(Math.round(c.comfort))}`:""}</p>
-        ${kind==="mine"?`<div class="cpf-score ${tone(c.score)}-t">${fmt(c.score)}<small>pontos de vantagem</small></div>`:""}
+        ${kind==="mine"?`<div class="cpf-score ${tone(c.score)}-t">${fmt(c.score)}<small>Pontos de vantagem</small></div>`:""}
         ${(c.why||[]).length?`<ul>${c.why.slice(0,3).map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}
         <div class="cpf-act">${kind==="mine"?`<button class="btn primary" onclick="focusOn(${esc(JSON.stringify(c.name))})">Comparar com a recomendação</button>`:`<button class="btn" onclick="openChamp(${esc(JSON.stringify(c.name))},'${L.position}')">Runas e itens</button>${c.owned?`<button class="ct-add" onclick="addCounter(${esc(JSON.stringify(c.name))},'${L.position}')">+ Adicionar à lista</button>`:`<span class="tagx">você não tem</span>`}`}
           <button class="prof-btn" onclick="openProfile(${esc(JSON.stringify(c.name))})">Perfil</button></div></div></div>`;
@@ -194,7 +194,7 @@ function compPickHtml(L){
   const team=`<div class="cpt"><span class="cpt-l">Seu time</span>${[0,1,2,3,4].map(i=>{ const t=tp[i]; return t?`<span class="cpt-s${t.me?" me":""}${t.locked?"":" hover"}" title="${esc(t.name)}${t.locked?"":" (ainda escolhendo)"}">${pic(t.name,"icon",t.alias)}<small>${esc(POSL[t.position]||"")}${t.me?" · você":""}</small></span>`:`<span class="cpt-s empty"><i></i><small>…</small></span>`; }).join("")}
       <span class="cpt-l en">Inimigos ${L.enemies.length}/5</span>${L.enemies.map(e=>`<span class="cpt-s en" title="${esc(e.name)}">${pic(e.name,"icon",e.alias)}</span>`).join("")}</div>`;
   return `<section class="cpick v2" aria-label="Melhor campeão contra a composição inimiga">
-    <div class="cpk-h"><h3>Contra essa composição${P.duo?` e com ${esc(P.duo)}`:""}</h3>${L.enemies.length<5?`<span class="rp-sub">atualiza a cada pick</span>`:""}</div>
+    <div class="cpk-h"><h3>Contra essa composição${P.duo?` e com ${esc(P.duo)}`:""}</h3>${L.enemies.length<5?`<span class="rp-sub">Atualiza a cada pick</span>`:""}</div>
     ${team}
     ${P.duo?`<p class="rp-sub" style="margin:4px 0 0">Também pesa quem vai bem junto com ${esc(P.duo)} (${esc(P.duoPos)}), pelas partidas do OP.GG.</p>`:""}
     ${P.needs.length?`<ul class="cpk-needs">${P.needs.map(n=>`<li>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</li>`).join("")}</ul>`:`<p class="rp-sub">Nada falta no seu time até agora; a escolha pesa o meta${P.lane?` e o confronto com ${esc(P.lane)}`:""}.</p>`}

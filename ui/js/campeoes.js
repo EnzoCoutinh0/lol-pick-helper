@@ -54,11 +54,11 @@ function metricHtml(c){
   return "";
 }
 function tagHtml(c){
-  if(!(S.state.account.riot_id||"").includes("#")) return c.example?`<span class="tag">exemplo</span>`:"";
-  if(c.adjusted) return `<span class="tag manual" title="Você clicou nas estrelas: elas não mudam nas atualizações">seu ajuste</span>`;
-  if(c.auto) return `<span class="tag auto" title="Veio do seu histórico (OP.GG e cliente do LoL), com estrelas calculadas por ele">do seu histórico</span>`;
-  return c.games ? `<span class="tag auto" title="Você adicionou; as estrelas vêm do seu histórico no OP.GG">estrelas do OP.GG</span>`
-                 : `<span class="tag manual" title="Você adicionou e ainda não tem partidas com ele">adicionado por você</span>`;
+  if(!(S.state.account.riot_id||"").includes("#")) return c.example?`<span class="tag">Exemplo</span>`:"";
+  if(c.adjusted) return `<span class="tag manual" title="Você clicou nas estrelas: elas não mudam nas atualizações">Seu ajuste</span>`;
+  if(c.auto) return `<span class="tag auto" title="Veio do seu histórico (OP.GG e cliente do LoL), com estrelas calculadas por ele">Do seu histórico</span>`;
+  return c.games ? `<span class="tag auto" title="Você adicionou; as estrelas vêm do seu histórico no OP.GG">Estrelas do OP.GG</span>`
+                 : `<span class="tag manual" title="Você adicionou e ainda não tem partidas com ele">Adicionado por você</span>`;
 }
 function renderPool(){
   renderAcct();
@@ -279,7 +279,7 @@ async function loadStyleBuilds(champ, pos){
   if(!r.ok){ box.innerHTML=`<p class="rp-sub">${esc(r.msg)}</p>`; return; }
   if(!r.rows.length){ box.innerHTML=`<p class="rp-sub">${r.pending?"As builds por estilo ainda estão sendo coletadas: aparecem aqui assim que o projeto publicar o primeiro resultado.":`Ainda não há partidas suficientes de ${esc(champ)} com builds diferentes.`}</p>`; return; }
   box.innerHTML=`<p class="rp-sub">Das partidas ranqueadas recentes dos melhores jogadores de ${esc(champ)}. "Fora do meta" é um estilo diferente do mais jogado na rota.</p>`+r.rows.map(b=>`<div class="sb-card${b.main?"":" off"}">
-    <div class="sb-head"><b>${esc(champ)} ${esc(b.style)}</b><span class="badge">${esc(b.posLabel)}</span>${b.main?`<span class="badge">a mais jogada</span>`:`<span class="badge b-app">fora do meta</span>`}
+    <div class="sb-head"><b>${esc(champ)} ${esc(b.style)}</b><span class="badge">${esc(b.posLabel)}</span>${b.main?`<span class="badge">A mais jogada</span>`:`<span class="badge b-app">Fora do meta</span>`}
       <span class="wr ${b.win>=0.52?"good-t":b.win<=0.48?"bad-t":""}">${Math.round(b.win*100)}%</span><small>em ${b.games} partidas</small></div>
     <div class="items path">${b.items.map((it,i)=>(i?'<span class="arrow">›</span>':"")+itemPic(it)).join("")}${b.boots?`<span class="arrow">+</span>${itemPic(b.boots)}`:""}</div>
     <div class="sb-foot">${b.rune?smallIcon("rune",b.rune.id,b.rune.name,"si"):""}<span>${esc(b.rune?b.rune.name:"")}</span>${b.spells.map(x=>smallIcon("spell",x.id,x.name,"si")).join("")}<span>${esc(b.spells.map(x=>x.name).join(" e "))}</span></div></div>`).join("");

@@ -34,7 +34,7 @@ async function loadExplain(name){
   box.innerHTML=`<h3>Sobre ${esc(r.name)}${r.title?` <small class="rp-sub">${esc(r.title)}</small>`:""} <button class="prof-btn" onclick="openProfile(${esc(JSON.stringify(r.name))})">Perfil do campeão</button></h3>
     <p class="ex-role">${esc(r.role)} ${diff}</p>
     <div class="ex-combo"><h4>Combos</h4>${(r.opggCombos||[]).length?`<div class="ex-op">${r.opggCombos.map(c=>`<div class="cb">${comboSeq(c.name, r)}${c.video?`<button class="link cb-v" onclick="openVideo(${esc(JSON.stringify(c.video))},${esc(JSON.stringify(r.name+": "+c.name))})">▶ ver o vídeo aqui</button>`:""}</div>`).join("")}<small class="rp-sub">Combos do OP.GG, com vídeos.</small></div>`:""}${r.combos.map(c=>`<div class="cb">${comboSeq(c.seq, r)}<small>${esc(c.why)}${c.known?"":" (sugestão gerada pelas habilidades)"}</small></div>`).join("")}</div>
-    <div class="ex-sp">${r.passive&&r.passive.name?`<div class="sp">${skillIcon(r,"P")}<div><b>${esc(r.passive.name)}</b> <small class="rp-sub">passiva</small><p>${esc(r.passive.desc)}</p></div></div>`:""}${r.spells.map(sp=>`<div class="sp">${skillIcon(r,sp.key)}<div><b>${esc(sp.name)}</b>${sp.cd?` <small class="rp-sub">recarga ${esc(String(sp.cd).replace(/\//g," / "))} s</small>`:""}${sp.desc?`<p>${esc(sp.desc)}</p>`:""}</div></div>`).join("")}</div>
+    <div class="ex-sp">${r.passive&&r.passive.name?`<div class="sp">${skillIcon(r,"P")}<div><b>${esc(r.passive.name)}</b> <small class="rp-sub">Passiva</small><p>${esc(r.passive.desc)}</p></div></div>`:""}${r.spells.map(sp=>`<div class="sp">${skillIcon(r,sp.key)}<div><b>${esc(sp.name)}</b>${sp.cd?` <small class="rp-sub">recarga ${esc(String(sp.cd).replace(/\//g," / "))} s</small>`:""}${sp.desc?`<p>${esc(sp.desc)}</p>`:""}</div></div>`).join("")}</div>
     <div class="ex-cols">${list("Pontos fortes",r.strong,"good")}${list("Pontos fracos",r.weak,"bad")}${list("Dicas para jogar de "+r.name,r.allyTips)}${list("Como jogar contra",r.enemyTips)}</div>
     <p class="rp-sub">Explicação montada a partir das habilidades e das dicas oficiais do jogo.</p><div id="cpCreators"></div>`;
   api("champion_creators", name).then(c=>{ const b=$("cpCreators"); if(b&&S.cp&&S.cp.name===name) b.innerHTML=creatorsHtml(c, name); });
@@ -125,7 +125,7 @@ function champHtml(d){
   </div>
   <div class="cp-grid">
     ${swift?`<section class="cp-box"><h3>Dinâmico</h3><p class="rp-sub">No Dinâmico você escolhe o campeão e as runas antes da fila, e as partidas são mais curtas. Por isso a página mostra só os itens que costumam dar tempo de fechar.</p></section>`:`<section class="cp-box cp-runes"><h3>Runas</h3>
-      <div class="cp-rtabs">${pages.slice(0,4).map((p,i)=>`<button aria-pressed="${i===S.cpRune.i}" onclick="S.cpRune={i:${i},champ:${esc(JSON.stringify(c.name))}};renderChamp()">${smallIcon("rune",p.keystone.id,p.keystone.name,"ks-mini")}<span><b>${pct1(p.win,p.play)}</b><small>${p.play.toLocaleString("pt-BR")} jogos</small></span>${best&&p===best?'<em>melhor</em>':""}</button>`).join("")}</div>
+      <div class="cp-rtabs">${pages.slice(0,4).map((p,i)=>`<button aria-pressed="${i===S.cpRune.i}" onclick="S.cpRune={i:${i},champ:${esc(JSON.stringify(c.name))}};renderChamp()">${smallIcon("rune",p.keystone.id,p.keystone.name,"ks-mini")}<span><b>${pct1(p.win,p.play)}</b><small>${p.play.toLocaleString("pt-BR")} jogos</small></span>${best&&p===best?'<em>Melhor</em>':""}</button>`).join("")}</div>
       ${runePageHtml(sel,true)}
       <p class="rp-sub">${sel?runeNames(sel):""}</p>
       ${applyBtns(sel, null, c.name)}
@@ -200,12 +200,12 @@ function sideHtml(c, opp){
   return `<div class="sidecol"><h3>${esc(c.name)}</h3>
     <h4>No ${esc(S.cmpPosLabel)}, contra todos</h4>
     <div class="statgrid">
-      <div><b>${pct(st.win_rate)}</b><span>vitória</span></div>
-      <div><b>${pct(st.pick_rate)}</b><span>escolha</span></div>
+      <div><b>${pct(st.win_rate)}</b><span>Vitória</span></div>
+      <div><b>${pct(st.pick_rate)}</b><span>Escolha</span></div>
       <div><b>${pct(st.ban_rate)}</b><span>banimento</span></div>
       <div><b>${st.kda!=null?st.kda.toFixed(2).replace(".",","):"–"}</b><span>KDA</span></div>
       <div><b>${st.tier!=null?"Tier "+st.tier:"–"}</b><span>${st.rank!=null?"#"+st.rank+" na rota":"posição na rota"}</span></div>
-      <div><b>${st.play!=null?Number(st.play).toLocaleString("pt-BR"):"–"}</b><span>partidas</span></div>
+      <div><b>${st.play!=null?Number(st.play).toLocaleString("pt-BR"):"–"}</b><span>Partidas</span></div>
     </div>
     ${L.length?`<h4>Vitória por duração da partida (minutos)</h4><div class="lengths">${bars}</div>`:""}
     <h4>Build mais usada contra ${esc(opp)}</h4>
