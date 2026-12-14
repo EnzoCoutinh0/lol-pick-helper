@@ -510,14 +510,21 @@ async function renderChamps(){
   const D=S.ch.idx, q=nq(S.ch.q);
   const list=D.champs.filter(c=>(!S.ch.reg||c.region===S.ch.reg)&&(!S.ch.sp||c.species===S.ch.sp)&&(!S.ch.role||(c.tags||[]).includes(S.ch.role))&&(!q||nq(c.name).includes(q)));
   const cnt={}, scnt={}, rcnt={}; D.champs.forEach(c=>{ cnt[c.region]=(cnt[c.region]||0)+1; scnt[c.species]=(scnt[c.species]||0)+1; (c.tags||[]).forEach(t=>rcnt[t]=(rcnt[t]||0)+1); });
-  box.innerHTML=`<div class="ch-bar"><input class="inp" id="chQ" type="search" placeholder="Procurar campeão" value="${esc(S.ch.q)}" aria-label="Procurar campeão">
-      <div class="ch-f"><small>Cidade e região</small><div class="chips-g">${[{key:"",name:"Todas"},...D.regions.filter(r=>cnt[r.key])].map(r=>`<button class="chip-t${S.ch.reg===r.key?" on":""}" data-reg="${r.key}" title="${esc(r.desc||"")}">${esc(r.name)}${r.key?` <small>${cnt[r.key]}</small>`:""}</button>`).join("")}</div></div>
-      <div class="ch-f"><small>Categoria (o que é)</small><div class="chips-g">${[{key:"",name:"Todas"},...(D.species||[]).filter(r=>scnt[r.key])].map(r=>`<button class="chip-t${S.ch.sp===r.key?" on":""}" data-sp="${r.key}" title="${esc(r.desc||"")}">${esc(r.name)}${r.key?` <small>${scnt[r.key]}</small>`:""}</button>`).join("")}</div></div>
-      <div class="ch-f"><small>Função</small><div class="chips-g">${[{key:"",name:"Todas"},...(D.roles||[])].map(r=>`<button class="chip-t${S.ch.role===r.key?" on":""}" data-role="${r.key}">${esc(r.name)}${r.key&&rcnt[r.key]?` <small>${rcnt[r.key]}</small>`:""}</button>`).join("")}</div></div></div>
-    ${S.ch.reg?`<p class="rp-sub">${esc((D.regions.find(r=>r.key===S.ch.reg)||{}).desc||"")}</p>`:""}${S.ch.sp?`<p class="rp-sub">${esc(((D.species||[]).find(r=>r.key===S.ch.sp)||{}).desc||"")}</p>`:""}
-    <p class="rp-sub">${list.length} campeões.</p>
-    <div class="ch-wrap"><div class="ch-grid">${list.map(c=>`<button class="ch-c${S.ch.sel===c.name?" on":""}" data-chsel="${esc(c.name)}" title="${esc(c.name)}">${pic(c.name,"icon",c.alias)}<span>${esc(c.name)}</span></button>`).join("")||`<p class="rp-sub">Nenhum campeão.</p>`}</div>
-      <div id="chProf">${S.ch.sel?`<p class="rp-sub"><span class="spin"></span> Carregando ${esc(S.ch.sel)}…</p>`:`<div class="panel"><h2>Escolha um campeão</h2><p class="rp-sub">Veja a história oficial, a região, as relações com outros personagens (até os que não estão no LoL), criadores brasileiros e gringos que jogam com ele e vídeos sobre a história.</p></div>`}</div></div>`;
+  const roleName=Object.fromEntries((D.roles||[]).map(r=>[r.key,r.name]));
+  const sel=(id,label,cur,opts,counts)=>`<label class="ch-sel"><small>${label}</small><select class="inp" id="${id}"><option value="">Todas</option>${opts.filter(r=>counts[r.key]).map(r=>`<option value="${esc(r.key)}"${cur===r.key?" selected":""}>${esc(r.name)} (${counts[r.key]})</option>`).join("")}</select></label>`;
+  const desc=[S.ch.reg&&(D.regions.find(r=>r.key===S.ch.reg)||{}).desc, S.ch.sp&&((D.species||[]).find(r=>r.key===S.ch.sp)||{}).desc].filter(Boolean);
+  box.innerHTML=`<div class="ch-bar2">
+      <div class="ch-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="inp" id="chQ" type="search" placeholder="Procurar campeão" value="${esc(S.ch.q)}" aria-label="Procurar campeão"></div>
+      <div class="seg ch-roles" role="group" aria-label="Função">${[{key:"",name:"Todos"},...(D.roles||[])].map(r=>`<button aria-pressed="${S.ch.role===r.key}" data-role="${r.key}">${esc(r.name)}</button>`).join("")}</div>
+      ${sel("chReg","Região",S.ch.reg,D.regions,cnt)}${sel("chSp","Categoria",S.ch.sp,D.species||[],scnt)}
+    </div>
+    ${desc.length?`<p class="rp-sub ch-desc">${desc.map(esc).join(" ")}</p>`:""}
+    <div class="ch-wrap2${S.ch.sel?" has-sel":""}">
+      <div class="ch-list"><div class="ch-count">${list.length} ${list.length===1?"campeão":"campeões"}</div>
+        <div class="ch-grid2">${list.map(c=>`<button class="ch-t${S.ch.sel===c.name?" on":""}" data-chsel="${esc(c.name)}" title="${esc(c.name)}"><span class="ch-img">${pic(c.name,"icon",c.alias)}</span><b>${esc(c.name)}</b><small>${esc((c.tags||[]).map(t=>roleName[t]||t).slice(0,2).join(" · "))}</small></button>`).join("")||`<p class="rp-sub">Nenhum campeão com esses filtros.</p>`}</div></div>
+      ${S.ch.sel?`<div id="chProf"><p class="rp-sub"><span class="spin"></span> Carregando ${esc(S.ch.sel)}…</p></div>`:`<div id="chProf" hidden></div>`}
+    </div>`;
+  const rs=$("chReg"), ss=$("chSp"); rs.onchange=()=>{ S.ch.reg=rs.value; renderChamps(); }; ss.onchange=()=>{ S.ch.sp=ss.value; renderChamps(); };
   const qi=$("chQ"); qi.oninput=()=>{ clearTimeout(qi._t); qi._t=setTimeout(()=>{ S.ch.q=qi.value; renderChamps().then(()=>{ const n=$("chQ"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); }); },220); };
   box.querySelectorAll("[data-reg]").forEach(b=>b.onclick=()=>{ S.ch.reg=b.dataset.reg; renderChamps(); });
   box.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{ S.ch.sp=b.dataset.sp; renderChamps(); });
