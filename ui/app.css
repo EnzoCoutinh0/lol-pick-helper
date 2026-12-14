@@ -2085,7 +2085,3 @@ main::before{will-change:auto}
 :where(.face,.lg-it,.si){overflow:hidden}
 .exo-f .si,.exo-f .it{width:28px;height:28px;flex:none;border-radius:6px}
 :where(.si){width:28px;height:28px;flex:none}
-/* pacote de animações por campeão: a camada e o anel seguem o arredondado do card */
-.champ-card .fx-layer{border-radius:inherit}
-.ch-t.champ-card,.prof-hero.champ-card{overflow:visible}
-body.fx-min .champ-card .fx-layer{display:none}
