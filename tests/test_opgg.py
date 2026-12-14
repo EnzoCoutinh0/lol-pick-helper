@@ -48,3 +48,12 @@ def test_counter_floor_nao_esvazia_campeao_pouco_jogado():
     assert len(opgg.counter_floor(poucos)) == 9  # antes: nenhum passava das 80 partidas
     assert opgg.counter_floor([(1, 0.5, 3)]) == []
     assert opgg.counter_floor([]) == []
+
+
+def test_video_de_skin_sem_wild_rift():
+    from backend.videos import skin_video_rejected as rej
+    q = "Ahri Arcade SkinSpotlights League of Legends PC skin spotlight"
+    assert rej(q, "Arcade Ahri Skin Spotlight - Wild Rift", "Wild Rift Spotlights")
+    assert rej(q, "ARCADE AHRI | WR SKIN SHOWCASE", "x")
+    assert not rej(q, "Arcade Ahri Skin Spotlight - Pre-Release - League of Legends", "SkinSpotlights")
+    assert not rej("Ahri lore explained", "Ahri Wild Rift lore", "x")  # só filtra buscas de skin

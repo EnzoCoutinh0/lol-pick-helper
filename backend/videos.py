@@ -15,6 +15,18 @@ import loredata
 import sources
 
 
+WRONG_GAME = ("wild rift", "wildrift", "wr skin", "[wr]", "(wr)", "| wr", "lol mobile", "legends of runeterra", " lor ", "tft", "teamfight tactics", "2xko")
+
+
+def skin_video_rejected(query, title, channel):
+    """Busca de vídeo de skin do LoL de PC: descarta Wild Rift, TFT, Runeterra e afins (mesmo nome de skin)."""
+    q = query.lower()
+    if "skin" not in q:
+        return False
+    t = f" {title.lower()} | {channel.lower()} "
+    return any(w in t for w in WRONG_GAME if w not in q)
+
+
 class VideosMixin:
     # ---- vídeos do YouTube (API oficial com a chave da própria pessoa) -------
     def set_youtube_key(self, key):
@@ -63,6 +75,11 @@ class VideosMixin:
             ratio = likes / views if views else 0
             # muitas visualizações, mas penaliza vídeos com poucas curtidas para o tamanho (a média boa fica perto de 3%)
             score = views * min(1.0, ratio / 0.03) if views else 0
+            sn = v.get("snippet") or {}
+            if skin_video_rejected(q, sn.get("title") or "", sn.get("channelTitle") or ""):
+                continue
+            if "skin spotlight" in q.lower() and core.norm(sn.get("channelTitle") or "") == "skinspotlights":
+                score *= 50  # o canal oficial dos vídeos de skin vem primeiro
             if score > best_score:
                 best_score = score
                 best = {"id": v["id"], "title": (v.get("snippet") or {}).get("title") or "", "channel": (v.get("snippet") or {}).get("channelTitle") or "",
