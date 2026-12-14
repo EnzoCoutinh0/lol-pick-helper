@@ -12,7 +12,7 @@ Ficaram de fora do GSAP o EaselPlugin e o PixiPlugin (precisam do EaselJS/PixiJS
 
 **Shaders GLSL** não precisam de instalação: escreva o GLSL numa `THREE.ShaderMaterial` (ou direto em WebGL). O WebView2 do app suporta WebGL 2.
 
-O `index.html` carrega os dois antes dos scripts do app. Quem usa: `js/animacoes.js` (Motion: transições, barra lateral, janelas, abertura), `js/fundo3d.js` (Three.js: partículas do fundo e brilhos) e `js/fxcampeao.js` (Three.js por cima dos efeitos 2D de cada campeão). Do GSAP o app carrega só o que usa: `gsap.min.js`, `CustomEase`, `DrawSVGPlugin` (brasão da abertura), `SplitText` (letras do título e do nome do campeão) e `Flip` (grade de campeões ao filtrar). Para usar em outra página, inclua antes do script que precisa deles:
+O `index.html` carrega a Motion antes dos scripts do app; o Three.js é carregado depois que o app abre (`loadThree()` em `js/fundo3d.js`). Quem usa: `js/animacoes.js` (Motion: transições, barra lateral, janelas, abertura), `js/fundo3d.js` (Three.js: partículas do fundo e brilhos) e `js/fxcampeao.js` (Three.js por cima dos efeitos 2D de cada campeão). Do GSAP o app carrega só o que usa: `gsap.min.js`, `CustomEase`, `DrawSVGPlugin` (brasão da abertura), `SplitText` (letras do título e do nome do campeão) e `Flip` (grade de campeões ao filtrar). Para usar em outra página, inclua antes do script que precisa deles:
 
 ```html
 <script src="vendor/motion.min.js"></script>

@@ -72,7 +72,7 @@ function setFxLevel(level){ FX.lite = level==="lite"||level==="min"; document.bo
 (function particles(){
   const cv = document.getElementById("fx"); if(!cv || reduceMotion) return;
   // com WebGL quem desenha é o js/fundo3d.js (Three.js); isto é só a reserva para PCs sem WebGL
-  if(window.THREE){ try{ if(document.createElement("canvas").getContext("webgl2") || document.createElement("canvas").getContext("webgl")) return; }catch(e){} }
+  try{ if(document.createElement("canvas").getContext("webgl2") || document.createElement("canvas").getContext("webgl")) return; }catch(e){}
   const ctx = cv.getContext("2d", {alpha:true}); let W=0, H=0;
   const sprite = rgb => { const c=document.createElement("canvas"); c.width=c.height=32; const g=c.getContext("2d");
     const gr=g.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,`rgba(${rgb},1)`); gr.addColorStop(.25,`rgba(${rgb},.55)`); gr.addColorStop(1,`rgba(${rgb},0)`);

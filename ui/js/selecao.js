@@ -43,7 +43,7 @@ async function poll(){
     const se=st.stats; if(se.event_id!==S.lastEvent){ if(S.lastEvent && se.msg) toast(se.msg, !!se.error); S.lastEvent=se.event_id; }
     if(S.drawerChamp) renderDrawer();
   }catch(e){ console.error(e); }
-  setTimeout(poll, 1000);
+  setTimeout(poll, document.hidden ? 3000 : 1000);  // minimizado: pergunta menos vezes
 }
 
 let updDismissed=false;

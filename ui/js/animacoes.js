@@ -60,6 +60,16 @@
       return () => anim(nav, {scale:1}, {type:"spring", visualDuration:0.25, bounce:0.3}); });
   });
 
+  /* ---------- 2b. ícone escolhido se redesenha (DrawSVG do GSAP): mostra qual tela abriu ---------- */
+  function drawNavIcon(view){
+    if(!G || !window.DrawSVGPlugin || !full()) return;
+    const svg = document.querySelector(`.rail .nav[data-view="${view}"] svg`); if(!svg) return;
+    const parts = [...svg.querySelectorAll("path,circle,line,polyline,polygon,rect,ellipse")].filter(el => getComputedStyle(el).stroke !== "none");
+    if(!parts.length) return;
+    G.killTweensOf(parts);
+    G.fromTo(parts, {drawSVG:"50% 50%"}, {drawSVG:"0% 100%", duration:0.38, ease:gEase, stagger:0.03, clearProps:"strokeDasharray,strokeDashoffset"});
+  }
+
   /* ---------- 3. troca de tela: aparece rápido e os blocos sobem em sequência (só logo depois da troca) ---------- */
   const ENTER = ".panel,.cp-box,.card,.cand,.comp,.at,.alt,.hrow,.lastgame,.arena-pick,.metric,.irow,.pick,.ct,.mc,.ch-t,.exo-card,.pro-card,.mb-card,.cb-card,.lg-tile,.it-c,.sg-t,.pl-cal";
   let enterUntil = 0;
@@ -76,7 +86,14 @@
     if(view === was) return;
     const v = document.querySelector(".view.on"); if(!v) return;
     enterUntil = performance.now() + 900;
-    if(full()) anim(v, {opacity:[0,1], y:[6,0]}, {duration:0.18, ease:EASE_OUT});
+    drawNavIcon(view);
+    if(full()){
+      anim(v, {opacity:[0,1]}, {duration:0.2, ease:EASE_OUT});
+      const head = v.querySelector(":scope > h1, :scope > .vh, :scope > header, :scope > .lead");
+      const rest = [...v.children].filter(el => el !== head).slice(0, 6);
+      if(head) anim(head, {opacity:[0,1], y:[8,0]}, {duration:0.22, ease:EASE_OUT});
+      anim(rest, {opacity:[0,1], y:[12,0]}, {duration:0.26, ease:EASE_OUT, delay:M.stagger(0.04, {startDelay:0.04})});
+    }
     else if(any()) anim(v, {opacity:[0,1]}, {duration:0.12});
   };
   document.addEventListener("click", e => { if(e.target.closest("#champsOut")) return;   // a grade de campeões usa o Flip

@@ -284,7 +284,8 @@ let FX_RUN = null;
 /* Camada Three.js por cima do desenho 2D de cada efeito: onda de choque e faíscas na cor do campeão,
    com mistura aditiva (brilho de verdade, o que o 2D não faz bem). Um único WebGLRenderer reaproveitado:
    o WebView2 limita quantos contextos WebGL existem ao mesmo tempo. Sem WebGL, fica só o 2D. */
-const FX3 = (() => {
+let FX3;  // criado na primeira animação depois que o Three.js carregou
+const makeFX3 = () => {
   if(!window.THREE) return null;
   const T = THREE; let r;
   try{ r = new T.WebGLRenderer({alpha:true, antialias:true, powerPreference:"low-power"}); }catch(e){ return null; }
@@ -339,7 +340,12 @@ const FX3 = (() => {
       return stop;
     },
   };
-})();
+};
+function getFX3(){
+  if(FX3 !== undefined) return FX3;
+  if(!window.THREE){ if(window.loadThree) loadThree().catch(()=>{}); return null; }
+  return FX3 = makeFX3();
+}
 
 function playChampFx(host, name, alias, tags){
   if(!host || (typeof FX!=="undefined" && FX.lite) || (typeof reduceMotion!=="undefined" && reduceMotion)) return;
@@ -359,7 +365,7 @@ function playChampFx(host, name, alias, tags){
       c.save(); c.globalAlpha = local>1 ? Math.max(0,1-(local-1)/.15) : 1; fn(c,W,H,Math.min(1,local),col,R,states[i]); c.restore(); });
     if(el < total) raf = requestAnimationFrame(frame); else stop();
   };
-  const stop3 = FX3 ? FX3.play(host, fx, col, per) : null;
+  const f3 = getFX3(), stop3 = f3 ? f3.play(host, fx, col, per) : null;
   const stop = () => { alive=false; cancelAnimationFrame(raf); if(stop3) stop3(); cv.classList.add("out"); setTimeout(()=>cv.remove(), 400); if(FX_RUN&&FX_RUN.cv===cv) FX_RUN=null; };
   FX_RUN = {cv, stop};
   raf = requestAnimationFrame(frame);
