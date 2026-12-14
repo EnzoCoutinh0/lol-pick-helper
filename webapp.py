@@ -39,6 +39,7 @@ from backend.modos import ModosMixin
 from backend.tft import TftMixin
 from backend.partida import PartidaMixin
 from backend.comunidade import ComunidadeMixin
+from backend.minhasbuilds import MinhasBuildsMixin
 from backend.preferencias import PreferenciasMixin
 
 log = core.log
@@ -63,6 +64,7 @@ class Backend(
     TftMixin,
     PartidaMixin,
     ComunidadeMixin,
+    MinhasBuildsMixin,
     PreferenciasMixin,
 ):
     """Tudo o que a página chama por window.pywebview.api. Os métodos ficam nos módulos de backend/."""

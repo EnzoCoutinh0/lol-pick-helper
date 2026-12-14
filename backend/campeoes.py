@@ -35,7 +35,7 @@ class CampeoesMixin:
             sh = 1080
         cur = getattr(self, "_assist_h", 760)
         want = cur + (int(height) - int(inner)) if inner else int(height)  # corrige a diferença medida dentro da janela
-        h = int(max(300, min(want, sh - 60)))
+        h = int(max(110, min(want, sh - 60)))
         if abs(h - cur) < 6:
             return True
         self._assist_h = h

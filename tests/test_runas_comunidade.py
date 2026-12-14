@@ -82,3 +82,18 @@ def test_list_builds_limpa_runas_que_ja_estao_no_banco():
     rows = _Falso([ataque, boa]).list_builds()
     assert rows[0]["runes"] == {} and rows[1]["runes"]["keystone"]["id"] == 8010
     assert rows[1]["mine"] and not rows[0]["mine"]
+
+
+def test_escolha_da_build_salva_para_a_partida():
+    from backend.minhasbuilds import pick_build
+    geral = {"id": "g", "champion": "Yone", "updated": 1}
+    akali = {"id": "a", "champion": "Yone", "vs": ["Akali"], "updated": 2}
+    ap = {"id": "m", "champion": "Yone", "tags": ["ap"], "updated": 3}
+    bola = {"id": "s", "champion": "Yone", "tags": ["snowball"], "updated": 4}
+    dmg = {"Akali": "AP", "Lux": "AP", "Syndra": "AP", "Garen": "AD"}
+    todas = [geral, akali, ap, bola]
+    assert pick_build(todas, "Yone", "Akali", ["Akali", "Garen"], dmg)["id"] == "a"   # contra o adversário da rota
+    assert pick_build(todas, "Yone", "Zed", ["Lux", "Syndra", "Veigar"], {**dmg, "Veigar": "AP"})["id"] == "m"  # time de dano mágico
+    assert pick_build(todas, "Yone", "Zed", ["Garen"], dmg)["id"] == "g"  # nada especial: a geral
+    assert pick_build([bola], "Yone", "Zed", ["Garen"], dmg) is None  # "acelerar o jogo" só se o jogador escolher
+    assert pick_build(todas, "Ahri", "Zed", [], dmg) is None

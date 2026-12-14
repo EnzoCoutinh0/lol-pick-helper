@@ -86,6 +86,10 @@ function drawLiveGame(){
     ${mb?`<div class="lg-row"><small>Início</small>${(mb.starter||[]).map(i=>itemIc(i)).join("")}</div>
       <div class="lg-row"><small>Itens principais</small>${(mb.core||[]).map(i=>itemIc(i)).join("")}</div>`:
       (m&&m.loading?`<p class="rp-sub">Buscando a build desse confronto…</p>`:L?`<p class="rp-sub">Sem build específica para esse confronto.</p>`:"")}
+    ${st.mybuild&&st.mybuild.items&&st.mybuild.items.length?`<div class="lg-mine"><div class="lg-mine-h"><small>Sua build nesta partida</small>
+        <select class="inp lg-sel" onchange="LG.pick=this.value; api('set_game_build',this.value)"><option value="">Automática</option>${(st.mybuild.options||[]).map(o=>`<option value="${esc(o.id)}"${LG.pick===o.id?" selected":""}>${esc(o.title)}</option>`).join("")}<option value="opgg"${LG.pick==="opgg"?" selected":""}>Build do OP.GG</option></select></div>
+      <b>${esc(st.mybuild.title)}</b>${st.mybuild.auto&&st.mybuild.why?`<span class="rp-sub"> · escolhida sozinha: ${esc(st.mybuild.why)}</span>`:""}
+      <div class="lg-row">${st.mybuild.items.map(i=>itemIc(i)).join("")}</div></div>`:""}
     ${B?`<div class="lg-boots">${itemIc({id:B.id,name:B.name},"lg-it")}<div><small>Bota para esta partida</small><b>${esc(B.name)}</b><p>${esc(B.why)}</p></div></div>`:""}
   </section>`;
 

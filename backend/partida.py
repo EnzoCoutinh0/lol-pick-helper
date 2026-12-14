@@ -88,6 +88,11 @@ class PartidaMixin:
             for p in st[side]:
                 p["alias"] = self._alias(p["champ"]) or ""
         st["boots"] = self._boots_vs([p["champ"] for p in st["enemies"]], (build or {}).get("boots"))
+        try:
+            st["mybuild"] = self._game_build_for(me.get("championName"), (st.get("lane") or {}).get("opp"),
+                                                 [p["champ"] for p in st["enemies"]], build)
+        except Exception:
+            core.log_swallowed()
         # a previsão do confronto antes da partida (taxa de vitória do OP.GG) para comparar com o que está acontecendo
         if st.get("lane"):
             pos = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "UTILITY": "utility"}.get(str(st.get("position")).upper())
@@ -104,7 +109,9 @@ class PartidaMixin:
         return {"ok": True, **st, "theme": self._cfg.get("theme", "padrao"),
                 "palette": {k: v for k, v in (self._cfg.get("skin_palette") or {}).items() if k.startswith("--")}
                 if self._cfg.get("theme") == "skin" else None, "imgBase": self._images.base,
-                "auto": bool(self._cfg.get("assist_auto", True))}
+                "auto": bool(self._cfg.get("assist_auto", True)),
+                "sections": self._cfg.get("assist_sections") or list(self.ASSIST_SECTIONS),
+                "compact": bool(self._cfg.get("assist_compact"))}
 
     def tab_down(self):
         """Tab apertado com o jogo em primeiro plano (para mostrar o placar de ouro na janelinha)."""
@@ -122,6 +129,24 @@ class PartidaMixin:
         except Exception:
             core.log_swallowed()
             return False
+
+    ASSIST_SECTIONS = ("obj", "lane", "gold", "plan", "items", "players")
+
+    def set_assist_view(self, sections, compact=False):
+        """O que a janelinha mostra (e se fica estreita, só com o essencial)."""
+        secs = [x for x in (sections or []) if x in self.ASSIST_SECTIONS] or ["items"]
+        with self._lock:
+            self._cfg["assist_sections"] = secs
+            self._cfg["assist_compact"] = bool(compact)
+            self._save()
+        self._assist_w = 300 if compact else 460
+        win = getattr(self, "_assist_win", None)
+        if win is not None:
+            try:
+                win.resize(self._assist_w, getattr(self, "_assist_h", 400))
+            except Exception:
+                core.log_swallowed()
+        return True
 
     def set_assist_auto(self, on):
         with self._lock:
@@ -147,8 +172,8 @@ class PartidaMixin:
             sw = 1920
         win = webview.create_window("LoL Pick Helper - Partida", url=core.resource_path(os.path.join("ui", "assist.html")), js_api=self,
                                     width=460, height=760, x=max(0, sw - 490), y=60, on_top=True, frameless=True, easy_drag=True,
-                                    min_size=(400, 300), background_color="#050E1A")
-        self._assist_w, self._assist_h = 460, 760
+                                    min_size=(260, 110), background_color="#050E1A")
+        self._assist_w, self._assist_h = (300 if self._cfg.get("assist_compact") else 460), 760
         win.events.closed += lambda: setattr(self, "_assist_win", None)
         self._assist_win = win
         return True

@@ -48,7 +48,9 @@ async function renderCB(reload){
   const box=$("cbOut"); if(!box) return;
   if(!S.cb.st||reload) await cbState();
   $("cbAccount").innerHTML=cbAccountHtml();
-  if(!S.cb.st.enabled){ box.innerHTML=`<div class="panel"><h2>Em breve</h2><p class="rp-sub">As builds da comunidade ainda estão sendo ligadas. Enquanto isso, mande ideias pelo botão <b>Feedback</b> na barra lateral.</p></div>`; return; }
+  if(!$("mbOut")) box.insertAdjacentHTML("beforebegin", `<div id="mbOut"></div>`);
+  renderMine();
+  if(!S.cb.st.enabled){ box.innerHTML=`<div class="panel"><h2>Comunidade: em breve</h2><p class="rp-sub">As builds da comunidade ainda estão sendo ligadas. Enquanto isso, mande ideias pelo botão <b>Feedback</b> na barra lateral.</p></div>`; return; }
   box.innerHTML=`<div class="cb-bar"><input class="inp" id="cbChamp" list="cbChampList" placeholder="Filtrar por campeão" value="${esc(S.cb.champ)}" aria-label="Campeão">
       <datalist id="cbChampList">${S.champs.map(c=>`<option value="${esc(c.name)}">`).join("")}</datalist>
       <div class="seg" id="cbSort"><button aria-pressed="${S.cb.sort==="votes"}" data-s="votes">Mais votadas</button><button aria-pressed="${S.cb.sort==="new"}" data-s="new">Mais novas</button></div>
@@ -83,11 +85,12 @@ async function cbVote(i,v){ const b=S.cb.rows[i]; if(!S.cb.st.user){ toast("Entr
 async function cbDelete(i){ const b=S.cb.rows[i]; if(!confirm(`Apagar a build "${b.title}"?`)) return; const r=await api("build_delete", b.id); if(!r.ok){ toast(r.msg,true); return; } toast("Build apagada."); loadCB(); }
 async function cbReport(i){ const why=prompt("O que há de errado com esta build? (spam, ofensiva, enganosa…)"); if(why==null) return; const r=await api("build_report", S.cb.rows[i].id, why); toast(r.ok?"Obrigado, vamos olhar.":r.msg, !r.ok); }
 /* editor */
-async function openCBEditor(i){
+async function openCBEditor(i, opts={}){
+  if(!S.cb.st) await cbState();
   if(!S.it.data){ const r=await api("item_library"); if(r.ok){ S.it.data=r; S.it.by=Object.fromEntries(r.items.map(x=>[x.id,x])); } }
   if(!S.rn.data){ const r=await api("rune_guide"); if(r.ok) S.rn.data=r; }
-  const src=i!=null?S.cb.rows[i]:null;
-  const E=S.cb.ed={id:src?src.id:null, champion:src?src.champion:(S.cb.champ||""), role:src?src.role:"", title:src?src.title:"", description:src?src.description:"",
+  const src=opts.local?(opts.src||null):(i!=null?S.cb.rows[i]:null);
+  const E=S.cb.ed={local:!!opts.local, vs:src&&src.vs?[...src.vs]:[], tags:src&&src.tags?[...src.tags]:[], vsQ:"", id:src?src.id:null, champion:src?src.champion:(opts.champion||S.cb.champ||""), role:src?src.role:"", title:src?src.title:"", description:src?src.description:"",
     items:src?[...src.items]:[], starter:src?[...(src.starter||[])]:[], spells:src?[...(src.spells||[])]:[4], skill_order:src?src.skill_order:"", q:"", target:"items", runes:src&&src.runes&&src.runes.keystone?JSON.parse(JSON.stringify(src.runes)):null};
   if(!E.runes&&S.rn.data){ const t=S.rn.data.trees; E.runes={primary:{id:t[0].id,name:t[0].name}, secondary:{id:t[1].id,name:t[1].name}, keystone:null, primary_runes:[null,null,null], secondary_runes:[], shards:[5008,5008,5011]}; }
   $("cbDlg")&&$("cbDlg").remove();
@@ -103,10 +106,15 @@ function drawCBEditor(){
   const trees=(sel,role)=>`<div class="cb-rtrees">${(S.rn.data?S.rn.data.trees:[]).filter(t=>role==="s"?t.id!==R.primary.id:true).map(t=>`<button aria-pressed="${t.id===sel}" data-rtree="${role}:${t.id}" title="${esc(t.name)}"><img src="${esc(ic(t.icon))}" alt="">${esc(t.name)}</button>`).join("")}</div>`;
   const prow=(T,i)=>`<div class="cb-rrow${i===0?" key":""}">${T.slots[i].map(x=>{ const on=i===0?(R.keystone&&R.keystone.id===x.id):(R.primary_runes[i-1]&&R.primary_runes[i-1].id===x.id); return `<button aria-pressed="${!!on}" data-prune="${i}:${x.id}" title="${esc(x.name)}"><img src="${esc(ic(x.icon))}" alt=""></button>`; }).join("")}</div>`;
   const srow=(T,i)=>`<div class="cb-rrow">${T.slots[i].map(x=>`<button aria-pressed="${R.secondary_runes.some(r=>r.id===x.id)}" data-srune="${i}:${x.id}" title="${esc(x.name)}"><img src="${esc(ic(x.icon))}" alt=""></button>`).join("")}</div>`;
-  dlg.innerHTML=`<div class="cb-ed"><h2>${E.id?"Editar build":"Nova build"}</h2>
+  dlg.innerHTML=`<div class="cb-ed"><h2>${E.local?(E.id?"Editar sua build":"Nova build no seu PC"):E.id?"Editar build":"Nova build"}</h2>
     <div class="cb-grid"><div><label for="cbeChamp">Campeão</label><input class="inp" id="cbeChamp" list="cbChampList2" value="${esc(E.champion)}"><datalist id="cbChampList2">${S.champs.map(c=>`<option value="${esc(c.name)}">`).join("")}</datalist></div>
       <div><label for="cbeRole">Rota</label><select class="inp" id="cbeRole"><option value="">Qualquer</option>${POS.map(([k,l])=>`<option value="${k}" ${E.role===k?"selected":""}>${l}</option>`).join("")}</select></div></div>
     <label for="cbeTitle">Nome da build</label><input class="inp" id="cbeTitle" maxlength="80" placeholder="Ex.: Akali AD letalidade" value="${esc(E.title)}">
+    ${E.local?`<label>Quando usar esta build</label>
+      <div class="cb-sp">${Object.entries(MB_TAGS).map(([k,l])=>`<button aria-pressed="${E.tags.includes(k)}" data-tag="${k}">${esc(l)}</button>`).join("")}</div>
+      <label for="cbeVs">Contra estes campeões (até 5; deixe vazio para valer contra qualquer um)</label>
+      <div class="cb-vs">${E.vs.map((n,j)=>`<span class="chip">${esc(n)} <button class="link" data-unvs="${j}" aria-label="Tirar ${esc(n)}">×</button></span>`).join("")}
+        <input class="inp" id="cbeVs" list="cbChampList2" placeholder="Digite e escolha um campeão" value="${esc(E.vsQ)}"></div>`:""}
     <label>Itens (clique para tirar) · ${E.target==="items"?"escolhendo os itens principais":"escolhendo os itens iniciais"}</label>
     <div class="seg" style="margin-bottom:6px"><button aria-pressed="${E.target==="items"}" data-target="items">Principais (até 6)</button><button aria-pressed="${E.target==="starter"}" data-target="starter">Iniciais (até 4)</button></div>
     <div class="cb-picked">${(E.target==="items"?E.items:E.starter).map((id,j)=>`<span data-unpick="${j}">${itemPic({id,name:(S.it.by[id]||{}).name||id})}</span>`).join("")||`<span class="rp-sub">Nenhum item ainda.</span>`}</div>
@@ -117,16 +125,21 @@ function drawCBEditor(){
     <label>Feitiços (2)</label><div class="cb-sp">${(S.cb.st.spells||[]).map(x=>`<button aria-pressed="${E.spells.includes(x.id)}" data-spell="${x.id}" title="${esc(x.name)}">${smallIcon("spell",x.id,x.name,"si")}${esc(x.name)}</button>`).join("")}</div>
     <label for="cbeSkill">Ordem das habilidades (opcional)</label><input class="inp" id="cbeSkill" maxlength="40" placeholder="Ex.: Q > E > W" value="${esc(E.skill_order)}">
     <label for="cbeDesc">Como jogar com esta build (opcional)</label><textarea class="inp" id="cbeDesc" maxlength="2000">${esc(E.description)}</textarea>
-    <div class="fb-row" style="margin-top:12px"><span class="rp-sub" id="cbeNote"></span><button class="btn" data-close>Cancelar</button><button class="btn primary" id="cbeSave">${E.id?"Salvar":"Publicar"}</button></div></div>`;
+    <div class="fb-row" style="margin-top:12px"><span class="rp-sub" id="cbeNote"></span><button class="btn" data-close>Cancelar</button>${R&&R.keystone&&R.primary_runes.every(Boolean)&&R.secondary_runes.length===2?`<button class="btn" data-applyrunes>Aplicar runas no jogo</button>`:""}<button class="btn primary" id="cbeSave">${E.local?"Salvar no PC":E.id?"Salvar":"Publicar"}</button></div></div>`;
 }
 function cbEdInput(e){ const E=S.cb.ed; const t=e.target;
   if(t.id==="cbeQ"){ E.q=t.value; clearTimeout(t._t); t._t=setTimeout(()=>{ drawCBEditor(); const n=$("cbeQ"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); },200); }
   else if(t.id==="cbeChamp") E.champion=t.value; else if(t.id==="cbeTitle") E.title=t.value; else if(t.id==="cbeDesc") E.description=t.value;
-  else if(t.id==="cbeSkill") E.skill_order=t.value; else if(t.id==="cbeRole") E.role=t.value; }
+  else if(t.id==="cbeSkill") E.skill_order=t.value; else if(t.id==="cbeRole") E.role=t.value;
+  else if(t.id==="cbeVs"){ E.vsQ=t.value; const c=S.champs.find(x=>norm(x.name)===norm(t.value));
+    if(c && !E.vs.includes(c.name) && E.vs.length<5){ E.vs.push(c.name); E.vsQ=""; drawCBEditor(); const n=$("cbeVs"); n&&n.focus(); } } }
 async function cbEdClick(e){
   const E=S.cb.ed, dlg=$("cbDlg"), R=E.runes;
   if(e.target===dlg||e.target.closest("[data-close]")){ dlg.remove(); return; }
-  const el=e.target.closest("[data-pick],[data-unpick],[data-target],[data-rtree],[data-prune],[data-srune],[data-spell],#cbeSave"); if(!el) return;
+  const el=e.target.closest("[data-pick],[data-unpick],[data-target],[data-rtree],[data-prune],[data-srune],[data-spell],[data-tag],[data-unvs],[data-applyrunes],#cbeSave"); if(!el) return;
+  if(el.dataset.tag){ const k=el.dataset.tag; E.tags=E.tags.includes(k)?E.tags.filter(x=>x!==k):[...E.tags,k]; drawCBEditor(); return; }
+  if(el.dataset.unvs!=null){ E.vs.splice(+el.dataset.unvs,1); drawCBEditor(); return; }
+  if(el.hasAttribute("data-applyrunes")){ applyRunes(reg({...R, secondary_runes:R.secondary_runes.map(({id,name})=>({id,name})), name:E.title||"LoL Pick Helper"}), E.champion); return; }
   const list=E.target==="items"?E.items:E.starter, max=E.target==="items"?6:4;
   if(el.dataset.pick){ if(list.length<max) list.push(+el.dataset.pick); else toast(`Máximo de ${max} itens.`); }
   else if(el.dataset.unpick!=null) list.splice(+el.dataset.unpick,1);
@@ -142,14 +155,34 @@ async function cbEdClick(e){
   else if(el.id==="cbeSave"){
     const runesOk=R&&R.keystone&&R.primary_runes.every(Boolean)&&R.secondary_runes.length===2;
     if(R&&(R.keystone||R.secondary_runes.length)&&!runesOk){ $("cbeNote").textContent="Complete as runas (1 principal, 3 da árvore principal e 2 da secundária) ou deixe sem runas."; return; }
-    el.disabled=true; $("cbeNote").innerHTML=`<span class="spin"></span>Publicando…`;
-    const r=await api("build_save", {id:E.id, champion:E.champion, role:E.role, title:E.title, description:E.description, items:E.items, starter:E.starter,
+    el.disabled=true; $("cbeNote").innerHTML=`<span class="spin"></span>${E.local?"Salvando…":"Publicando…"}`;
+    const r=await api(E.local?"my_build_save":"build_save", {id:E.id, vs:E.vs, tags:E.tags, champion:E.champion, role:E.role, title:E.title, description:E.description, items:E.items, starter:E.starter,
       spells:E.spells, skill_order:E.skill_order, runes:runesOk?{...R, secondary_runes:R.secondary_runes.map(({id,name})=>({id,name}))}:{}});
     if(!r.ok){ el.disabled=false; $("cbeNote").textContent=r.msg; return; }
-    dlg.remove(); toast(E.id?"Build salva.":"Build publicada!"); loadCB(); return;
+    dlg.remove(); toast(E.local?"Build salva no seu PC.":E.id?"Build salva.":"Build publicada!"); if(E.local) renderMine(); else loadCB(); return;
   }
   drawCBEditor();
 }
 
 $("langSeg").addEventListener("click", async e=>{ const b=e.target.closest("button"); if(!b||b.dataset.lang===S.lang) return;
   await api("set_lang", b.dataset.lang); location.reload(); });
+
+/* ---------- suas builds (salvas no PC) ---------- */
+const MB_TAGS={ap:"Contra dano mágico", ad:"Contra dano físico", tank:"Contra tanques", snowball:"Para acelerar o jogo"};
+async function renderMine(){
+  const box=$("mbOut"); if(!box) return;
+  const r=await api("my_builds"); S.mb=r.ok?r.data:[];
+  box.innerHTML=`<section class="panel mb"><div class="mb-h"><div><h2>Suas builds</h2><p class="rp-sub">Ficam salvas no seu PC. Na partida, o programa escolhe sozinho a que combina com o confronto e mostra na janelinha; dá para trocar por outra a qualquer momento.</p></div>
+      <div class="btns" style="margin:0"><button class="btn" onclick="openCBEditor(null,{local:true})">Nova build</button></div></div>
+    ${S.mb.length?`<div class="mb-list">${S.mb.map((b,i)=>mbCard(b,i)).join("")}</div>`:`<p class="cmp-empty">Nenhuma build ainda. Monte uma para cada situação: contra um campeão, contra time de dano mágico, para acelerar o jogo…</p>`}</section>`;
+}
+function mbCard(b,i){
+  const rp=b.runes&&b.runes.keystone?b.runes:null;
+  const when=[...(b.vs||[]).map(v=>"Contra "+v), ...(b.tags||[]).map(t=>MB_TAGS[t])];
+  return `<div class="mb-card"><div class="face">${pic(b.champion,"icon",b.alias)}</div>
+    <div><h3>${esc(b.title)}</h3><div class="cb-meta">${esc(b.champion)} · ${when.length?esc(when.join(" · ")):"Build geral"}</div>
+      <div class="items path">${cbItems(b.items).map((h,j)=>(j?'<span class="arrow">›</span>':"")+h).join("")}</div></div>
+    <div class="mb-acts">${rp?`<button class="btn" onclick="applyRunes('${reg(rp)}',${esc(JSON.stringify(b.champion))})">Aplicar runas</button>`:""}
+      <button class="btn" onclick="openCBEditor(null,{local:true,src:S.mb[${i}]})">Editar</button><button class="link" onclick="mbDelete(${i})">Apagar</button></div></div>`;
+}
+async function mbDelete(i){ const b=S.mb[i]; if(!confirm(`Apagar a build "${b.title}" do seu PC?`)) return; await api("my_build_delete", b.id); toast("Build apagada."); renderMine(); }
