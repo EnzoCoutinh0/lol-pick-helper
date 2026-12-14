@@ -1,0 +1,126 @@
+/* Partida do Summoner's Rift em andamento, na janela grande: seu farm e ouro em tempo real, o confronto
+   da rota (como jogar contra, build e primeiro item contra ele, bota contra o time inimigo) e os itens
+   dos 10 jogadores. Tudo vem da API oficial da partida (porta 2999), que o jogo atualiza sozinho: não
+   precisa apertar Tab. Nada aqui reage a picos de poder nem manda fazer jogadas, como pede a Riot. */
+const LG = {timer: null, st: null, mu: {}, champ: "", pos: ""};
+
+function liveGameShell(g){
+  LG.champ = g.name; LG.pos = g.pos;
+  return `<div class="lgame">
+    <div class="lg-head">
+      <div class="lg-me"><span class="face">${pic(g.name,"icon",g.alias)}</span>
+        <div><h1>${esc(g.name)} <span class="mode-badge">Partida em andamento</span></h1><p class="rp-sub" id="lgSub">Lendo a partida…</p></div></div>
+      <div class="btns"><button class="btn" onclick="api('open_assist')">Janelinha por cima do jogo</button>
+        <button class="btn primary" onclick="openChamp(${esc(JSON.stringify(g.name))},'${esc(g.pos||"")}')">Runas e itens de ${esc(g.name)}</button></div>
+    </div>
+    <div id="lgBody"><div class="modes-load"><span class="spin"></span> Esperando os dados da partida…</div></div>
+  </div>`;
+}
+
+function startLiveGame(){
+  if(LG.timer) return;
+  const tick = async () => {
+    if(!(S.state && S.state.live && S.state.live.ingameSR) || S.view!=="live"){ stopLiveGame(); return; }
+    try{ LG.st = await api("assist_state"); }catch(e){ LG.st = {ok:false, msg:String(e)}; }
+    drawLiveGame();
+  };
+  tick(); LG.timer = setInterval(tick, 2000);
+}
+function stopLiveGame(){ clearInterval(LG.timer); LG.timer = null; }
+
+async function loadMatchup(opp){
+  const key = LG.champ+"|"+opp+"|"+LG.pos;
+  if(LG.mu[key]) return LG.mu[key];
+  const m = LG.mu[key] = {loading: true};
+  const pos = LG.pos || ({TOP:"top",JUNGLE:"jungle",MIDDLE:"middle",BOTTOM:"bottom",UTILITY:"utility"}[String(LG.st&&LG.st.position||"").toUpperCase()]||"");
+  const [b, i] = await Promise.all([api("matchup_build", LG.champ, opp, pos).catch(()=>({ok:false})),
+                                    api("matchup_insights", LG.champ, opp, pos).catch(()=>({ok:false}))]);
+  Object.assign(m, {loading: false, build: b, ins: i});
+  drawLiveGame();
+  return m;
+}
+
+const lgNum = v => Number(v||0).toLocaleString("pt-BR");
+const lgSign = v => (v>0?"+":"")+lgNum(v);
+const itemIc = (i, cls="lg-it") => smallIcon("item", i.id, i.name, cls);
+
+function drawLiveGame(){
+  const body = $("lgBody"); if(!body) return;
+  const st = LG.st;
+  if(!st || !st.ok){ body.innerHTML = `<div class="modes-load">${esc((st&&st.msg)||"Esperando os dados da partida…")}</div>`; return; }
+  const F = st.farm, L = st.lane, me = st.allies.find(p=>p.me) || {};
+  $("lgSub").textContent = `${st.time} de jogo${st.position?" · "+({TOP:"Topo",JUNGLE:"Selva",MIDDLE:"Meio",BOTTOM:"Atirador",UTILITY:"Suporte"}[String(st.position).toUpperCase()]||st.position):""}${L?` · contra ${L.opp}`:""}`;
+
+  // números grandes
+  const tiles = [
+    `<div class="lg-tile"><small>Tropas</small><b>${F?F.cs:me.cs||0}</b><span>${F?`${String(F.rate).replace(".",",")}/min · meta ${String(F.target).replace(".",",")}`:"Suporte: sem meta de farm"}</span>
+      ${F&&F.expected>0?`<i class="lg-bar ${F.status}"><i style="width:${Math.min(100,Math.round(F.cs/Math.max(1,F.expected)*100))}%"></i></i>`:""}</div>`,
+    `<div class="lg-tile"><small>Ouro no bolso</small><b class="gold-t">${lgNum(st.goldNow)}</b><span>Atualiza a cada 2 s</span></div>`,
+    `<div class="lg-tile"><small>Abates / mortes / assistências</small><b>${me.k||0} / ${me.d||0} / ${me.a||0}</b><span>Nível ${me.level||1}</span></div>`,
+    `<div class="lg-tile"><small>Ouro do time em itens</small><b class="${st.gold.diff>=0?"good-t":"bad-t"}">${lgSign(st.gold.diff)}</b><span>${lgNum(st.gold.mine)} × ${lgNum(st.gold.theirs)}</span></div>`,
+  ].join("");
+
+  // confronto da rota
+  let lane = "";
+  if(L){
+    const m = LG.mu[LG.champ+"|"+L.opp+"|"+LG.pos] || null;
+    if(!m) loadMatchup(L.opp);
+    const hard = L.pred!=null && L.pred < 48.5;
+    const cmp = (lab, v, fmt=lgSign) => `<div class="lg-cmp"><span>${lab}</span><b class="${v>0?"good-t":v<0?"bad-t":""}">${fmt(v)}</b></div>`;
+    const oppAlias = (st.enemies.find(p=>p.champ===L.opp)||{}).alias;
+    lane = `<section class="cp-box lg-lane">
+      <h3><span class="face sm">${pic(L.opp,"icon",oppAlias)}</span> Seu confronto: ${esc(LG.champ)} × ${esc(L.opp)}</h3>
+      ${L.pred!=null?`<p class="lg-pred ${hard?"hard":"easy"}">${hard?"Confronto difícil":"Confronto a seu favor"}: ${String(L.pred).replace(".",",")}% de vitória em ${lgNum(L.predGames)} partidas (OP.GG).</p>`:""}
+      <div class="lg-cmps">${cmp("Tropas", L.cs)}${cmp("Nível", L.level)}${cmp("Ouro em itens", L.gold)}${cmp("Abates − mortes", L.kills - L.deaths)}</div>
+      ${matchupHelp(m, L.opp, hard)}
+    </section>`;
+  }
+
+  // build contra o adversário e bota contra o time
+  const B = st.boots;
+  const m = L ? LG.mu[LG.champ+"|"+L.opp+"|"+LG.pos] : null;
+  const mb = m && m.build && m.build.ok ? m.build : null;
+  const first = mb && (mb.core||[])[0];
+  const build = `<section class="cp-box lg-build"><h3>${L?`Build contra ${esc(L.opp)}`:"Build"}</h3>
+    ${first?`<div class="lg-first">${itemIc(first,"lg-it lg-big")}<div><small>Primeiro item</small><b>${esc(first.name)}</b><span class="rp-sub">O mais escolhido por quem vence esse confronto.</span></div></div>`:""}
+    ${mb?`<div class="lg-row"><small>Início</small>${(mb.starter||[]).map(i=>itemIc(i)).join("")}</div>
+      <div class="lg-row"><small>Itens principais</small>${(mb.core||[]).map(i=>itemIc(i)).join("")}</div>`:
+      (m&&m.loading?`<p class="rp-sub">Buscando a build desse confronto…</p>`:L?`<p class="rp-sub">Sem build específica para esse confronto.</p>`:"")}
+    ${B?`<div class="lg-boots">${itemIc({id:B.id,name:B.name},"lg-it")}<div><small>Bota para esta partida</small><b>${esc(B.name)}</b><p>${esc(B.why)}</p></div></div>`:""}
+  </section>`;
+
+  // item em construção (da janelinha)
+  const P = st.plan;
+  const plan = P ? `<section class="cp-box"><h3>${P.guess?"Seus componentes montam":"Você está montando"}</h3>
+      <div class="lg-first">${itemIc(P.target,"lg-it lg-big")}<div><b>${esc(P.target.name)}</b><span class="rp-sub">${P.toGo?`Faltam ${lgNum(P.toGo)} de ouro`:"Já dá para completar"}</span>
+      <i class="lg-bar"><i style="width:${P.target.total?Math.round((P.target.total-P.remaining)/P.target.total*100):0}%"></i></i></div></div>
+      ${P.missing.length?`<div class="lg-row"><small>Falta</small>${P.missing.map(x=>itemIc(x)).join("")}</div>`:""}</section>` : "";
+
+  // os 10 jogadores
+  const row = p => `<div class="lg-pl${p.me?" me":""}${p.dead?" dead":""}"><span class="face">${pic(p.champ,"icon",p.alias)}</span>
+      <div class="lg-pn"><b>${esc(p.champ)}</b><small>Nível ${p.level} · ${p.k}/${p.d}/${p.a} · ${p.cs} tropas${p.dead?` · volta em ${p.respawn}s`:""}</small></div>
+      <div class="lg-pit">${p.items.filter(i=>i.id).map(i=>itemIc(i,"lg-it lg-sm")).join("")}</div><em>${lgNum(p.value)}</em></div>`;
+  const teams = `<section class="cp-box lg-teams"><h3>Itens dos dois times <small class="rp-sub">Atualizados sozinhos, sem apertar Tab</small></h3>
+    <div class="lg-two"><div><h4>Seu time</h4>${st.allies.map(row).join("")}</div><div><h4>Time inimigo</h4>${st.enemies.map(row).join("")}</div></div></section>`;
+
+  body.innerHTML = `<div class="lg-tiles">${tiles}</div><div class="lg-grid"><div>${lane}${teams}</div><div>${build}${plan}</div></div>`;
+}
+
+/* como jogar contra o adversário: dicas do perfil dos dois campeões + dica do OP.GG.
+   Em confronto difícil, vem primeiro um plano de sobrevivência para a rota. */
+function matchupHelp(m, opp, hard){
+  if(!m || m.loading) return `<p class="rp-sub">Montando as dicas do confronto…</p>`;
+  const g = m.ins && m.ins.guide;
+  const list = (t, a) => a && a.length ? `<div class="lg-tips"><h4>${t}</h4><ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+  const safe = hard ? [
+    "Farme perto da sua torre e deixe a wave vir até você: assim ele não consegue trocar sem tomar dano da torre.",
+    `Não troque de frente nos primeiros níveis: espere ${opp} gastar a habilidade principal antes de chegar perto.`,
+    "Avise o caçador do seu time quando a wave estiver do seu lado: é o melhor momento para ele vir.",
+    "Se perder a rota, não force: o seu objetivo é sair dela sem dar abates e com o farm que der.",
+  ] : [];
+  const respect = g && g.respect && g.respect.length ? g.respect.map(r=>`${r.key} (${r.name}): ${r.what}${r.cd?`, ${r.cd}`:""}`) : [];
+  return (hard ? list("Plano para um confronto difícil", safe) : "") +
+    (m.ins && m.ins.tip ? `<p class="lg-optip">${esc(m.ins.tip)}</p>` : "") +
+    list("Habilidades dele para respeitar", respect) +
+    (g ? list("Começo da rota", g.early) + list("Quando trocar", g.trade) + list("Evite", g.avoid) + list("Caçador", g.jungle) : "");
+}

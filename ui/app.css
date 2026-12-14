@@ -1691,3 +1691,41 @@ li::first-letter,.badge::first-letter,.tag::first-letter,.tagx::first-letter,.cp
 body.fx-min *,body.fx-min *::before,body.fx-min *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;will-change:auto!important}
 body.fx-min #fx,body.fx-min #bgArt,body.fx-min #intro,body.fx-min main::before{display:none!important}
 body.fx-min .card,body.fx-min .panel,body.fx-min .cp-hero,body.fx-min .mc{box-shadow:none!important}
+
+/* ---------- partida ao vivo na janela grande (5.10) ---------- */
+.lg-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.lg-me{display:flex;align-items:center;gap:14px}.lg-me .face{width:56px;height:56px;border-radius:14px;overflow:hidden;border:1px solid var(--gold-dim)}
+.lg-me h1{margin:0;font:600 28px var(--display)}.lg-me p{margin:2px 0 0}
+.lg-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.lg-tile{padding:12px 14px;border-radius:14px;background:var(--deep);border:1px solid var(--line);display:grid;gap:2px}
+.lg-tile small{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.lg-tile b{font:700 28px/1.1 var(--display)}.lg-tile span{font-size:12px;color:var(--muted)}
+.gold-t{color:var(--gold)}
+.lg-bar{display:block;height:5px;border-radius:3px;background:#ffffff14;overflow:hidden;margin-top:6px}
+.lg-bar>i{display:block;height:100%;background:var(--good);border-radius:3px}.lg-bar.baixo>i{background:var(--bad)}.lg-bar.ok>i{background:var(--warn)}
+.lg-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:14px;align-items:start}
+.lg-grid>div{display:grid;gap:14px}
+@media (max-width:1100px){.lg-grid{grid-template-columns:1fr}}
+.lg-lane h3,.lg-teams h3{display:flex;align-items:center;gap:10px}
+.face.sm{width:28px;height:28px;border-radius:8px;overflow:hidden;display:inline-block}
+.lg-pred{margin:0 0 10px;padding:8px 12px;border-radius:10px;font-weight:600}
+.lg-pred.hard{background:color-mix(in srgb,var(--bad) 14%,transparent);color:color-mix(in srgb,var(--bad) 70%,white)}
+.lg-pred.easy{background:color-mix(in srgb,var(--good) 12%,transparent);color:color-mix(in srgb,var(--good) 70%,white)}
+.lg-cmps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.lg-cmp{padding:8px 10px;border-radius:10px;background:#ffffff08;display:grid}.lg-cmp span{font-size:11.5px;color:var(--muted)}.lg-cmp b{font:700 18px var(--display)}
+.lg-tips h4{margin:12px 0 4px;font-size:13px;color:var(--gold)}.lg-tips ul{margin:0;padding-left:18px;display:grid;gap:3px}.lg-tips li{color:var(--parch);font-size:13px}
+.lg-optip{margin:8px 0 0;padding:8px 12px;border-left:3px solid var(--gold-dim);background:#ffffff06;border-radius:0 8px 8px 0;font-size:13px}
+.lg-it{width:32px;height:32px;border-radius:7px;overflow:hidden;flex:none;border:1px solid var(--line);background:var(--deep2)}
+.lg-it img{width:100%;height:100%;display:block}.lg-it.lg-sm{width:24px;height:24px;border-radius:5px}.lg-it.lg-big{width:52px;height:52px;border-radius:11px;border-color:var(--gold-dim)}
+.lg-it .ini{display:grid;place-items:center;height:100%;font-size:10px;color:var(--muted)}
+.lg-first{display:flex;gap:12px;align-items:center;margin-bottom:10px}.lg-first>div{display:grid;gap:1px;flex:1}.lg-first small{font-size:11.5px;color:var(--muted)}.lg-first b{font-size:15px}
+.lg-row{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}.lg-row small{width:100%;font-size:11.5px;color:var(--muted)}
+.lg-boots{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.lg-boots small{font-size:11.5px;color:var(--muted);display:block}.lg-boots p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.lg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lg-two h4{margin:0 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.lg-pl{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;padding:6px;border-radius:10px;position:relative}
+.lg-pl .face{grid-row:1/3;width:32px;height:32px;border-radius:8px;overflow:hidden}
+.lg-pl.me{background:color-mix(in srgb,var(--gold) 10%,transparent)}.lg-pl.dead{opacity:.55}
+.lg-pn b{font-size:13px}.lg-pn small{display:block;font-size:11px;color:var(--muted)}
+.lg-pit{display:flex;gap:3px;flex-wrap:wrap;margin-top:3px}
+.lg-pl em{position:absolute;right:8px;top:6px;font-style:normal;font-size:11px;color:var(--gold)}

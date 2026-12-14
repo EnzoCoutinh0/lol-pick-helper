@@ -21,7 +21,7 @@ async function poll(){
       else if(st.dodge.at && st.dodge.at !== S.dodgeAt){ S.dodgeAt = st.dodge.at; if(Date.now()/1000 - st.dodge.at < 15) playDodge(st.dodge.requeue); } }
     if(st.live && st.live.inGame && !S.ingameShown){ S.ingameShown = true; if(!st.live.ingameSR && S.view!=="live") show("live"); }
     if(st.live && st.live.ingameSR){ const k=st.live.ingameSR.name+"|"+st.live.ingameSR.pos;
-      if(S.ingameOpened !== k){ S.ingameOpened = k; const nm=st.live.ingameSR.name, ps=st.live.ingameSR.pos, qq=st.live.ingameSR.queue; setTimeout(()=>openChamp(nm, ps, qq), 600); } }
+      if(S.ingameSRShown !== k){ S.ingameSRShown = k; if(S.view!=="live") show("live"); } }  // resumo da partida na janela grande
     if(!(st.live && st.live.inGame)) S.ingameShown = false;
     { const rr=st.reportReady, el=$("repReady");
       if(rr && !el){ const d=document.createElement("div"); d.id="repReady"; d.className="rep-ready";
@@ -80,13 +80,13 @@ function renderLive(){
   if(!L){ S.focus=null; S.lastBest=null; $("backdrop").style.backgroundImage=""; box.innerHTML = waitingHtml(); return; }
 
   if(L.ingameSR){
-    // partida do Rift em andamento: abre a página do seu campeão (uma vez por partida)
+    // partida do Rift em andamento: resumo ao vivo na janela grande (farm, ouro, confronto e itens dos times)
     const k = L.ingameSR.name+"|"+L.ingameSR.pos;
-    if(S.ingameOpened !== k){ S.ingameOpened = k; openChamp(L.ingameSR.name, L.ingameSR.pos); }
-    box.innerHTML = `<div class="view-head"><div><h1>Partida em andamento<span class="mode-badge">Summoner's Rift</span></h1><p>Você está jogando com ${esc(L.ingameSR.name)}.</p></div></div>
-      <div class="btns"><button class="btn primary" onclick="openChamp(${esc(JSON.stringify(L.ingameSR.name))},'${L.ingameSR.pos}')">Ver runas e itens de ${esc(L.ingameSR.name)}</button></div>`;
+    if(S.ingameOpened !== k || !$("lgBody")){ S.ingameOpened = k; box.innerHTML = liveGameShell(L.ingameSR); }
+    startLiveGame();
     return;
   }
+  stopLiveGame();
   if(L.mode && L.mode!=="sr"){ box.innerHTML = modeHtml(L); afterModeRender(L);
     const mb=(L.results&&L.results[0]&&L.results[0].champ)||(L.arenaPicked&&L.arenaPicked.name)||"";
     if(mb && mb!==S.lastModeBest){ S.lastModeBest=mb; revealHero();

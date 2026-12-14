@@ -39,11 +39,33 @@ class PartidaMixin:
                 core_ = (d.get("core_list") or [{}])[0].get("items") or []
                 nxt = [[i["id"] for i in (e.get("items") or [])] for k in ("fourth_list", "fifth_list", "sixth_list") for e in (d.get(k) or [])[:2]]
                 names = {i["id"]: i["name"] for k in ("core_list", "fourth_list", "fifth_list", "sixth_list") for e in (d.get(k) or []) for i in e.get("items") or []}
-                build = {"core": [i["id"] for i in core_], "next": nxt, "names": names}
+                boots = ((d.get("boots_list") or [{}])[0].get("items") or [{}])[0].get("id")
+                build = {"core": [i["id"] for i in core_], "next": nxt, "names": names, "boots": boots}
             except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError, KeyError, IndexError):
                 build = None
         cache[key] = build
         return build
+
+    def _boots_vs(self, enemy_names, default=None):
+        """Bota recomendada contra esses campeões, com o nome do item e o motivo."""
+        prof = self._profiles() or {}
+        rows = []
+        for n in enemy_names:
+            cid = self._id(n or "")
+            if cid is None:
+                continue
+            spells = (prof.get(cid) or {}).get("spells") or []
+            rows.append({"name": self._canon(n), "dmg": self._dmg(cid),
+                         "marksman": "Marksman" in ((self._champs.get(cid) or {}).get("tags") or []),
+                         "cc": sum(1 for sp in spells if sp.get("hard") and sp.get("key") != "R")})
+        pick = livegame.boots_choice(rows, default)
+        if pick:
+            pick["name"] = (self._items_info() or {}).get(pick["id"], str(pick["id"]))
+        return pick
+
+    def boots_vs(self, enemies):
+        """Para a página: bota recomendada contra uma lista de campeões inimigos."""
+        return self._boots_vs(list(enemies or [])[:5]) or {"ok": False}
 
     def assist_state(self):
         """Estado do assistente da partida (chamado pela janelinha a cada 2 s)."""
@@ -65,6 +87,7 @@ class PartidaMixin:
         for side in ("allies", "enemies"):
             for p in st[side]:
                 p["alias"] = self._alias(p["champ"]) or ""
+        st["boots"] = self._boots_vs([p["champ"] for p in st["enemies"]], (build or {}).get("boots"))
         # a previsão do confronto antes da partida (taxa de vitória do OP.GG) para comparar com o que está acontecendo
         if st.get("lane"):
             pos = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "UTILITY": "utility"}.get(str(st.get("position")).upper())

@@ -76,3 +76,17 @@ def test_parse_session():
     assert r["enemies"] == ["Galio", "TwistedFate"]  # o segundo só aparece na ação concluída
     assert r["allies"] == ["Olaf"] and r["ally_positions"] == {"Olaf": "top"}
     assert r["banned"] == ["Xin Zhao"]
+
+
+def test_bota_contra_o_time_inimigo():
+    import livegame
+    ap = [{"name": n, "dmg": "AP", "cc": 1} for n in ("Lux", "Syndra", "Veigar")] + [{"name": "Garen", "dmg": "AD"}, {"name": "Jinx", "dmg": "AD", "marksman": True}]
+    assert livegame.boots_choice(ap)["key"] == "merc"
+    ad = [{"name": n, "dmg": "AD"} for n in ("Darius", "Zed", "Lee Sin")] + [{"name": "Caitlyn", "dmg": "AD", "marksman": True}, {"name": "Lulu", "dmg": "AP"}]
+    r = livegame.boots_choice(ad)
+    assert r["key"] == "steel" and "Caitlyn" in r["why"]
+    cc = [{"name": n, "dmg": "AD", "cc": 2} for n in ("Leona", "Nautilus", "Sejuani")] + [{"name": "Ahri", "dmg": "AP"}, {"name": "Ezreal", "dmg": "AD"}]
+    assert livegame.boots_choice(cc)["key"] == "merc"  # 6 habilidades que travam
+    mix = [{"name": "Ahri", "dmg": "AP"}, {"name": "Garen", "dmg": "AD"}, {"name": "Lux", "dmg": "AP"}, {"name": "Vi", "dmg": "AD"}, {"name": "Ezreal", "dmg": "AD"}]
+    assert livegame.boots_choice(mix, default=3020)["id"] == 3020
+    assert livegame.boots_choice(mix) is None and livegame.boots_choice([]) is None

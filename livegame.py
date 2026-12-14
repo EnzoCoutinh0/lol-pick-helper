@@ -114,6 +114,34 @@ def item_plan(have, build_ids, tree, gold):
             "after": {"id": after, "name": name(after), "total": total(after)} if after else None}
 
 
+BOOTS = {"steel": 3047, "merc": 3111, "zerk": 3006, "sorc": 3020, "ionian": 3158, "swift": 3009}
+
+
+def boots_choice(enemies, default=None):
+    """Qual bota comprar olhando o time inimigo (antes da partida ou no começo dela).
+
+    enemies: [{"name", "dmg": "AD"/"AP"/None, "marksman": bool, "cc": nº de habilidades básicas que travam}]
+    default: id da bota da build mais comum do seu campeão (fica com ela quando o time inimigo é equilibrado).
+    """
+    if not enemies:
+        return None
+    ad = [e for e in enemies if e.get("dmg") == "AD"]
+    ap = [e for e in enemies if e.get("dmg") == "AP"]
+    autos = [e for e in ad if e.get("marksman")]
+    cc = sum(int(e.get("cc") or 0) for e in enemies)
+    names = lambda lst: ", ".join(e["name"] for e in lst[:3])
+    if len(ap) >= 3 or cc >= 5:
+        why = (f"{len(ap)} campeões de dano mágico ({names(ap)})" if len(ap) >= 3 else
+               f"{cc} habilidades que travam no time inimigo")
+        return {"id": BOOTS["merc"], "key": "merc", "why": f"Botas de Mercúrio: {why}. Elas reduzem o dano mágico e o tempo de controle."}
+    if len(ad) >= 4 or (len(ad) >= 3 and autos):
+        why = f"{len(ad)} campeões de dano físico" + (f", com {names(autos)} batendo com ataques básicos" if autos else "")
+        return {"id": BOOTS["steel"], "key": "steel", "why": f"Botas Galvanizadas de Aço: {why}. Elas cortam o dano dos ataques básicos."}
+    if default:
+        return {"id": default, "key": "build", "why": "Time inimigo equilibrado: fique com a bota da build do seu campeão."}
+    return None
+
+
 def compute(d, build=None, counter=None, tree=None):
     """Estado do assistente a partir de allgamedata.
     build: {"core": [ids], "next": [[ids]...], "names": {id: nome}} do seu campeão (OP.GG).
