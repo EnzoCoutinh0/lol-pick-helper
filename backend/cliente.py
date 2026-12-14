@@ -149,6 +149,18 @@ class ClienteMixin:
         r["hasClient"] = bool(core.find_credentials(self._cfg.get("install_dir", ""), scan_process=False))
         return r
 
+    def play_calendar(self, days=182):
+        """Dias em que você jogou (partidas do cliente do LoL + seleções registradas pelo programa)."""
+        games = self._mm.games()
+        stamps = [(g.get("ts"), g.get("win"), (g.get("dur") or 0) / 60) for g in games]
+        have = {int(g.get("ts") or 0) // 600 for g in games}
+        with self._lock:
+            for d in self._drafts:
+                ts = d.get("ts")
+                if ts and d.get("result") in ("win", "loss") and int(ts) // 600 not in have:
+                    stamps.append((ts, d["result"] == "win", (d.get("length") or 0) / 60))
+        return {"ok": True, **mymatches.calendar(stamps, days=int(days))}
+
     def match_list(self, limit=30):
         """Suas últimas partidas (do cliente do LoL), para escolher uma e ver a análise."""
         games = self._mm.games()

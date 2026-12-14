@@ -271,3 +271,43 @@ def evolution(games, champ_name, pool_ids=(), meta_tier=None):
             train.append({"id": b["id"], "name": b["name"], "why": f"Você joga bastante ({b['games']} jogos) mas vence {b['wr']}%: revise a build e os confrontos."})
     return {"games": len(games), "best": [b for b in best if b["wr"] >= 50][:5], "worst": worst[:5], "roles": role_rows,
             "trend": trend, "train": train[:6], "champs": sorted({name(g["champ"]) for g in games if name(g["champ"])})}
+
+
+def calendar(stamps, now=None, days=182):
+    """Calendário de dias jogados: partidas, vitórias e minutos por dia, mais as sequências.
+
+    stamps: [(ts, win: bool|None, minutos)] de todas as partidas (cliente do LoL + histórico do programa).
+    """
+    import datetime as _dt
+    now = now or time.time()
+    today = _dt.date.fromtimestamp(now)
+    start = today - _dt.timedelta(days=days - 1)
+    per = {}
+    for ts, win, mins in stamps:
+        if not ts:
+            continue
+        d = _dt.date.fromtimestamp(ts)
+        if d < start or d > today:
+            continue
+        e = per.setdefault(d.isoformat(), {"g": 0, "w": 0, "m": 0})
+        e["g"] += 1
+        e["w"] += 1 if win else 0
+        e["m"] += int(mins or 0)
+    played = sorted(per)
+    # sequência atual (conta hoje ou ontem como "ainda valendo") e a maior sequência
+    cur, best, run, prev = 0, 0, 0, None
+    for k in played:
+        d = _dt.date.fromisoformat(k)
+        run = run + 1 if prev and (d - prev).days == 1 else 1
+        best, prev = max(best, run), d
+    if prev and (today - prev).days <= 1:
+        cur = run
+    week = [0] * 7
+    for k, e in per.items():
+        week[_dt.date.fromisoformat(k).weekday()] += e["g"]
+    last30 = [k for k in played if (today - _dt.date.fromisoformat(k)).days < 30]
+    total = sum(e["g"] for e in per.values())
+    return {"start": start.isoformat(), "today": today.isoformat(), "days": per, "streak": cur, "bestStreak": best,
+            "daysPlayed": len(played), "days30": len(last30), "games": total,
+            "perDay": round(total / len(played), 1) if played else 0, "weekday": week,
+            "topWeekday": max(range(7), key=lambda i: week[i]) if total else None}

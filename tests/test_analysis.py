@@ -33,3 +33,17 @@ def test_compare_com_a_media():
     assert rows["deaths"]["trend"] == "good"  # menos mortes é melhor
     assert rows["gold"]["trend"] == "same"
     assert r["n"] == 6 and r["nChamp"] == 6 and r["champWr"] == 50
+
+
+def test_calendario_de_dias_jogados():
+    import datetime as dt
+    import mymatches
+    hoje = dt.datetime(2026, 12, 13, 20, 0).timestamp()
+    dia = lambda n, h=20: (dt.datetime(2026, 12, 13, h, 0) - dt.timedelta(days=n)).timestamp()
+    jogos = [(dia(0), True, 30), (dia(0, 21), False, 25), (dia(1), True, 32), (dia(2), True, 28),
+             (dia(5), False, 35), (dia(6), True, 30), (dia(7), True, 30), (dia(8), True, 30), (dia(400), True, 30)]
+    c = mymatches.calendar(jogos, now=hoje, days=182)
+    assert c["games"] == 8 and c["daysPlayed"] == 7
+    assert c["streak"] == 3 and c["bestStreak"] == 4   # hoje, ontem e anteontem; antes 4 dias seguidos
+    assert c["days"]["2026-12-13"] == {"g": 2, "w": 1, "m": 55}
+    assert c["perDay"] == round(8 / 7, 1)

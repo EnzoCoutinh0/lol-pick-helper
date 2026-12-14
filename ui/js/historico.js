@@ -75,7 +75,7 @@ async function renderPlayer(){
   const F=r.favorite;
   const spark=v=>{ if(!v||v.length<2) return ""; const W=120,H=28,mx=Math.max(...v),mn=Math.min(...v),rg=(mx-mn)||1;
     return `<svg class="gspark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${v.map((x,i)=>`${(i*(W-4)/(v.length-1)+2).toFixed(1)},${(H-2-(x-mn)/rg*(H-4)).toFixed(1)}`).join(" ")}"/></svg>`; };
-  box.innerHTML=`<div class="pl-grid">
+  box.innerHTML=`<section class="panel pl-cal" id="plCal"><h2>Dias em que você jogou</h2><p class="rp-sub"><span class="spin"></span> Montando o calendário…</p></section><div class="pl-grid">
     <div class="panel pl-id"><h2>${esc(r.riotId||"Seu perfil")}</h2>
       <p class="rp-sub">${r.games?`${r.games} partidas de Summoner's Rift guardadas · ${r.wr}% de vitória`:"Abra o cliente do LoL para o programa ler as suas partidas."}</p>
       ${r.form.length?`<div class="form" aria-label="Últimas partidas">${r.form.map(w=>`<i class="${w?"w":"l"}" title="${w?"Vitória":"Derrota"}"></i>`).join("")}</div><p class="rp-sub">Últimas ${r.form.length}, da mais recente para a mais antiga.</p>`:""}
@@ -109,6 +109,7 @@ async function renderPlayer(){
   renderElo();
   box.querySelectorAll("[data-dydel]").forEach(b=>b.onclick=async()=>{ await api("diary_remove", Number(b.dataset.dydel)); renderPlayer(); });
   $("dyAdd").onclick=async()=>{ const t=$("dyText").value.trim(); if(!t) return; const gid=$("dyGame").value||null; await api("diary_add", t, gid); toast("Anotação salva."); renderPlayer(); };
+  renderCalendar();
 }
 
 /* ---------- biblioteca de itens e comparador de builds ---------- */
@@ -904,4 +905,34 @@ async function openSkinGallery(champ){
     if(e.target.closest("[data-bg]")){ await api("set_look",{bg:r.champ}); await api("set_look",{skin:s.num, skinName:s.name}); Object.assign(S.state.look||{},{bg:r.champ,bgSkin:s.num,bgSkinName:s.num?s.name:""}); applyLook(S.state.look); toast("Fundo trocado."); }
   });
   show(0);
+}
+
+/* ---------- calendário de dias jogados ---------- */
+const WD=["segunda","terça","quarta","quinta","sexta","sábado","domingo"];
+async function renderCalendar(){
+  const box=$("plCal"); if(!box) return;
+  let r; try{ r=await api("play_calendar", 182); }catch(e){ r={ok:false}; }
+  if(!$("plCal")) return;
+  if(!r.ok){ box.innerHTML=`<h2>Dias em que você jogou</h2><p class="rp-sub">Não consegui montar o calendário.</p>`; return; }
+  const day=k=>new Date(k+"T12:00:00"), iso=d=>d.toISOString().slice(0,10);
+  const start=day(r.start), end=day(r.today);
+  const first=new Date(start); first.setDate(first.getDate()-((first.getDay()+6)%7));  // começa na segunda
+  const max=Math.max(1,...Object.values(r.days).map(e=>e.g));
+  const lvl=g=>!g?0:g<=Math.ceil(max*0.25)?1:g<=Math.ceil(max*0.5)?2:g<=Math.ceil(max*0.75)?3:4;
+  const cols=[], months=[];
+  for(let w=new Date(first); w<=end; w.setDate(w.getDate()+7)){
+    const cells=[];
+    for(let i=0;i<7;i++){ const d=new Date(w); d.setDate(d.getDate()+i); const k=iso(d), e=r.days[k];
+      if(d<start||d>end){ cells.push(`<i class="cal-c out"></i>`); continue; }
+      const label=`${d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}: ${e?`${e.g} ${e.g===1?"partida":"partidas"}, ${e.w} ${e.w===1?"vitória":"vitórias"}${e.m?`, ${Math.round(e.m)} min`:""}`:"não jogou"}`;
+      cells.push(`<i class="cal-c l${lvl(e&&e.g)}" title="${esc(label)}"></i>`); }
+    const m=new Date(w); if(m.getDate()<=7) months.push([cols.length, m.toLocaleDateString("pt-BR",{month:"short"}).replace(".","")]);
+    cols.push(`<div class="cal-w">${cells.join("")}</div>`);
+  }
+  const stat=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`;
+  box.innerHTML=`<div class="cal-h"><div><h2>Dias em que você jogou</h2><p class="rp-sub">Últimos 6 meses, pelas partidas lidas do cliente do LoL e pelas seleções registradas no programa.</p></div>
+      <div class="cal-st">${stat(r.days30,"dias jogados nos últimos 30")}${stat(r.streak,r.streak===1?"dia seguido agora":"dias seguidos agora")}${stat(r.bestStreak,"maior sequência")}${stat(String(r.perDay).replace(".",","),"partidas por dia jogado")}${r.topWeekday!=null?stat(WD[r.topWeekday],"dia em que mais joga"):""}</div></div>
+    <div class="cal"><div class="cal-days"><span>seg</span><span></span><span>qua</span><span></span><span>sex</span><span></span><span>dom</span></div>
+      <div class="cal-body"><div class="cal-months" style="--n:${cols.length}">${months.map(([i,t])=>`<span style="grid-column:${i+1}">${esc(t)}</span>`).join("")}</div><div class="cal-grid">${cols.join("")}</div></div></div>
+    <div class="cal-leg">Menos <i class="cal-c l0"></i><i class="cal-c l1"></i><i class="cal-c l2"></i><i class="cal-c l3"></i><i class="cal-c l4"></i> Mais · ${r.games} partidas em ${r.daysPlayed} dias</div>`;
 }
