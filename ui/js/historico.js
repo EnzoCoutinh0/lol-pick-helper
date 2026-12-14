@@ -472,7 +472,8 @@ function profileHtml(r, combos, inPage){
   const reg=r.region?`<div class="prof-reg"><span class="reg-b">${esc(r.region.name)}</span><p>${esc(r.region.desc)}</p>
       ${r.sameRegion&&r.sameRegion.length?`<div class="reg-row"><small>Também de ${esc(r.region.name)}</small>${r.sameRegion.map(c=>`<button class="reg-c" data-prof="${esc(c.name)}" title="${esc(c.name)}">${pic(c.name,"icon",c.alias)}</button>`).join("")}</div>`:""}</div>`:"";
   return `<div class="prof-card${inPage?" in-page":""}">
-    <div class="prof-hero">${pic(r.name,"splash",r.alias)}<div class="prof-hh"><h2>${esc(r.name)}</h2><p>${[r.title,r.region&&r.region.name].filter(Boolean).map(esc).join(" · ")}</p></div>${inPage?"":`<button class="btn prof-x" data-close aria-label="Fechar">×</button>`}</div>
+    <div class="prof-hero">${pic(r.name,"splash",r.alias)}<div class="prof-hh"><h2>${esc(r.name)}</h2><p>${[r.title,r.region&&r.region.name].filter(Boolean).map(esc).join(" · ")}</p>
+      <button class="btn primary prof-skinbtn" onclick="openSkinGallery(${esc(JSON.stringify(r.name))})">Ver as skins${(r.skins||[]).length?` (${r.skins.length})`:""}</button></div>${inPage?"":`<button class="btn prof-x" data-close aria-label="Fechar">×</button>`}</div>
     <div class="prof-body">
       <div>${r.bio?`<div class="prof-bio"><div><small>O que é</small><b>${esc(r.bio.species)}</b></div><div><small>Idade estimada</small><b>${esc(r.bio.age)}</b></div><p>${esc(r.bio.speciesDesc)}</p></div>`:""}
         <h3>Região</h3>${reg||`<p class="rp-sub">Região não registrada.</p>`}
@@ -874,3 +875,33 @@ document.addEventListener("pointerdown", e => {
 $("fxSeg").addEventListener("click", async e => { const b=e.target.closest("[data-fx]"); if(!b) return;
   S.fx=b.dataset.fx; setFxLevel(S.fx); document.querySelectorAll("#fxSeg button").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
   await api("set_fx", S.fx); toast(S.fx==="lite"?"Efeitos leves ativados.":"Efeitos completos ativados."); });
+
+/* ---------- galeria de skins: arte de cada skin e o vídeo do Skin Spotlights ---------- */
+async function openSkinGallery(champ){
+  let d=$("skinGal"); if(d) d.remove();
+  d=document.createElement("div"); d.id="skinGal"; d.className="prof-dlg"; d.setAttribute("role","dialog"); d.setAttribute("aria-modal","true");
+  d.innerHTML=`<div class="sg-card"><div class="vid-h"><b>Skins de ${esc(champ)}</b><button class="btn" data-close aria-label="Fechar">×</button></div><div class="modes-load"><span class="spin"></span> Buscando as skins…</div></div>`;
+  d.addEventListener("click",e=>{ if(e.target===d||e.target.closest("[data-close]")) d.remove(); });
+  d.addEventListener("keydown",e=>{ if(e.key==="Escape") d.remove(); });
+  document.body.appendChild(d);
+  const r=await api("champion_skins", champ); if(!$("skinGal")) return;
+  const card=d.querySelector(".sg-card");
+  if(!r.ok){ card.innerHTML+=`<p class="rp-sub" style="padding:14px">${esc(r.msg)}</p>`; card.querySelector(".modes-load").remove(); return; }
+  const base=S.state&&S.state.imgBase;
+  const art=(num,kind)=>base?`${base}/img/${kind==="splash"?"skinsplash":"skinload"}/${r.alias}_${num}`:`${DD}/img/champion/${kind}/${r.alias}_${num}.jpg`;
+  const show=num=>{ const s=r.skins.find(x=>x.num===num)||r.skins[0]; S.sgCur=s.num;
+    d.querySelector(".sg-big").innerHTML=`<img src="${esc(art(s.num,"splash"))}" alt="" onerror="this.style.visibility='hidden'">
+      <div class="sg-cap"><h3>${esc(s.num?s.name:`${r.champ} (padrão)`)}</h3><div class="btns" style="margin:0">
+        <button class="btn primary" data-vid>Ver o vídeo da skin</button><button class="btn" data-bg>Usar como fundo do programa</button></div></div>`;
+    d.querySelectorAll(".sg-t").forEach(b=>b.classList.toggle("on",+b.dataset.num===s.num)); };
+  card.innerHTML=`<div class="vid-h"><b>Skins de ${esc(r.champ)} <small class="rp-sub">${r.skins.length} skins</small></b><button class="btn" data-close aria-label="Fechar">×</button></div>
+    <div class="sg-big"></div>
+    <div class="sg-strip">${r.skins.map(s=>`<button class="sg-t" data-num="${s.num}" title="${esc(s.name)}"><img src="${esc(art(s.num,"loading"))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(s.num?s.name:"Padrão")}</span></button>`).join("")}</div>`;
+  card.addEventListener("click", async e=>{
+    const t=e.target.closest(".sg-t"); if(t){ show(+t.dataset.num); return; }
+    const s=r.skins.find(x=>x.num===S.sgCur)||r.skins[0];
+    if(e.target.closest("[data-vid]")){ const nm=s.num?s.name:r.champ; playQuery(`${nm} Skin Spotlight League of Legends`, nm, `https://www.youtube.com/results?search_query=${encodeURIComponent(nm+" skin spotlight")}`); }
+    if(e.target.closest("[data-bg]")){ await api("set_look",{bg:r.champ}); await api("set_look",{skin:s.num, skinName:s.name}); Object.assign(S.state.look||{},{bg:r.champ,bgSkin:s.num,bgSkinName:s.num?s.name:""}); applyLook(S.state.look); toast("Fundo trocado."); }
+  });
+  show(0);
+}

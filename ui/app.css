@@ -1912,3 +1912,18 @@ body.touch .ch-t,body.touch .mc,body.touch .alt{min-height:56px}
 body.touch .nav .tip,body.touch .lg-it{touch-action:manipulation}
 body.touch *{-webkit-tap-highlight-color:transparent}
 body.touch .ch-bar2{top:-16px}
+
+/* ---------- galeria de skins ---------- */
+.prof-skinbtn{margin-top:10px}
+.sg-card{width:min(1100px,94vw);max-height:92vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--deep);border:1px solid var(--hair);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px #000c}
+.sg-card .vid-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--hair)}
+.sg-big{position:relative;height:min(58vh,600px);background:#000;overflow:hidden}
+.sg-big img{width:100%;height:100%;object-fit:cover;display:block;animation:sgIn .5s ease}
+@keyframes sgIn{from{opacity:0;transform:scale(1.03)}}
+.sg-cap{position:absolute;left:0;right:0;bottom:0;padding:40px 20px 16px;background:linear-gradient(transparent,#000d);display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.sg-cap h3{margin:0;font:650 24px var(--display);text-shadow:0 2px 10px #000}
+.sg-strip{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 16px}
+.sg-t{flex:none;width:96px;border:0;background:none;color:var(--parch);cursor:pointer;display:grid;gap:5px;padding:0;font:inherit;text-align:center}
+.sg-t img{width:96px;height:174px;object-fit:cover;border-radius:10px;border:2px solid transparent;transition:transform .18s,border-color .15s}
+.sg-t:hover img{transform:translateY(-3px)}.sg-t.on img{border-color:var(--gold)}
+.sg-t span{font-size:11px;line-height:1.2;color:var(--muted)}.sg-t.on span{color:var(--parch)}
