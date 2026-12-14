@@ -71,6 +71,8 @@ function setFxLevel(level){ FX.lite = level==="lite"||level==="min"; document.bo
 /* partículas: brasas douradas e faíscas arcanas subindo (sprites prontos, 30 quadros/s) */
 (function particles(){
   const cv = document.getElementById("fx"); if(!cv || reduceMotion) return;
+  // com WebGL quem desenha é o js/fundo3d.js (Three.js); isto é só a reserva para PCs sem WebGL
+  if(window.THREE){ try{ if(document.createElement("canvas").getContext("webgl2") || document.createElement("canvas").getContext("webgl")) return; }catch(e){} }
   const ctx = cv.getContext("2d", {alpha:true}); let W=0, H=0;
   const sprite = rgb => { const c=document.createElement("canvas"); c.width=c.height=32; const g=c.getContext("2d");
     const gr=g.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,`rgba(${rgb},1)`); gr.addColorStop(.25,`rgba(${rgb},.55)`); gr.addColorStop(1,`rgba(${rgb},0)`);
@@ -117,10 +119,14 @@ function setFxLevel(level){ FX.lite = level==="lite"||level==="min"; document.bo
 (function intro(){
   const el = document.getElementById("intro"); if(!el) return;
   if(reduceMotion){ el.remove(); return; }
-  const done = () => { el.classList.add("skip"); setTimeout(()=>el.remove(), 400); };
+  // a animação em si fica em js/animacoes.js (Motion); clicar pula
+  const done = () => { if(window.introOut) window.introOut(el); else el.remove(); };
   el.addEventListener("click", done);
   let started=false;
-  const start=()=>{ if(started) return; started=true; el.classList.add("go"); setTimeout(()=>el.remove(), 3000); };
+  const start=()=>{ if(started) return;
+    // a abertura é desenhada pelo js/animacoes.js, que carrega depois deste arquivo
+    if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded", start, {once:true}); return; }
+    started=true; el.classList.add("go"); if(window.playIntro) window.playIntro(el); else setTimeout(()=>el.remove(), 1600); };
   // cores do tema salvo antes de a abertura começar
   const ask=async()=>{ try{ const l=await window.pywebview.api.intro_look(); if(l) applyThemeOnly(l); }catch(e){} start(); };
   if(window.pywebview && window.pywebview.api) ask(); else window.addEventListener("pywebviewready", ask, {once:true});
@@ -138,7 +144,8 @@ function moveGlider(){
   const g = document.querySelector(".rail .glider"), a = document.querySelector(".nav[aria-current='page']");
   if(!g) return; if(!a){ g.style.opacity=0; return; }
   // posição e tamanho do próprio botão: o destaque fica sempre centrado no ícone
-  g.style.opacity=1; g.style.top = a.offsetTop + "px"; g.style.left = a.offsetLeft + "px"; g.style.width = a.offsetWidth + "px"; g.style.height = a.offsetHeight + "px";
+  g.style.opacity=1; g.style.left = a.offsetLeft + "px"; g.style.width = a.offsetWidth + "px"; g.style.height = a.offsetHeight + "px";
+  if(window.gliderTo) window.gliderTo(g, a.offsetTop); else g.style.transform = `translateY(${a.offsetTop}px)`;
 }
 new MutationObserver(moveGlider).observe(document.querySelector(".rail"), {attributes:true, subtree:true, attributeFilter:["aria-current"]});
 addEventListener("resize", moveGlider); setTimeout(moveGlider, 50);

@@ -528,7 +528,7 @@ async function renderChamps(){
     ${desc.length?`<p class="rp-sub ch-desc">${desc.map(esc).join(" ")}</p>`:""}
     <div class="ch-wrap2${S.ch.sel?" has-sel":""}">
       <div class="ch-list"><div class="ch-count">${list.length} ${list.length===1?"campeão":"campeões"}</div>
-        <div class="ch-grid2">${list.map(c=>`<button class="ch-t${S.ch.sel===c.name?" on":""}" data-chsel="${esc(c.name)}" title="${esc(c.name)}"><span class="ch-img">${pic(c.name,"icon",c.alias)}</span><b>${esc(c.name)}</b><small>${esc((c.tags||[]).map(t=>roleName[t]||t).slice(0,2).join(" · "))}</small></button>`).join("")||`<p class="rp-sub">Nenhum campeão com esses filtros.</p>`}</div></div>
+        <div class="ch-grid2">${list.map(c=>`<button class="ch-t${S.ch.sel===c.name?" on":""}" data-flip-id="${esc(c.name)}" data-chsel="${esc(c.name)}" title="${esc(c.name)}"><span class="ch-img">${pic(c.name,"icon",c.alias)}</span><b>${esc(c.name)}</b><small>${esc((c.tags||[]).map(t=>roleName[t]||t).slice(0,2).join(" · "))}</small></button>`).join("")||`<p class="rp-sub">Nenhum campeão com esses filtros.</p>`}</div></div>
       ${S.ch.sel?`<div id="chProf"><p class="rp-sub"><span class="spin"></span> Carregando ${esc(S.ch.sel)}…</p></div>`:`<div id="chProf" hidden></div>`}
     </div>`;
   const rs=$("chReg"), ss=$("chSp"); rs.onchange=()=>{ S.ch.reg=rs.value; renderChamps(); }; ss.onchange=()=>{ S.ch.sp=ss.value; renderChamps(); };
@@ -807,24 +807,7 @@ document.addEventListener("click",async e=>{
   const z=e.target.closest("[data-zoom]"); if(z){ let d=$("pnZoom"); if(!d){ d=document.createElement("div"); d.id="pnZoom"; d.className="prof-dlg"; d.addEventListener("click",()=>d.remove()); document.body.appendChild(d); } d.innerHTML=`<img src="${esc(z.dataset.zoom)}" alt="" style="max-width:96vw;max-height:92vh;border-radius:12px">`; return; }
 });
 document.addEventListener("input",e=>{ if(e.target.id==="phQ"){ S.ph.q=e.target.value; clearTimeout(S.ph._q); S.ph._q=setTimeout(renderPatches,250); } });
-/* entradas escalonadas logo depois de trocar de tela */
-S.enterUntil = performance.now() + 3200;
-const ENTER_SEL = ".card,.cand,.comp,.at,.alt,.hrow,.panel,.lastgame,.ready .who,.arena-pick,.metric,.irow,.pick,.ct";
-new MutationObserver(muts => {
-  if(performance.now() > S.enterUntil || FX.lite || reduceMotion) return;
-  const seen = new Map();
-  for(const mu of muts) for(const n of mu.addedNodes){ if(n.nodeType!==1) continue;
-    const list = (n.matches && n.matches(ENTER_SEL) ? [n] : []).concat([...n.querySelectorAll(ENTER_SEL)]);
-    for(const el of list){ if(el.closest("#picker") && !el.closest(".picker.on")) continue;
-      const parent = el.parentElement; const i = seen.get(parent) || 0; seen.set(parent, i+1);
-      el.style.setProperty("--i", Math.min(i, 14)); el.classList.add("enter");
-      el.addEventListener("animationend", () => el.classList.remove("enter"), {once:true}); } }
-}).observe(document.querySelector("main"), {childList:true, subtree:true});
-new MutationObserver(muts => { for(const mu of muts) for(const n of mu.addedNodes){ if(n.nodeType!==1) continue;
-  if(n.matches && n.matches(".pick")) { n.style.setProperty("--i", Math.min([...n.parentElement.children].indexOf(n), 24)); n.classList.add("enter"); } } })
-  .observe(document.getElementById("pickerGrid"), {childList:true});
-document.addEventListener("click", e => { if(e.target.closest(".nav,.seg button,.role-tabs button")) S.enterUntil = performance.now() + 900; }, true);
-
+/* entradas escalonadas: js/animacoes.js (Motion) */
 /* revelação do campeão recomendado */
 function splitName(el){
   if(!el || el.dataset.split) return; el.dataset.split = 1;
@@ -849,37 +832,7 @@ function markNewEnemies(){
     if(n && !S.seenEnemies.has(n) && h.querySelector("img,.ini")){ S.seenEnemies.add(n); h.classList.add("new"); } });
 }
 
-/* cards 3D que seguem o mouse (no máximo um cálculo por quadro) */
-const TILT_SEL = ".card,.comp,.at,.lastgame,.arena-pick,.ct";
-let tiltEl = null, tiltEv = null, tiltRaf = 0;
-function untilt(el){ if(!el) return; el.classList.remove("hov"); el.style.setProperty("--rx","0deg"); el.style.setProperty("--ry","0deg"); }
-document.addEventListener("pointermove", e => {
-  if(FX.lite || reduceMotion) return;
-  tiltEv = e; if(tiltRaf) return;
-  tiltRaf = requestAnimationFrame(() => { tiltRaf = 0; const ev = tiltEv;
-    const el = ev.target.closest && ev.target.closest(TILT_SEL);
-    if(el !== tiltEl){ untilt(tiltEl); tiltEl = el; }
-    if(!el) return;
-    if(!el.classList.contains("tilt")){ el.classList.add("tilt"); const g=document.createElement("i"); g.className="glare"; el.appendChild(g); }
-    const r = el.getBoundingClientRect(), x = (ev.clientX - r.left)/r.width, y = (ev.clientY - r.top)/r.height;
-    const max = el.matches(".arena-pick,.comp") ? 3 : 8;
-    el.classList.add("hov");
-    el.style.setProperty("--ry", ((x-.5)*max*2).toFixed(1)+"deg"); el.style.setProperty("--rx", ((.5-y)*max*2).toFixed(1)+"deg");
-    el.style.setProperty("--mx", (x*100).toFixed(0)+"%"); el.style.setProperty("--my", (y*100).toFixed(0)+"%");
-  });
-}, {passive:true});
-document.addEventListener("pointerleave", () => { untilt(tiltEl); tiltEl = null; });
-
-/* onda nos botões */
-document.addEventListener("pointerdown", e => {
-  const b = e.target.closest && e.target.closest(".btn"); if(!b || FX.lite || reduceMotion) return;
-  const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height);
-  const sp = document.createElement("span"); sp.className = "ripple";
-  sp.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;
-  b.appendChild(sp); setTimeout(()=>sp.remove(), 700);
-  if(b.classList.contains("primary") && window.fxBurst) fxBurst(e.clientX, e.clientY, 18);
-});
-
+/* cartões 3D seguindo o mouse e onda nos botões: tirados (enfeite em coisa usada o tempo todo) */
 $("fxSeg").addEventListener("click", async e => { const b=e.target.closest("[data-fx]"); if(!b) return;
   S.fx=b.dataset.fx; setFxLevel(S.fx); document.querySelectorAll("#fxSeg button").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
   await api("set_fx", S.fx); toast(S.fx==="lite"?"Efeitos leves ativados.":"Efeitos completos ativados."); });

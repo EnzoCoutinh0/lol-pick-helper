@@ -196,6 +196,67 @@ const FX_DRAW = {
 };
 
 let FX_RUN = null;
+
+/* Camada Three.js por cima do desenho 2D de cada efeito: onda de choque e faíscas na cor do campeão,
+   com mistura aditiva (brilho de verdade, o que o 2D não faz bem). Um único WebGLRenderer reaproveitado:
+   o WebView2 limita quantos contextos WebGL existem ao mesmo tempo. Sem WebGL, fica só o 2D. */
+const FX3 = (() => {
+  if(!window.THREE) return null;
+  const T = THREE; let r;
+  try{ r = new T.WebGLRenderer({alpha:true, antialias:true, powerPreference:"low-power"}); }catch(e){ return null; }
+  r.setClearColor(0, 0); r.domElement.className = "champ-fx champ-fx3";
+  const scene = new T.Scene(), cam = new T.OrthographicCamera(0, 1, 0, 1, -10, 10);
+  const MAX = 600, pos = new Float32Array(MAX*3), sz = new Float32Array(MAX), al = new Float32Array(MAX);
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.BufferAttribute(pos, 3)); geo.setAttribute("size", new T.BufferAttribute(sz, 1)); geo.setAttribute("alpha", new T.BufferAttribute(al, 1));
+  const col = {value: new T.Color("#ffffff")};
+  const pm = new T.ShaderMaterial({uniforms:{col, dpr:{value:1}}, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+    vertexShader:`attribute float size; attribute float alpha; varying float vA; uniform float dpr; void main(){ vA=alpha; gl_PointSize=size*dpr; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader:`uniform vec3 col; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,0.,d); gl_FragColor=vec4(mix(col,vec3(1.),a*a*.6)*a*vA, a*vA); }`});
+  const points = new T.Points(geo, pm); points.frustumCulled = false; scene.add(points);
+  const rings = [0,1,2].map(() => { const m = new T.Mesh(new T.RingGeometry(.86, 1, 96), new T.MeshBasicMaterial({color:0xffffff, transparent:true, blending:T.AdditiveBlending, depthWrite:false}));
+    m.visible = false; scene.add(m); return m; });
+  // direção das faíscas por tipo de efeito: fogo sobe, gelo cai, raio é rápido e espalhado...
+  const FLOW = {fire:[0,-1.6], light:[0,-1], spirit:[0,-1.2], smoke:[0,-.8], nature:[0,-.6], flowers:[0,-.5], ice:[0,1.2], water:[0,.9], tears:[0,1.3],
+    ground:[0,.6], sand:[0,.8], wind:[1.4,0], arrows:[2,0], bullets:[2.2,0], spears:[1.8,0], lightning:[0,0], void:[0,0], shadow:[0,-.4]};
+  return {
+    play(host, fx, color, per){
+      const W = host.clientWidth, H = host.clientHeight, dpr = Math.min(2, window.devicePixelRatio||1);
+      r.setPixelRatio(dpr); r.setSize(W, H); pm.uniforms.dpr.value = dpr;
+      cam.right = W; cam.bottom = H; cam.updateProjectionMatrix();
+      col.value.set(color); rings.forEach(m => m.material.color.set(color));
+      host.appendChild(r.domElement); r.domElement.classList.remove("out");
+      const P = [];
+      fx.forEach((f, i) => {
+        const [fx_, fy_] = FLOW[f] || [0, -.3], n = f === "lightning" ? 90 : 60, cx = W*(.35 + .3*((i*37)%10)/10), cy = H*.55;
+        for(let k=0;k<n;k++){ const a = Math.random()*6.283, sp = Math.random()*3.2 + .6;
+          P.push({t0: i*per*.75 + Math.random()*per*.35, x: cx + (Math.random()-.5)*W*.3, y: cy + (Math.random()-.5)*H*.3,
+            vx: Math.cos(a)*sp + fx_*2, vy: Math.sin(a)*sp + fy_*2, s: Math.random()*9 + 4, life: Math.random()*.5 + .6, flick: f === "lightning"}); }
+      });
+      const start = performance.now(), total = per*fx.length + 500;
+      let raf = 0, alive = true;
+      const frame = now => {
+        if(!alive) return;
+        const el = now - start; let k = 0;
+        for(const p of P){ const t = (el - p.t0)/1000; if(t < 0 || t > p.life || k >= MAX) continue;
+          const life = 1 - t/p.life;
+          pos[k*3] = p.x + p.vx*t*60*(1 - t*.5); pos[k*3+1] = p.y + p.vy*t*60*(1 - t*.5); pos[k*3+2] = 0;
+          sz[k] = p.s*(.4 + .6*life); al[k] = life*(p.flick ? (Math.random() < .5 ? 1 : .25) : 1); k++; }
+        geo.setDrawRange(0, k); ["position","size","alpha"].forEach(a => geo.attributes[a].needsUpdate = true);
+        rings.forEach((m, i) => { const t = (el - i*per*.75)/700; m.visible = i < fx.length && t > 0 && t < 1;
+          if(!m.visible) return; const e = 1 - Math.pow(1 - t, 3), R = Math.max(W, H)*.55*e + 10;
+          m.position.set(W*.5, H*.55, 0); m.scale.set(R, R, 1); m.material.opacity = (1 - t)*.55; });
+        r.render(scene, cam);
+        if(el < total) raf = requestAnimationFrame(frame); else stop();
+      };
+      const stop = () => { if(!alive) return; alive = false; cancelAnimationFrame(raf); r.domElement.classList.add("out");
+        setTimeout(() => { if(!alive) r.domElement.remove(); }, 400); };
+      raf = requestAnimationFrame(frame);
+      return stop;
+    },
+  };
+})();
+
 function playChampFx(host, name, alias, tags){
   if(!host || (typeof FX!=="undefined" && FX.lite) || (typeof reduceMotion!=="undefined" && reduceMotion)) return;
   if(FX_RUN) FX_RUN.stop();
@@ -214,7 +275,8 @@ function playChampFx(host, name, alias, tags){
       c.save(); c.globalAlpha = local>1 ? Math.max(0,1-(local-1)/.15) : 1; fn(c,W,H,Math.min(1,local),col,R,states[i]); c.restore(); });
     if(el < total) raf = requestAnimationFrame(frame); else stop();
   };
-  const stop = () => { alive=false; cancelAnimationFrame(raf); cv.classList.add("out"); setTimeout(()=>cv.remove(), 400); if(FX_RUN&&FX_RUN.cv===cv) FX_RUN=null; };
+  const stop3 = FX3 ? FX3.play(host, fx, col, per) : null;
+  const stop = () => { alive=false; cancelAnimationFrame(raf); if(stop3) stop3(); cv.classList.add("out"); setTimeout(()=>cv.remove(), 400); if(FX_RUN&&FX_RUN.cv===cv) FX_RUN=null; };
   FX_RUN = {cv, stop};
   raf = requestAnimationFrame(frame);
 }

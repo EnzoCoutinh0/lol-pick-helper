@@ -2019,3 +2019,61 @@ body:has(#cbDlg) .picker{z-index:95}body:has(#cbDlg) #scrim.on{z-index:90}
 .prof-hero{position:relative}
 .champ-fx{position:absolute;inset:0;pointer-events:none;z-index:3;transition:opacity .4s}
 .champ-fx.out{opacity:0}
+
+/* =====================================================================================
+   ANIMAÇÕES 5.10 — Motion (interface) e Three.js (partículas e efeitos dos campeões).
+   Regras: só transform e opacity; ease-out forte na entrada; interface abaixo de 300 ms;
+   nada infinito que seja só enfeite; movimento reduzido = só opacidade.
+   As animações de CSS antigas abaixo ficam desligadas: o js/animacoes.js faz o trabalho delas.
+   ===================================================================================== */
+:root{
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --ease-in-out:cubic-bezier(0.77,0,0.175,1);
+  --ease-drawer:cubic-bezier(0.32,0.72,0,1);
+}
+.view.on,.enter,.mc,.mc-x,.picker.on,.toast.on,.hex.new,.skin-modal,.sg-big img,.ap-art img,.art.swap,.art.swap img,.art.swap .art-tag,
+.hero.reveal .art,.hero.reveal .art::after,.hero.reveal .art-wrap::before,.hero.reveal .art-wrap::after,.champ-name .ch,.hero.reveal .bar i,
+.hero.reveal .verdict,.hero.reveal .breakdown,.hero.reveal .hero-build,.cp-hero.reveal .cp-splash img,.cp-hero.reveal~.cp-grid .sk-cell.on,
+.cp-hero.reveal~.cp-grid .skx-cell.on,.ct-bar i,.me-bar i,.pw-bars i,.pulse,.art::before,.adv.good-t,.adv.good,.orb .r1,.orb .r2,.orb .r3,
+.orb .heart,.orb .cr-gem,.waiting h2,.mode-badge,.ct-vs,.fg-n.can>.it,main::before,.ripple,
+.card:hover::after,.comp:hover::after,.btn.primary:hover::after,
+.nav svg,.nav svg *,.nav:hover svg,.nav.play svg *,.nav:hover .ic-modes *,
+#intro,#intro *,body.cmp-in .app,body.cmp-out .app,body.compact .btn.expand{animation:none!important}
+.waiting h2{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--parch)}
+main::before{transform:none!important}
+.tilt,.card,.comp,.at,.lastgame,.arena-pick,.ct{transform:none}
+.glare,.ripple{display:none!important}
+.hero.reveal .art,.cp-hero.reveal .cp-splash img{opacity:1}
+/* aperto: retorno imediato de que o clique pegou */
+.btn,.chip-t,.seg button,.ch-t,.mc,.alt,.it-c,.sg-t,.rb-r,.rb-tree,.rb-sh{transition:transform 160ms var(--ease-out),background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
+.btn:active,.chip-t:active,.seg button:active,.ch-t:active,.mc:active,.alt:active,.it-c:active,.sg-t:active,.rb-sh:active{transform:scale(.97)}
+.rb-r:active{transform:scale(.92)}
+/* passar o mouse só move coisas com mouse de verdade (toque dispara hover falso) */
+.ch-t:hover,.sg-t:hover img,.rb-r:hover{transform:none}
+@media (hover:hover) and (pointer:fine){
+  .ch-t:hover{transform:translateY(-2px)}
+  .rb-r:hover{transform:scale(1.06)}
+}
+/* avisos: transição (dá para disparar vários seguidos sem recomeçar do zero) */
+.toast{transition:opacity 250ms var(--ease-out),transform 250ms var(--ease-out)}
+/* brilho fixo no lugar do pulso infinito do minigame */
+.fg-n.can>.it{box-shadow:0 0 0 2px var(--gold),0 0 14px color-mix(in srgb,var(--gold) 45%,transparent)}
+/* barra lateral: o destaque é movido pela Motion (mola), não por transição de top */
+.rail .glider{transition:opacity .2s ease;top:0}
+/* tela de abertura e efeitos 3D por cima */
+#intro{opacity:1}
+.champ-fx{transition:none}
+@media (prefers-reduced-motion:reduce){
+  .btn:active,.chip-t:active,.seg button:active,.ch-t:active,.mc:active,.alt:active{transform:none}
+}
+main::before{will-change:auto}
+/* abertura: fica invisível até a Motion começar a desenhar (js/animacoes.js) */
+#intro:not(.go) .intro-wrap{opacity:0}
+/* letras do título da abertura separadas pelo SplitText: cada uma leva o mesmo dourado */
+#intro .intro-name .in-c{background:linear-gradient(180deg,#F0E6D2,#C8AA6E 60%,#A07B38);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.ch-l{will-change:transform}
+.champ-name .ch-l,.cp-name .ch-l{background:linear-gradient(180deg,#FFFFFF,var(--parch) 45%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+/* o dourado fica só no nome (o subtítulo some de verdade enquanto a abertura não chega nele) */
+#intro .intro-title{background:none;-webkit-text-fill-color:initial;color:inherit}
+#intro .intro-name{background:linear-gradient(180deg,#F0E6D2,#C8AA6E 60%,#A07B38);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+#intro .intro-name:has(.in-c){background:none}
