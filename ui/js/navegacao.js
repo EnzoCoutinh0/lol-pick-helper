@@ -65,7 +65,7 @@ new MutationObserver(muts => { for(const mu of muts) for(const n of mu.addedNode
 
 /* =================== EFEITOS 3.3 =================== */
 const FX = { on: !reduceMotion, lite: false };
-function setFxLevel(level){ FX.lite = level==="lite"; document.body.classList.toggle("fx-lite", FX.lite); }
+function setFxLevel(level){ FX.lite = level==="lite"||level==="min"; document.body.classList.toggle("fx-lite", FX.lite); document.body.classList.toggle("fx-min", level==="min"); }
 
 /* partículas: brasas douradas e faíscas arcanas subindo (sprites prontos, 30 quadros/s) */
 (function particles(){

@@ -168,7 +168,7 @@ class JanelaMixin:
 
     def set_fx(self, level):
         with self._lock:
-            self._cfg["fx"] = "lite" if level == "lite" else "full"
+            self._cfg["fx"] = level if level in ("lite", "min") else "full"
             self._save()
         return True
 

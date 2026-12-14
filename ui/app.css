@@ -1686,3 +1686,8 @@ body.fx-lite .orb .cr-gem{animation:none}
 li::first-letter,.badge::first-letter,.tag::first-letter,.tagx::first-letter,.cp-stat span::first-letter,.adv-label::first-letter,.rp-sub::first-letter{text-transform:uppercase}
 /* ícones de campeão, item, runa e feitiço nunca esticam: cortam no centro mantendo a proporção */
 .face img,.pic img,.mc-pic img,.sk-key img,.skp-i img,.it img,.item img,.rune img,.spell img,[class*="-ic"] img,[class*="icon"] img{object-fit:cover}
+
+/* PC fraco: nada se mexe, sem arte de fundo, sem desfoque nem sombras grandes */
+body.fx-min *,body.fx-min *::before,body.fx-min *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;will-change:auto!important}
+body.fx-min #fx,body.fx-min #bgArt,body.fx-min #intro,body.fx-min main::before{display:none!important}
+body.fx-min .card,body.fx-min .panel,body.fx-min .cp-hero,body.fx-min .mc{box-shadow:none!important}
