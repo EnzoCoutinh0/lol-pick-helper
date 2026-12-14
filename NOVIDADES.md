@@ -1,3 +1,14 @@
+## Novidades da versão 5.9.1
+
+**Segurança**
+- Builds da comunidade: as runas publicadas passam por uma verificação no programa e no banco, para ninguém conseguir esconder código numa build.
+- Atualização automática mais segura: o programa só baixa instaladores das releases oficiais e confere a soma de verificação (SHA-256) antes de instalar.
+
+**Programa**
+- Registro de erros em log.txt; no Feedback de "Problema" dá para mandar o registro junto ou copiar com um clique.
+- A janela refaz o desenho ao maximizar, voltar de minimizada ou mudar de tamanho (a tela não fica mais cortada no meio).
+- Código reorganizado por área, com testes automáticos e licença MIT.
+
 ## Novidades da versão 5.9.0
 
 **TFT**
