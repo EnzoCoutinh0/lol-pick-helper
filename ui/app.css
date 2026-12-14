@@ -1684,3 +1684,5 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 body.fx-lite .orb .cr-gem{animation:none}
 /* textos soltos (motivos, selos, legendas) sempre começam com maiúscula, inclusive os que vêm dos dados */
 li::first-letter,.badge::first-letter,.tag::first-letter,.tagx::first-letter,.cp-stat span::first-letter,.adv-label::first-letter,.rp-sub::first-letter{text-transform:uppercase}
+/* ícones de campeão, item, runa e feitiço nunca esticam: cortam no centro mantendo a proporção */
+.face img,.pic img,.mc-pic img,.sk-key img,.skp-i img,.it img,.item img,.rune img,.spell img,[class*="-ic"] img,[class*="icon"] img{object-fit:cover}
