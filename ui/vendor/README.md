@@ -6,12 +6,19 @@ Arquivos prontos, sem npm: a pasta `ui` já vai inteira para o instalador (`--ad
 |---|---|---|---|---|
 | `motion.min.js` | [Motion](https://motion.dev) (versão JS, sem React) | 15.0.2 | `Motion` | MIT (`LICENSE-motion.md`) |
 | `three.min.js` | [Three.js](https://threejs.org) | r187 (0.187.0) | `THREE` | MIT (`LICENSE-three.txt`) |
+| `gsap/*.min.js` | [GSAP](https://gsap.com) com todos os plugins (ScrollTrigger, SplitText, Flip, Draggable, MorphSVG, DrawSVG, CustomEase, etc.) | 3.15.1 | `gsap` e um global por plugin | [Standard License](https://gsap.com/standard-license) (gratuita, inclusive para uso comercial) |
+
+Ficaram de fora do GSAP o EaselPlugin e o PixiPlugin (precisam do EaselJS/PixiJS) e o CSSRulePlugin (obsoleto).
+
+**Shaders GLSL** não precisam de instalação: escreva o GLSL numa `THREE.ShaderMaterial` (ou direto em WebGL). O WebView2 do app suporta WebGL 2.
 
 Nenhuma página carrega estes arquivos ainda. Para usar, inclua antes do script que precisa deles:
 
 ```html
 <script src="vendor/motion.min.js"></script>
 <script src="vendor/three.min.js"></script>
+<script src="vendor/gsap/gsap.min.js"></script>
+<script src="vendor/gsap/ScrollTrigger.min.js"></script> <!-- e os outros plugins que usar -->
 ```
 
 ```js
@@ -19,7 +26,16 @@ Nenhuma página carrega estes arquivos ainda. Para usar, inclua antes do script 
 Motion.animate(".card", { opacity: [0, 1], y: [12, 0] }, { duration: 0.3 });
 Motion.inView(".secao", (el) => Motion.animate(el, { opacity: 1 }));
 
-// Three.js
+// GSAP (carregue gsap.min.js antes dos plugins)
+gsap.registerPlugin(ScrollTrigger, SplitText);
+gsap.from(SplitText.create("h1", { type: "chars" }).chars, { opacity: 0, y: 8, stagger: 0.02 });
+
+// Three.js + GLSL
+const material = new THREE.ShaderMaterial({
+  uniforms: { uTempo: { value: 0 } },
+  vertexShader: `void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform float uTempo; void main(){ gl_FragColor = vec4(0.8, 0.6, 0.2 + 0.2 * sin(uTempo), 1.0); }`,
+});
 const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector("#c"), alpha: true });
 ```
 
