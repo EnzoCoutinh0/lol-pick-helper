@@ -57,6 +57,23 @@ K_BASE, K_MATCHUP, K_ME = 50, 15, 10
 LANE_WEIGHT, ME_WEIGHT = 1.0, 0.5
 
 
+def counter_floor(rows, want=8):
+    """Tira os confrontos com poucas partidas, sem esvaziar a lista.
+
+    O mínimo começa em 80 partidas (ou 0,4% do total) e vai baixando até 15 enquanto sobrarem menos de
+    `want` confrontos. Campeões pouco jogados, ou fora da rota principal, ficavam sem counters nenhum.
+    """
+    if not rows:
+        return []
+    total = sum(r[2] for r in rows)
+    kept = rows
+    for floor in (max(80, int(total * 0.004)), 50, 30, 15):
+        kept = [r for r in rows if r[2] >= floor]
+        if len(kept) >= want:
+            return kept
+    return kept
+
+
 class OPGGError(Exception):
     pass
 
@@ -1097,8 +1114,7 @@ class Provider:
                                  "win": e.get("win") or 0} for e in _L(gd.get("summoner_spells"))]
             except (OPGGError, OSError, ValueError, KeyError):
                 pass
-        floor = max(80, int(sum(r[2] for r in rows) * 0.004)) if rows else 0
-        rows = [r for r in rows if r[2] >= floor]
+        rows = counter_floor(rows)
         adj = lambda r: (r[1] * r[2] + 0.5 * 200) / (r[2] + 200)
         pages = list(side.get("rune_pages") or [])
         for p in extra_pages:  # junta as páginas do guia sem repetir

@@ -39,3 +39,12 @@ def test_comfort_from():
     assert opgg.comfort_from(100, 70) == 5
     assert opgg.comfort_from(100, 30) == 3  # muita experiência, desempenho ruim
     assert 1 <= opgg.comfort_from(10, 5) <= 5
+
+
+def test_counter_floor_nao_esvazia_campeao_pouco_jogado():
+    muitos = [(i, 0.5, 500) for i in range(10)] + [(99, 0.6, 20)]
+    assert len(opgg.counter_floor(muitos)) == 10  # campeão popular: corta quem tem poucas partidas
+    poucos = [(i, 0.5, 35 + i) for i in range(9)]
+    assert len(opgg.counter_floor(poucos)) == 9  # antes: nenhum passava das 80 partidas
+    assert opgg.counter_floor([(1, 0.5, 3)]) == []
+    assert opgg.counter_floor([]) == []
