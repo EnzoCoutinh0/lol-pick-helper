@@ -27,7 +27,7 @@ def test_preenche_rotas_sem_repetir():
         pos = [p["position"] for p in d["allPlayers"] if p["team"] == team]
         assert sorted(pos) == sorted(webapp.Backend.API_POS.values())
     red = {p["championName"]: p["position"] for p in d["allPlayers"] if p["team"] == "CHAOS"}
-    assert red["C"] == "MIDDLE" and red["F"] == "TOP"
+    assert red["C"] == "MIDDLE" and red["A"] == "TOP"  # quem só joga numa rota fica com ela
 
 
 def test_usa_a_rota_da_selecao():
