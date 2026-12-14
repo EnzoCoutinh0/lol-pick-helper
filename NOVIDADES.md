@@ -1,3 +1,31 @@
+## Novidades da versão 6.0.0
+
+**Visual e animações**
+- Visual novo: telas mais limpas, botões e campos modernos, ícones na proporção certa e textos sempre com maiúscula.
+- Animações refeitas com Motion, GSAP e Three.js: barra lateral que desliza até o ícone, telas e janelas que entram com suavidade, abertura com brasão dourado desenhado e partículas no fundo feitas pela placa de vídeo.
+- Tela Campeões redesenhada, com animação de abertura de cada campeão baseada nas habilidades dele (as correntes do Aatrox, por exemplo).
+- Ordem de habilidades redesenhada, com cartões de prioridade.
+- Opção de efeitos "PC fraco": sem animações, arte de fundo e sombras.
+- Modo tela de toque no lugar do modo compacto, com navegação embaixo e botões grandes.
+
+**Partida ao vivo**
+- Na janela grande: farm, ouro, abates, confronto com dicas, build e primeiro item contra o adversário, bota contra o time inimigo e os itens dos 10 jogadores, sem precisar apertar Tab.
+- Janelinha por cima do jogo pode mostrar só os itens.
+
+**Builds e runas**
+- Suas builds salvas no PC, escolhidas sozinhas pelo confronto, com troca durante a partida e página de runas mandada para o jogo.
+- Montador de runas no estilo do cliente, com fragmentos, e escolha do campeão pela foto.
+- Runa para este jogo: a pedra fundamental escolhida olhando os dois times, com explicação.
+- Builds exóticas (Ezreal AP, Katarina AD e outras), com vitória em partidas reais.
+- Assinaturas dos melhores jogadores: itens que o topo do ranking faz fora da build comum.
+- Counters da rota não somem em campeões pouco jogados.
+
+**Mais**
+- Galeria de skins com arte grande, vídeo do Skin Spotlights (sem vídeos de Wild Rift) e opção de usar como fundo.
+- Calendário dos dias jogados na tela do jogador.
+- Minigame de itens: monte desde os componentes básicos até o item final.
+- Corrigido: Configurações travando ao pular para uma seção.
+
 ## Novidades da versão 5.9.1
 
 **Segurança**
