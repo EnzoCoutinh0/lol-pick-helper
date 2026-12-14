@@ -1,0 +1,40 @@
+/* Kog'Maw — A Boca do Abismo (O Vazio | Atirador) */
+.champ-card[data-champ="kogmaw"] {
+  --fx-primary: #94d82d;
+  --fx-secondary: #ae3ec9;
+  --fx-accent: #e9fac8;
+}
+
+.champ-card[data-champ="kogmaw"] .fx-sprout {
+  position: absolute;
+  bottom: -4px;
+  width: 17px;
+  height: 17px;
+  border-radius: 10px 10px 4px 4px;
+  background: radial-gradient(circle at 35% 35%, #e9fac8, #94d82d 72%);
+  box-shadow: 0 0 10px #94d82d88;
+  transform-origin: bottom center;
+  transform: scale(0);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="kogmaw"] .fx-spore {
+  position: absolute;
+  bottom: 14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ae3ec9, #94d82d33);
+  box-shadow: 0 0 8px #ae3ec9;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="kogmaw"].is-entering .fx-sprout { animation: fxSproutPop_kogmaw 581ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) forwards; }
+.champ-card[data-champ="kogmaw"].is-active .fx-sprout { opacity: 1; transform: scale(1); animation: fxSproutIdle_kogmaw 2.4s ease-in-out var(--d, 0s) infinite; }
+.champ-card[data-champ="kogmaw"].is-active .fx-spore { animation: fxSporeDrift_kogmaw 2.8s ease-out var(--d, 0s) infinite; }
+.champ-card[data-champ="kogmaw"].is-leaving .fx-sprout,
+.champ-card[data-champ="kogmaw"].is-leaving .fx-spore { animation: fxOut_kogmaw 421ms ease-in forwards; }
+@keyframes fxSproutPop_kogmaw { 0% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.14); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes fxSproutIdle_kogmaw { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.06, 0.94); } }
+@keyframes fxSporeDrift_kogmaw { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.5); } 25% { opacity: 0.88; } 100% { opacity: 0; transform: translate3d(var(--dx, 8px), -68px, 0) scale(1.25); } }
+@keyframes fxOut_kogmaw { to { opacity: 0; transform: scale(0); } }

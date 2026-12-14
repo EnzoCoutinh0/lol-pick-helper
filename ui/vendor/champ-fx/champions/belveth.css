@@ -1,0 +1,39 @@
+/* Bel'Veth — A Imperatriz do Vazio (O Vazio | Lutador) */
+.champ-card[data-champ="belveth"] {
+  --fx-primary: #b5179e;
+  --fx-secondary: #3a0ca3;
+  --fx-accent: #f72585;
+}
+
+.champ-card[data-champ="belveth"] .fx-fissure {
+  position: absolute;
+  height: 3px;
+  background: linear-gradient(90deg, #3a0ca3, #b5179e, transparent);
+  box-shadow: 0 0 10px #3a0ca3aa;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="belveth"] .fx-fissure--1 { top: 20%; left: 0; width: 36%; transform-origin: left center; transform: rotate(22deg) scaleX(0.1); }
+.champ-card[data-champ="belveth"] .fx-fissure--2 { bottom: 24%; right: 0; width: 38%; transform-origin: right center; transform: rotate(-158deg) scaleX(0.1); }
+.champ-card[data-champ="belveth"] .fx-fragment {
+  position: absolute;
+  top: 10%;
+  width: 7px;
+  height: 7px;
+  background: linear-gradient(135deg, #f72585, #b5179e);
+  clip-path: polygon(20% 0%, 85% 12%, 100% 75%, 45% 100%, 0% 65%);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="belveth"].is-entering { animation: fxImpact_belveth 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.champ-card[data-champ="belveth"].is-entering .fx-fissure { animation: fxFissureIn_belveth 566ms ease-out forwards; }
+.champ-card[data-champ="belveth"].is-active .fx-fissure--1 { opacity: 0.85; transform: rotate(22deg) scaleX(1); animation: fxGlow_belveth 3s ease-in-out infinite; }
+.champ-card[data-champ="belveth"].is-active .fx-fissure--2 { opacity: 0.85; transform: rotate(-158deg) scaleX(1); animation: fxGlow_belveth 3s ease-in-out 0.6s infinite; }
+.champ-card[data-champ="belveth"].is-active .fx-fragment { animation: fxFall_belveth 2.5s ease-in var(--d, 0s) infinite; }
+.champ-card[data-champ="belveth"].is-leaving .fx-fissure,
+.champ-card[data-champ="belveth"].is-leaving .fx-fragment { animation: fxOut_belveth 326ms ease-out forwards; }
+@keyframes fxImpact_belveth { 0%, 100% { transform: translate3d(0,0,0); } 20% { transform: translate3d(0, 4px, 0); } 42% { transform: translate3d(-3px, -2px, 0); } 65% { transform: translate3d(3px, 2px, 0); } }
+@keyframes fxFissureIn_belveth { 0% { opacity: 0; } 100% { opacity: 0.9; } }
+@keyframes fxGlow_belveth { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }
+@keyframes fxFall_belveth { 0% { opacity: 0; transform: translate3d(0,0,0) rotate(0deg); } 15% { opacity: 0.95; } 100% { opacity: 0; transform: translate3d(0, 155px, 0) rotate(190deg); } }
+@keyframes fxOut_belveth { to { opacity: 0; } }

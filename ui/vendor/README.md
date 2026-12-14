@@ -46,3 +46,7 @@ esbuild node_modules/three/build/three.module.js --bundle --minify --format=iife
 ```
 
 Para atualizar, gere de novo com a versão nova e troque a versão nesta tabela.
+
+## champ-fx (animações por campeão)
+
+Pacote com uma animação para cada um dos 173 campeões (`champ-fx-engine.js`, `champ-fx-base.css` e `champions/<slug>.css|.js`). O `index.html` carrega só o motor e a lista de slugs (`slugs.js`); o `.css` e o `.js` de cada campeão são carregados por `js/fxcampeao.js` na hora em que o campeão aparece (perfil na tela Campeões e hover nos cards da grade). Campeão fora do pacote continua com o efeito desenhado em `js/fxcampeao.js`.

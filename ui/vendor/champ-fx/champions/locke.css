@@ -1,0 +1,59 @@
+/* Locke — O Exorcista Cinzento (Demacia | Assassino) */
+.champ-card[data-champ="locke"] {
+  --fx-primary: #ced4da;
+  --fx-secondary: #e03131;
+  --fx-accent: #f8f9fa;
+}
+
+.champ-card[data-champ="locke"] .fx-tether {
+  position: absolute;
+  bottom: 8px;
+  width: 46%;
+  height: 7px;
+  background: repeating-linear-gradient(90deg, #e03131 0 10px, transparent 10px 14px, #ced4da 14px 17px, transparent 17px 21px);
+  border-radius: 999px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="locke"] .fx-tether--l { left: -6px; transform-origin: left center; transform: rotate(-22deg) translate3d(-40%, 0, 0); }
+.champ-card[data-champ="locke"] .fx-tether--r { right: -6px; transform-origin: right center; transform: rotate(22deg) translate3d(40%, 0, 0); }
+.champ-card[data-champ="locke"] .fx-relic {
+  position: absolute;
+  top: -6px;
+  right: 12px;
+  width: 14px;
+  height: 18px;
+  border-radius: 4px 4px 7px 7px;
+  border: 2px solid #e03131;
+  background: radial-gradient(circle, #f8f9fa 15%, #ced4da 65%, transparent);
+  box-shadow: 0 0 16px #ced4da;
+  transform-origin: 50% 0%;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="locke"] .fx-wisp {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f8f9fa;
+  box-shadow: 0 0 10px #ced4da;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="locke"].is-entering .fx-tether--l { animation: fxTetherL_locke 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.champ-card[data-champ="locke"].is-entering .fx-tether--r { animation: fxTetherR_locke 560ms cubic-bezier(0.22, 1, 0.36, 1) 60ms forwards; }
+.champ-card[data-champ="locke"].is-entering .fx-relic { animation: fxRelicIn_locke 560ms ease-out forwards; }
+.champ-card[data-champ="locke"].is-active .fx-tether--l { opacity: 0.85; transform: rotate(-22deg); }
+.champ-card[data-champ="locke"].is-active .fx-tether--r { opacity: 0.85; transform: rotate(22deg); }
+.champ-card[data-champ="locke"].is-active .fx-relic { opacity: 0.95; animation: fxSwing_locke 3.2s ease-in-out infinite; }
+.champ-card[data-champ="locke"].is-active .fx-wisp { animation: fxWisp_locke 2.8s ease-in-out var(--d, 0s) infinite; }
+.champ-card[data-champ="locke"].is-leaving .fx-tether,
+.champ-card[data-champ="locke"].is-leaving .fx-relic,
+.champ-card[data-champ="locke"].is-leaving .fx-wisp { animation: fxOut_locke 360ms ease-in forwards; }
+@keyframes fxTetherL_locke { to { opacity: 0.85; transform: rotate(-22deg) translate3d(0,0,0); } }
+@keyframes fxTetherR_locke { to { opacity: 0.85; transform: rotate(22deg) translate3d(0,0,0); } }
+@keyframes fxRelicIn_locke { to { opacity: 0.95; transform: translate3d(0,0,0) scale(1); } }
+@keyframes fxSwing_locke { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes fxWisp_locke { 0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.6); } 40% { opacity: 0.9; } 100% { opacity: 0; transform: translate3d(14px, -28px, 0) scale(0.95); } }
+@keyframes fxOut_locke { to { opacity: 0; transform: scale(0.85); } }

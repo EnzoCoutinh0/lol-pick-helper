@@ -1,0 +1,40 @@
+/* Ivern — O Pai do Verde (Ionia | Suporte) */
+.champ-card[data-champ="ivern"] {
+  --fx-primary: #69db7c;
+  --fx-secondary: #ffd43b;
+  --fx-accent: #ebfbee;
+}
+
+.champ-card[data-champ="ivern"] .fx-sprout {
+  position: absolute;
+  bottom: -4px;
+  width: 17px;
+  height: 17px;
+  border-radius: 10px 10px 4px 4px;
+  background: radial-gradient(circle at 35% 35%, #ebfbee, #69db7c 72%);
+  box-shadow: 0 0 10px #69db7c88;
+  transform-origin: bottom center;
+  transform: scale(0);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="ivern"] .fx-spore {
+  position: absolute;
+  bottom: 14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd43b, #69db7c33);
+  box-shadow: 0 0 8px #ffd43b;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="ivern"].is-entering .fx-sprout { animation: fxSproutPop_ivern 716ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) forwards; }
+.champ-card[data-champ="ivern"].is-active .fx-sprout { opacity: 1; transform: scale(1); animation: fxSproutIdle_ivern 2.4s ease-in-out var(--d, 0s) infinite; }
+.champ-card[data-champ="ivern"].is-active .fx-spore { animation: fxSporeDrift_ivern 2.8s ease-out var(--d, 0s) infinite; }
+.champ-card[data-champ="ivern"].is-leaving .fx-sprout,
+.champ-card[data-champ="ivern"].is-leaving .fx-spore { animation: fxOut_ivern 396ms ease-in forwards; }
+@keyframes fxSproutPop_ivern { 0% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.14); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes fxSproutIdle_ivern { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.06, 0.94); } }
+@keyframes fxSporeDrift_ivern { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.5); } 25% { opacity: 0.88; } 100% { opacity: 0; transform: translate3d(var(--dx, 8px), -68px, 0) scale(1.25); } }
+@keyframes fxOut_ivern { to { opacity: 0; transform: scale(0); } }

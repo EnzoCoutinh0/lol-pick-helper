@@ -1,0 +1,52 @@
+/* Shaco — O Bufão Demoníaco (Runeterra | Assassino) */
+.champ-card[data-champ="shaco"] {
+  --fx-primary: #e03131;
+  --fx-secondary: #9c36b5;
+  --fx-accent: #ffa8a8;
+}
+
+.champ-card[data-champ="shaco"] .fx-beam {
+  position: absolute;
+  inset: -8% 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, #9c36b5aa, #e0313166, transparent);
+  transform: translate3d(-140%, 0, 0) skewX(-16deg);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="shaco"] .fx-emblem {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  background: linear-gradient(135deg, #fff, #e03131 55%, #ffa8a8);
+  box-shadow: 0 0 16px #e03131, 0 0 24px #ffa8a888;
+  transform: rotate(45deg) scale(0.2);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="shaco"] .fx-riser {
+  position: absolute;
+  bottom: 8%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 20%, #e03131);
+  box-shadow: 0 0 8px #e03131;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="shaco"].is-entering .fx-beam { animation: fxSweep_shaco 665ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.champ-card[data-champ="shaco"].is-entering .fx-emblem { animation: fxEmblemIn_shaco 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.champ-card[data-champ="shaco"].is-active .fx-emblem { opacity: 0.92; animation: fxEmblemPulse_shaco 2.8s ease-in-out infinite; }
+.champ-card[data-champ="shaco"].is-active .fx-riser { animation: fxRise_shaco 2.9s ease-out var(--d, 0s) infinite; }
+.champ-card[data-champ="shaco"].is-leaving .fx-beam,
+.champ-card[data-champ="shaco"].is-leaving .fx-emblem,
+.champ-card[data-champ="shaco"].is-leaving .fx-riser { animation: fxOutUp_shaco 425ms ease-out forwards; }
+@keyframes fxSweep_shaco { 0% { opacity: 0; transform: translate3d(-140%, 0, 0) skewX(-16deg); } 35% { opacity: 0.95; } 100% { opacity: 0; transform: translate3d(380%, 0, 0) skewX(-16deg); } }
+@keyframes fxEmblemIn_shaco { to { opacity: 0.92; transform: rotate(45deg) scale(1); } }
+@keyframes fxEmblemPulse_shaco { 0%, 100% { opacity: 0.72; transform: rotate(45deg) scale(0.94); } 50% { opacity: 1; transform: rotate(45deg) scale(1.1); } }
+@keyframes fxRise_shaco { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.6); } 25% { opacity: 0.9; } 100% { opacity: 0; transform: translate3d(0, -145px, 0) scale(1); } }
+@keyframes fxOutUp_shaco { to { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.7); } }

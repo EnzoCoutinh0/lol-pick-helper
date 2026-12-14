@@ -1,0 +1,68 @@
+/* Rakan — O Charmoso (Ionia | Suporte) */
+.champ-card[data-champ="rakan"] {
+  --fx-primary: #fcc419;
+  --fx-secondary: #ff6b6b;
+  --fx-accent: #fff9db;
+}
+
+.champ-card[data-champ="rakan"] .fx-fan {
+  position: absolute;
+  inset: -14%;
+  z-index: -1;
+  pointer-events: none;
+}
+.champ-card[data-champ="rakan"] .fx-feather {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  width: 15px;
+  height: 82%;
+  margin-left: -7.5px;
+  transform-origin: 50% 90%;
+  border-radius: 50% 50% 25% 25%;
+  background: linear-gradient(180deg, #fff9db22, #fcc419aa 62%, #ff6b6b44);
+  opacity: 0;
+  transform: rotate(0deg) scaleY(0.25);
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="rakan"] .fx-orbit-track {
+  position: absolute;
+  inset: -10px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="rakan"] .fx-orbit-node {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 13px;
+  height: 13px;
+  margin-left: -6.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 20%, #fff9db 60%, #fcc419);
+  box-shadow: 0 0 14px #fff9db, -8px 3px 10px #fcc41988;
+}
+.champ-card[data-champ="rakan"] .fx-mote {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff6b6b;
+  box-shadow: 0 0 8px #fcc419;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="rakan"].is-entering .fx-feather { animation: fxFanIn_rakan 756ms cubic-bezier(0.2, 0.9, 0.25, 1) forwards; }
+.champ-card[data-champ="rakan"].is-entering .fx-orbit-track { animation: fxShow_rakan 480ms ease-out forwards; }
+.champ-card[data-champ="rakan"].is-active .fx-feather { animation: fxFanIdle_rakan 3.4s ease-in-out var(--d, 0s) infinite; }
+.champ-card[data-champ="rakan"].is-active .fx-orbit-track { opacity: 1; animation: fxSpin_rakan 4.6s linear infinite; }
+.champ-card[data-champ="rakan"].is-active .fx-mote { animation: fxFloatUp_rakan 2.6s ease-out var(--d, 0s) infinite; }
+.champ-card[data-champ="rakan"].is-leaving .fx-fan,
+.champ-card[data-champ="rakan"].is-leaving .fx-orbit-track,
+.champ-card[data-champ="rakan"].is-leaving .fx-mote { animation: fxHide_rakan 376ms ease-in forwards; }
+@keyframes fxFanIn_rakan { to { opacity: 0.88; transform: rotate(var(--ang, 0deg)) scaleY(1); } }
+@keyframes fxFanIdle_rakan { 0%, 100% { opacity: 0.85; transform: rotate(var(--ang, 0deg)) scaleY(1); } 50% { opacity: 0.96; transform: rotate(calc(var(--ang, 0deg) + 3deg)) scaleY(1.03); } }
+@keyframes fxSpin_rakan { to { transform: rotate(360deg); } }
+@keyframes fxFloatUp_rakan { 0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.5); } 35% { opacity: 0.92; } 100% { opacity: 0; transform: translate3d(0, -26px, 0) scale(0.85); } }
+@keyframes fxShow_rakan { to { opacity: 1; } }
+@keyframes fxHide_rakan { to { opacity: 0; transform: scale(0.88); } }

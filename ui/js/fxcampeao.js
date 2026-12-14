@@ -347,7 +347,51 @@ function getFX3(){
   return FX3 = makeFX3();
 }
 
+/* ---------- pacote de animações por campeão (ui/vendor/champ-fx): uma animação feita para cada um ----------
+   Cada campeão tem um .css e um .js próprios, carregados só quando aparecem (não pesa na abertura do app).
+   Quem não estiver no pacote continua com o efeito desenhado acima. */
+const PACK = {loaded: {}, slugs: new Set(window.CHAMP_FX_SLUGS || [])};
+function packSlug(name, alias){
+  const n = String(name||"").normalize("NFD").replace(/[^A-Za-z]/g,"").toLowerCase(), a = String(alias||"").toLowerCase();
+  const k = n.startsWith("nunu") ? "nunu" : a === "monkeyking" ? "wukong" : n;
+  const slug = [...PACK.slugs].find(s => s.replace(/-/g,"") === k);
+  return slug || null;
+}
+function loadPack(slug){
+  if(PACK.loaded[slug]) return PACK.loaded[slug];
+  return PACK.loaded[slug] = new Promise((ok, fail) => {
+    const base = "vendor/champ-fx/champions/" + slug;
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = base + ".css"; document.head.appendChild(css);
+    const js = document.createElement("script"); js.src = base + ".js";
+    js.onload = () => ok(slug); js.onerror = () => { delete PACK.loaded[slug]; fail(); }; document.head.appendChild(js);
+  });
+}
+const packOff = () => (typeof FX!=="undefined" && FX.lite) || document.body.classList.contains("fx-min");
+// liga a animação do pacote num elemento (a foto grande do campeão, o card da grade); devolve false se não tem
+function packFx(el, name, alias){
+  const slug = packSlug(name, alias);
+  if(!el || !slug || !window.ChampFX || packOff()) return false;
+  if(el._pack){ el._pack.activate(); return true; }
+  el.classList.add("champ-card"); el.dataset.champ = slug;
+  loadPack(slug).then(() => {
+    if(!el.isConnected || el._pack || !ChampFX.registry[slug]) return;
+    el._pack = ChampFX.attach(el, {trigger: "manual"});
+    if(el._want !== false) el._pack.activate();
+  }).catch(() => {});
+  el._want = true;
+  return true;
+}
+function packOut(el){ if(!el) return; el._want = false; if(el._pack) el._pack.deactivate(); }
+// grade da tela Campeões: a animação do campeão acende ao passar o mouse no card
+if(matchMedia("(hover: hover) and (pointer: fine)").matches){
+  document.addEventListener("pointerover", e => { const t = e.target.closest && e.target.closest("#champsOut .ch-t"); if(!t || t.contains(e.relatedTarget)) return;
+    const c = (window.S && S.byNorm && S.byNorm[norm(t.dataset.chsel||"")]) || {};
+    packFx(t, t.dataset.chsel, c.alias); });
+  document.addEventListener("pointerout", e => { const t = e.target.closest && e.target.closest("#champsOut .ch-t"); if(!t || t.contains(e.relatedTarget)) return; packOut(t); });
+}
+
 function playChampFx(host, name, alias, tags){
+  if(packFx(host, name, alias)) return;   // tem animação própria no pacote
   if(!host || (typeof FX!=="undefined" && FX.lite) || (typeof reduceMotion!=="undefined" && reduceMotion)) return;
   if(FX_RUN) FX_RUN.stop();
   const {fx, col} = champFxFor(name, alias, tags);

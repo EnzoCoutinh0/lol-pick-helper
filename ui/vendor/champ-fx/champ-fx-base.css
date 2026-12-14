@@ -1,0 +1,78 @@
+/* ============================================================================
+   LoL Champions FX Engine - Base Styles (2026 Roster - 173 Champions)
+   Regras: GPU-only (transform & opacity), mobile-safe, prefers-reduced-motion
+   ============================================================================ */
+
+.champ-card {
+  position: relative;
+  isolation: isolate;
+  will-change: transform;
+}
+
+.champ-card .fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+}
+
+.champ-card .fx-layer--back {
+  z-index: -1;
+}
+
+.champ-card .fx-aura-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 1.5px solid var(--fx-primary, #7ce8ff);
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--fx-primary, #7ce8ff) 48%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--fx-secondary, #ffffff) 28%, transparent);
+  opacity: 0;
+  transform: scale(0.96);
+  will-change: transform, opacity;
+}
+
+.champ-card.is-entering .fx-aura-ring {
+  animation: fxAuraEnter var(--fx-enter-ms, 620ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.champ-card.is-active .fx-aura-ring {
+  opacity: 0.85;
+  transform: scale(1);
+  animation: fxAuraPulse 3.2s ease-in-out infinite;
+}
+
+.champ-card.is-leaving .fx-aura-ring {
+  animation: fxAuraLeave var(--fx-leave-ms, 380ms) ease-out forwards;
+}
+
+@keyframes fxAuraEnter {
+  0% { opacity: 0; transform: scale(0.94); }
+  100% { opacity: 0.85; transform: scale(1); }
+}
+
+@keyframes fxAuraPulse {
+  0%, 100% { opacity: 0.65; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.015); }
+}
+
+@keyframes fxAuraLeave {
+  to { opacity: 0; transform: scale(0.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .champ-card,
+  .champ-card *,
+  .champ-card *::before,
+  .champ-card *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 150ms !important;
+  }
+  .champ-card.is-active .fx-aura-ring {
+    opacity: 0.75 !important;
+    transform: none !important;
+  }
+}

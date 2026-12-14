@@ -1,0 +1,40 @@
+/* Fizz — O Trapaceiro das Marés (Runeterra | Assassino) */
+.champ-card[data-champ="fizz"] {
+  --fx-primary: #22b8cf;
+  --fx-secondary: #0b7285;
+  --fx-accent: #99e9f2;
+}
+
+.champ-card[data-champ="fizz"] .fx-sprout {
+  position: absolute;
+  bottom: -4px;
+  width: 17px;
+  height: 17px;
+  border-radius: 10px 10px 4px 4px;
+  background: radial-gradient(circle at 35% 35%, #99e9f2, #22b8cf 72%);
+  box-shadow: 0 0 10px #22b8cf88;
+  transform-origin: bottom center;
+  transform: scale(0);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="fizz"] .fx-spore {
+  position: absolute;
+  bottom: 14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0b7285, #22b8cf33);
+  box-shadow: 0 0 8px #0b7285;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="fizz"].is-entering .fx-sprout { animation: fxSproutPop_fizz 559ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) forwards; }
+.champ-card[data-champ="fizz"].is-active .fx-sprout { opacity: 1; transform: scale(1); animation: fxSproutIdle_fizz 2.4s ease-in-out var(--d, 0s) infinite; }
+.champ-card[data-champ="fizz"].is-active .fx-spore { animation: fxSporeDrift_fizz 2.8s ease-out var(--d, 0s) infinite; }
+.champ-card[data-champ="fizz"].is-leaving .fx-sprout,
+.champ-card[data-champ="fizz"].is-leaving .fx-spore { animation: fxOut_fizz 379ms ease-in forwards; }
+@keyframes fxSproutPop_fizz { 0% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.14); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes fxSproutIdle_fizz { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.06, 0.94); } }
+@keyframes fxSporeDrift_fizz { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.5); } 25% { opacity: 0.88; } 100% { opacity: 0; transform: translate3d(var(--dx, 8px), -68px, 0) scale(1.25); } }
+@keyframes fxOut_fizz { to { opacity: 0; transform: scale(0); } }

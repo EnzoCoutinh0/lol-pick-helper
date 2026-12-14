@@ -1,0 +1,40 @@
+/* Teemo — O Explorador Veloz (Bandópolis | Atirador) */
+.champ-card[data-champ="teemo"] {
+  --fx-primary: #7d3cff;
+  --fx-secondary: #a6ff4d;
+  --fx-accent: #e6d5b8;
+}
+
+.champ-card[data-champ="teemo"] .fx-sprout {
+  position: absolute;
+  bottom: -4px;
+  width: 17px;
+  height: 17px;
+  border-radius: 10px 10px 4px 4px;
+  background: radial-gradient(circle at 35% 35%, #e6d5b8, #7d3cff 72%);
+  box-shadow: 0 0 10px #7d3cff88;
+  transform-origin: bottom center;
+  transform: scale(0);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="teemo"] .fx-spore {
+  position: absolute;
+  bottom: 14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #a6ff4d, #7d3cff33);
+  box-shadow: 0 0 8px #a6ff4d;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="teemo"].is-entering .fx-sprout { animation: fxSproutPop_teemo 558ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) forwards; }
+.champ-card[data-champ="teemo"].is-active .fx-sprout { opacity: 1; transform: scale(1); animation: fxSproutIdle_teemo 2.4s ease-in-out var(--d, 0s) infinite; }
+.champ-card[data-champ="teemo"].is-active .fx-spore { animation: fxSporeDrift_teemo 2.8s ease-out var(--d, 0s) infinite; }
+.champ-card[data-champ="teemo"].is-leaving .fx-sprout,
+.champ-card[data-champ="teemo"].is-leaving .fx-spore { animation: fxOut_teemo 418ms ease-in forwards; }
+@keyframes fxSproutPop_teemo { 0% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.14); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes fxSproutIdle_teemo { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.06, 0.94); } }
+@keyframes fxSporeDrift_teemo { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.5); } 25% { opacity: 0.88; } 100% { opacity: 0; transform: translate3d(var(--dx, 8px), -68px, 0) scale(1.25); } }
+@keyframes fxOut_teemo { to { opacity: 0; transform: scale(0); } }

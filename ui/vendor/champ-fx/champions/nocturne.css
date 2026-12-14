@@ -1,0 +1,49 @@
+/* Nocturne — O Eterno Pesadelo (Runeterra | Assassino) */
+.champ-card[data-champ="nocturne"] {
+  --fx-primary: #5f3dc4;
+  --fx-secondary: #1a1b1e;
+  --fx-accent: #d0bfff;
+}
+
+.champ-card[data-champ="nocturne"] .fx-slash {
+  position: absolute;
+  top: 50%;
+  left: -15%;
+  width: 130%;
+  height: 3.5px;
+  background: linear-gradient(90deg, transparent, #5f3dc4, #d0bfff, #1a1b1e, transparent);
+  box-shadow: 0 0 14px #5f3dc4;
+  opacity: 0;
+  transform: rotate(-40deg) scaleX(0.1);
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="nocturne"] .fx-arc {
+  position: absolute;
+  width: 78%;
+  height: 12px;
+  border-top: 2px solid #5f3dc4aa;
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="nocturne"] .fx-shard {
+  position: absolute;
+  width: 8px;
+  height: 5px;
+  border-radius: 75% 15% 75% 15%;
+  background: linear-gradient(135deg, #d0bfff, #5f3dc4);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="nocturne"].is-entering .fx-slash { animation: fxCut_nocturne 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.champ-card[data-champ="nocturne"].is-entering .fx-arc { animation: fxArcIn_nocturne 589ms ease-out forwards; }
+.champ-card[data-champ="nocturne"].is-active .fx-arc { opacity: 0.75; animation: fxArcDrift_nocturne 3.2s ease-in-out infinite; }
+.champ-card[data-champ="nocturne"].is-active .fx-shard { animation: fxSwirl_nocturne 3.2s ease-in-out var(--d, 0s) infinite; }
+.champ-card[data-champ="nocturne"].is-leaving .fx-slash,
+.champ-card[data-champ="nocturne"].is-leaving .fx-arc,
+.champ-card[data-champ="nocturne"].is-leaving .fx-shard { animation: fxFadeOut_nocturne 429ms ease-out forwards; }
+@keyframes fxCut_nocturne { 0% { opacity: 0; transform: rotate(-40deg) translate3d(-30%, 20px, 0) scaleX(0.1); } 35% { opacity: 1; transform: rotate(-40deg) translate3d(0,0,0) scaleX(1.05); } 100% { opacity: 0; transform: rotate(-40deg) translate3d(25%, -18px, 0) scaleX(0.4); } }
+@keyframes fxArcIn_nocturne { 0% { opacity: 0; transform: translate3d(-16px, 10px, 0) rotate(-18deg); } 100% { opacity: 0.78; transform: translate3d(0,0,0) rotate(-18deg); } }
+@keyframes fxArcDrift_nocturne { 0%, 100% { opacity: 0.45; transform: translate3d(-8px, 6px, 0) rotate(-18deg); } 50% { opacity: 0.88; transform: translate3d(10px, -8px, 0) rotate(-18deg); } }
+@keyframes fxSwirl_nocturne { 0% { opacity: 0; transform: translate3d(-10px, 10px, 0) rotate(0deg); } 25% { opacity: 0.9; } 100% { opacity: 0; transform: translate3d(26px, -28px, 0) rotate(240deg); } }
+@keyframes fxFadeOut_nocturne { to { opacity: 0; transform: translate3d(14px, -14px, 0) scale(0.7); } }

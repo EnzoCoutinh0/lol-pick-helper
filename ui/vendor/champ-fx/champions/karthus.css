@@ -1,0 +1,52 @@
+/* Karthus — A Voz Mortal (Ilhas das Sombras | Mago) */
+.champ-card[data-champ="karthus"] {
+  --fx-primary: #38d9a9;
+  --fx-secondary: #1864ab;
+  --fx-accent: #c3fae8;
+}
+
+.champ-card[data-champ="karthus"] .fx-beam {
+  position: absolute;
+  inset: -8% 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, #1864abaa, #38d9a966, transparent);
+  transform: translate3d(-140%, 0, 0) skewX(-16deg);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="karthus"] .fx-emblem {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  background: linear-gradient(135deg, #fff, #38d9a9 55%, #c3fae8);
+  box-shadow: 0 0 16px #38d9a9, 0 0 24px #c3fae888;
+  transform: rotate(45deg) scale(0.2);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="karthus"] .fx-riser {
+  position: absolute;
+  bottom: 8%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 20%, #38d9a9);
+  box-shadow: 0 0 8px #38d9a9;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="karthus"].is-entering .fx-beam { animation: fxSweep_karthus 551ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.champ-card[data-champ="karthus"].is-entering .fx-emblem { animation: fxEmblemIn_karthus 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.champ-card[data-champ="karthus"].is-active .fx-emblem { opacity: 0.92; animation: fxEmblemPulse_karthus 2.8s ease-in-out infinite; }
+.champ-card[data-champ="karthus"].is-active .fx-riser { animation: fxRise_karthus 2.9s ease-out var(--d, 0s) infinite; }
+.champ-card[data-champ="karthus"].is-leaving .fx-beam,
+.champ-card[data-champ="karthus"].is-leaving .fx-emblem,
+.champ-card[data-champ="karthus"].is-leaving .fx-riser { animation: fxOutUp_karthus 371ms ease-out forwards; }
+@keyframes fxSweep_karthus { 0% { opacity: 0; transform: translate3d(-140%, 0, 0) skewX(-16deg); } 35% { opacity: 0.95; } 100% { opacity: 0; transform: translate3d(380%, 0, 0) skewX(-16deg); } }
+@keyframes fxEmblemIn_karthus { to { opacity: 0.92; transform: rotate(45deg) scale(1); } }
+@keyframes fxEmblemPulse_karthus { 0%, 100% { opacity: 0.72; transform: rotate(45deg) scale(0.94); } 50% { opacity: 1; transform: rotate(45deg) scale(1.1); } }
+@keyframes fxRise_karthus { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.6); } 25% { opacity: 0.9; } 100% { opacity: 0; transform: translate3d(0, -145px, 0) scale(1); } }
+@keyframes fxOutUp_karthus { to { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.7); } }

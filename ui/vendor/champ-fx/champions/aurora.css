@@ -1,0 +1,39 @@
+/* Aurora — A Bruxa Entre Mundos (Freljord | Mago) */
+.champ-card[data-champ="aurora"] {
+  --fx-primary: #70e1f5;
+  --fx-secondary: #ff9a9e;
+  --fx-accent: #c2ffd8;
+}
+
+.champ-card[data-champ="aurora"] .fx-fissure {
+  position: absolute;
+  height: 3px;
+  background: linear-gradient(90deg, #ff9a9e, #70e1f5, transparent);
+  box-shadow: 0 0 10px #ff9a9eaa;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="aurora"] .fx-fissure--1 { top: 20%; left: 0; width: 36%; transform-origin: left center; transform: rotate(22deg) scaleX(0.1); }
+.champ-card[data-champ="aurora"] .fx-fissure--2 { bottom: 24%; right: 0; width: 38%; transform-origin: right center; transform: rotate(-158deg) scaleX(0.1); }
+.champ-card[data-champ="aurora"] .fx-fragment {
+  position: absolute;
+  top: 10%;
+  width: 7px;
+  height: 7px;
+  background: linear-gradient(135deg, #c2ffd8, #70e1f5);
+  clip-path: polygon(20% 0%, 85% 12%, 100% 75%, 45% 100%, 0% 65%);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="aurora"].is-entering { animation: fxImpact_aurora 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.champ-card[data-champ="aurora"].is-entering .fx-fissure { animation: fxFissureIn_aurora 599ms ease-out forwards; }
+.champ-card[data-champ="aurora"].is-active .fx-fissure--1 { opacity: 0.85; transform: rotate(22deg) scaleX(1); animation: fxGlow_aurora 3s ease-in-out infinite; }
+.champ-card[data-champ="aurora"].is-active .fx-fissure--2 { opacity: 0.85; transform: rotate(-158deg) scaleX(1); animation: fxGlow_aurora 3s ease-in-out 0.6s infinite; }
+.champ-card[data-champ="aurora"].is-active .fx-fragment { animation: fxFall_aurora 2.5s ease-in var(--d, 0s) infinite; }
+.champ-card[data-champ="aurora"].is-leaving .fx-fissure,
+.champ-card[data-champ="aurora"].is-leaving .fx-fragment { animation: fxOut_aurora 399ms ease-out forwards; }
+@keyframes fxImpact_aurora { 0%, 100% { transform: translate3d(0,0,0); } 20% { transform: translate3d(0, 4px, 0); } 42% { transform: translate3d(-3px, -2px, 0); } 65% { transform: translate3d(3px, 2px, 0); } }
+@keyframes fxFissureIn_aurora { 0% { opacity: 0; } 100% { opacity: 0.9; } }
+@keyframes fxGlow_aurora { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }
+@keyframes fxFall_aurora { 0% { opacity: 0; transform: translate3d(0,0,0) rotate(0deg); } 15% { opacity: 0.95; } 100% { opacity: 0; transform: translate3d(0, 155px, 0) rotate(190deg); } }
+@keyframes fxOut_aurora { to { opacity: 0; } }

@@ -1,0 +1,53 @@
+/* Ashe — A Arqueira do Gelo (Freljord | Atirador) */
+.champ-card[data-champ="ashe"] {
+  --fx-primary: #74c0fc;
+  --fx-secondary: #1864ab;
+  --fx-accent: #e7f5ff;
+}
+
+.champ-card[data-champ="ashe"] .fx-projectile {
+  position: absolute;
+  top: 37%;
+  left: -25%;
+  width: 72px;
+  height: 9px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #1864ab, #74c0fc, #fff);
+  box-shadow: 0 0 14px #74c0fc, -12px 3px 16px #1864ab88;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="ashe"] .fx-burst {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 15%, #e7f5ff 48%, #74c0fc 78%, transparent);
+  opacity: 0;
+  transform: scale(0.2);
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="ashe"] .fx-spark {
+  position: absolute;
+  width: 7px;
+  height: 3px;
+  border-radius: 999px;
+  background: #e7f5ff;
+  box-shadow: 0 0 8px #74c0fc;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.champ-card[data-champ="ashe"].is-entering { animation: fxShake_ashe 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.champ-card[data-champ="ashe"].is-entering .fx-projectile { animation: fxShoot_ashe 723ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.champ-card[data-champ="ashe"].is-entering .fx-burst { animation: fxPop_ashe 480ms ease-out var(--d, 0s) forwards; }
+.champ-card[data-champ="ashe"].is-active .fx-spark { animation: fxSpark_ashe 1.9s ease-in-out var(--d, 0s) infinite; }
+.champ-card[data-champ="ashe"].is-active .fx-burst { animation: fxIdlePop_ashe 3.4s ease-in-out var(--d, 0s) infinite; }
+.champ-card[data-champ="ashe"].is-leaving .fx-projectile,
+.champ-card[data-champ="ashe"].is-leaving .fx-burst,
+.champ-card[data-champ="ashe"].is-leaving .fx-spark { animation: fxOut_ashe 383ms ease-out forwards; }
+@keyframes fxShake_ashe { 0%, 100% { transform: translate3d(0,0,0); } 25% { transform: translate3d(-3px,-2px,0); } 55% { transform: translate3d(3px,2px,0); } }
+@keyframes fxShoot_ashe { 0% { opacity: 0; transform: translate3d(-10%, 18px, 0) rotate(-8deg) scale(0.8); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate3d(195%, -26px, 0) rotate(-8deg) scale(1.1); } }
+@keyframes fxPop_ashe { 0% { opacity: 0; transform: scale(0.2); } 45% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0; transform: scale(0.6); } }
+@keyframes fxIdlePop_ashe { 0%, 82%, 100% { opacity: 0; transform: scale(0.3); } 89% { opacity: 0.88; transform: scale(1.1); } }
+@keyframes fxSpark_ashe { 0%, 100% { opacity: 0; transform: translate3d(0,0,0) scale(0.6); } 50% { opacity: 0.95; transform: translate3d(var(--dx, 8px), var(--dy, -8px), 0) scale(1.1); } }
+@keyframes fxOut_ashe { to { opacity: 0; transform: scale(0.6); } }
