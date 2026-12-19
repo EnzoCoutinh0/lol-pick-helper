@@ -210,23 +210,46 @@ function applyBtns(page, spells, champ){
 }
 async function loadMyBuild(champ, opp, pos){ return _loadMyBuild(champ, opp, pos); }
 async function _loadMyBuild(champ, opp, pos){
+  const key=[champ,opp||"",pos].join("|");
+  return pickBuild(()=>{ const mp=$("myPick"); return mp&&mp.dataset.key===key?$("myBuild"):null; }, champ, opp, pos, false);
+}
+/* runas, feitiços, habilidade para upar e caminho de itens do campeão escolhido.
+   O mesmo bloco serve para você e para o amigo do seu grupo (forFriend: sem aplicar no cliente, com copiar). */
+async function pickBuild(getBox, champ, opp, pos, forFriend){
   const key=[champ,opp||"",pos].join("|"); let r=S.builds["my|"+key];
   if(!r){ try{ r = opp ? await api("matchup_build", champ, opp, pos) : await api("champion_page", champ, pos||null); }catch(e){ r={ok:false,msg:String(e)}; }
     if(r.ok) S.builds["my|"+key]=r; }
-  const box=$("myBuild"); if(!box || $("myPick").dataset.key!==[champ,opp||"",pos].join("|")) return;
-  if(!r.ok){ box.innerHTML=`<p class="rp-sub">${esc(r.msg)}</p>`; return; }
+  let box=getBox(); if(!box) return;
+  if(!r.ok){ box.innerHTML=`<p class="rp-sub">${esc(r.msg||"Sem dados desse campeão nessa rota.")}</p>`; return; }
   const p=r.rune_page||(r.rune_pages||[])[0], sp=r.spells_best||(r.spells_list||[])[0];
   const swift = S.state && S.state.live && S.state.live.queueKind==="swiftplay";
-  box.innerHTML=`${opp?`<p class="rp-sub">Melhor página contra ${esc(opp)}</p>`:""}${runePageHtml(p,true)}<div class="hb-row">${spellsHtml(sp)}</div>${swift?"":applyBtns(p, sp, champ)}<div id="myPath"></div>`;
-  // caminho de itens até o 6º (Normal e Ranqueada)
+  const nm=x=>x&&x.name||"";
+  const runeText = p ? `Runas de ${champ}: ${nm(p.keystone)}, ${(p.primary_runes||[]).map(nm).join(", ")} | ${nm(p.secondary)}: ${(p.secondary_runes||[]).map(nm).join(", ")}${(p.shards||[]).length?` | ${(p.shards||[]).map(nm).join(", ")}`:""}${sp&&(sp.names||[]).length?` | Feitiços: ${sp.names.join(" e ")}`:""}` : "";
+  const act = forFriend ? (runeText?`<div class="btns" style="margin-top:10px"><button class="btn" data-text="${esc(runeText)}" onclick="copyFriendRunes(this)">Copiar runas e feitiços para mandar</button></div>`:"")
+    : swift?"":applyBtns(p, sp, champ);
+  box.innerHTML=`${opp?`<p class="rp-sub">Melhor página contra ${esc(opp)}</p>`:""}${runePageHtml(p,true)}<div class="hb-row">${spellsHtml(sp)}</div>${act}<div class="pb-skill"></div><div class="pb-path"></div>`;
+  // habilidade para upar e caminho de itens até o 6º (Normal e Ranqueada)
   let cp=S.champPages[champ+"|"+(pos||"")];
   if(!cp){ try{ cp=await api("champion_page", champ, pos||null); }catch(e){ cp=null; } if(cp&&cp.ok) S.champPages[champ+"|"+(pos||"")]=cp; }
-  const path=$("myPath"); if(!path || !cp || !cp.ok) return;
+  box=getBox(); if(!box || !cp || !cp.ok) return;
+  const sk=box.querySelector(".pb-skill"); if(sk) sk.innerHTML=skillLine(cp.skills, cp.skill_order, cp.abilities);
+  const cb=box.querySelector("[data-text]");   // o texto para mandar ao amigo também leva as habilidades
+  if(cb && (cp.skills||[]).length && !cb.dataset.text.includes("Upar:")) cb.dataset.text += ` | Upar: ${cp.skills.join(" > ")}${(cp.skill_order||[]).length?` (níveis 1 a 3: ${cp.skill_order.slice(0,3).join(", ")})`:""}`;
+  const path=box.querySelector(".pb-path"); if(!path) return;
   // cada etapa usa a opção mais comum que ainda não está no caminho (antes repetia o mesmo item 3 vezes)
   const core=(cp.core_list||[])[0], steps=[...(core?core.items:[])], idOf=it=>it&&(it.id??it.item_id??it.name);
   const pick=l=>{ for(const o of (l||[])) for(const it of (o.items||[])) if(!steps.some(s=>idOf(s)===idOf(it))) return it; return null; };
   for(const l of [cp.fourth_list, ...(swift?[]:[cp.fifth_list, cp.sixth_list])]){ const it=pick(l); if(it) steps.push(it); }
   if(steps.length) path.innerHTML=`<div class="cp-sub">Caminho de itens${swift?" (Dinâmico: partidas curtas)":" até o 6º"}</div><div class="items path">${steps.map((it,i)=>(i?'<span class="arrow">›</span>':"")+itemPic(it)).join("")}</div>`;
+}
+/* qual habilidade upar: a ordem para maximizar e os 3 primeiros níveis */
+function skillLine(skills, order, ab){
+  if(!(skills||[]).length && !(order||[]).length) return "";
+  const key=k=>{ const a=ab&&ab[k]; return `<span class="sl-k k-${k}" title="${esc(a?k+": "+a.name:k)}">${a?`<img src="${esc(a.img)}" alt="" onerror="this.remove()">`:""}<b>${k}</b></span>`; };
+  const first=(order||[]).slice(0,3);
+  return `<div class="sl"><div class="cp-sub">Qual habilidade upar</div>
+    ${(skills||[]).length?`<div class="sl-row"><span class="sl-l">Maximizar</span>${skills.map((k,i)=>(i?'<i class="sl-gt">›</i>':"")+key(k)).join("")}${ab&&ab[skills[0]]?`<small>${esc(ab[skills[0]].name)} primeiro</small>`:""}</div>`:""}
+    ${first.length?`<div class="sl-row"><span class="sl-l">Níveis 1 a 3</span>${first.map(key).join("")}<small>R nos níveis 6, 11 e 16</small></div>`:""}</div>`;
 }
 async function loadHeroBuild(champ, opp, pos){
   const key=[champ,opp,pos].join("|"), box=$("heroBuild");

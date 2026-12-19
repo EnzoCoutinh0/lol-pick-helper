@@ -2082,7 +2082,7 @@ main::before{will-change:auto}
 :where(.si){width:28px;height:28px;flex:none}
 /* seu grupo (duo/squad) na seleção */
 .friends{margin-top:14px;padding:16px;border:1px solid var(--hair,rgba(255,255,255,.08));border-radius:var(--r-lg,14px);background:var(--surface,rgba(255,255,255,.02))}
-.fr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:10px;align-items:start}
+.fr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;margin-top:10px;align-items:start}
 .fr-card{display:grid;gap:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
 .fr-card h5{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
 .fr-h{display:flex;gap:10px;align-items:center}.fr-h .face{width:40px;height:40px;border-radius:10px;flex:none;display:grid;place-items:center}
@@ -2096,3 +2096,15 @@ span.fr-p{cursor:default}.fr-p.on{border-color:var(--gold,#c8aa6e)}.fr-p .face{w
 .fr-rows{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.fr-rows .si{width:26px;height:26px}
 .fr-key{display:flex;align-items:center;gap:6px;margin-right:4px}.fr-key .si{width:34px;height:34px}
 .fr-sep{width:1px;height:20px;background:rgba(255,255,255,.12);margin:0 2px}
+.fr-build{display:grid;gap:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}
+/* qual habilidade upar (seleção: você e o seu grupo) */
+.sl{display:grid;gap:6px;margin-top:10px}
+.sl-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sl-l{min-width:92px;font-size:12px;opacity:.7}
+.sl-k{position:relative;width:30px;height:30px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.sl-k img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sl-k b{position:relative;font-size:11px;line-height:1;padding:1px 3px;border-radius:4px;background:rgba(0,0,0,.65);align-self:end;justify-self:end;margin:1px}
+.sl-k.k-Q{border-color:#4fb3ff}.sl-k.k-W{border-color:#7ee07e}.sl-k.k-E{border-color:#f2c14e}.sl-k.k-R{border-color:#ff6b6b}
+.sl-gt{font-style:normal;opacity:.5}
+.sl-row small{opacity:.65;font-size:12px;margin-left:4px}
+.sl-k:not(:has(img)) b{align-self:center;justify-self:center;background:none;font-size:13px;margin:0}

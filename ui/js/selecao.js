@@ -181,7 +181,8 @@ function renderLive(){
   markNewEnemies();
   const dl=$("duoLive"); if(dl) loadDuoLive(dl);
   const gr=$("gameRune"); if(gr) loadGameRune(gr.dataset.key);
-  document.querySelectorAll(".fr-rune[data-key]").forEach(b=>loadFriendRune(b));
+  document.querySelectorAll(".fr-build").forEach(b=>{ const c=b.dataset.champ, p=b.dataset.pos;
+    pickBuild(()=>b.isConnected&&b.dataset.champ===c?b.querySelector(".fr-bb"):null, c, "", p, true); });
   const hb=$("heroBuild"); if(hb){ const [c,o,p]=hb.dataset.key.split("|"); loadHeroBuild(c,o,p); loadMatchupInsights(c,o,p); }
 }
 function laneCountersHtml(L){
@@ -219,8 +220,6 @@ function friendsHtml(L){
     const focus=S.frFocus[f.name+"|"+f.position];
     const P=f.pick, picks=[...((P&&P.mine)||[]).map(c=>({...c,k:"mine"})),...((P&&P.overall)||[]).slice(0,2).map(c=>({...c,k:"all"}))];
     const runeFor=chosen||focus||(picks[0]&&picks[0].name)||"";
-    const others=[...L.allies.map(a=>a.name).filter(n=>!chosen||n!==chosen),...(L.myChampion?[L.myChampion.name]:[])];
-    const key=[runeFor,f.position,"",L.enemies.map(e=>e.name).join(","),others.join(",")].join("|");
     const sug=picks.length?`<div class="fr-picks">${picks.map(c=>`<button class="fr-p${c.name===runeFor?" on":""}" title="Ver as runas de ${esc(c.name)} para ${esc(f.name)}"
         onclick="S.frFocus[${esc(JSON.stringify(f.name+"|"+f.position))}]=${esc(JSON.stringify(c.name))};S.lastLiveKey=null;S.lastSessKey=null;renderLive()">
         <span class="face">${pic(c.name,"icon",c.alias)}</span><span class="fr-pn"><b>${esc(c.name)}</b><small>${c.k==="mine"?"ele joga bastante":"ideia fora do que ele joga"}${(c.why||[])[0]?` · ${esc(c.why[0])}`:""}</small></span></button>`).join("")}</div>`
@@ -230,30 +229,15 @@ function friendsHtml(L){
       <div class="fr-h"><span class="face">${chosen?pic(f.champ.name,"icon",f.champ.alias):`<i class="fr-q">?</i>`}</span>
         <div><b>${esc(f.name)}</b><small>${esc(f.posLabel)}${chosen?` · ${f.champ.locked?"travou":"marcou"} ${esc(chosen)}`:" · ainda escolhendo"}</small></div></div>
       ${chosen?"":`<h5>Melhor para ${esc(f.name)}</h5>${sug}`}
-      ${runeFor&&f.position?`<div class="fr-rune" data-key="${esc(key)}" data-who="${esc(f.name)}"><p class="rp-sub"><span class="spin"></span> Runas de ${esc(runeFor)}…</p></div>`:""}
+      ${runeFor&&f.position?`<div class="fr-build" data-champ="${esc(runeFor)}" data-pos="${esc(f.position)}"><div class="fr-rh"><b>${chosen?"Build":"Build se escolher"} ${esc(runeFor)}</b></div><div class="fr-bb"><p class="rp-sub"><span class="spin"></span> Buscando runas, feitiços e habilidades…</p></div></div>`:""}
     </div>`;
   };
   return `<section class="friends" aria-label="Seu grupo">
-    <div class="cpk-h"><h3>${F.length>1?"Seu grupo":"Seu duo"}</h3><span class="rp-sub">Campeão e runas para ${F.length>1?"seus amigos":esc(F[0].name)}, pelo que ${F.length>1?"eles jogam":"ele joga"} e pela composição</span></div>
+    <div class="cpk-h"><h3>${F.length>1?"Seu grupo":"Seu duo"}</h3><span class="rp-sub">Campeão, runas, feitiços, habilidades e itens para ${F.length>1?"seus amigos":esc(F[0].name)}, como os seus</span></div>
     <div class="fr-grid">${F.map(card).join("")}</div></section>`;
-}
-async function loadFriendRune(box){
-  const key=box.dataset.key; S.gr=S.gr||{};
-  let r=S.gr[key];
-  if(!r){ const [champ,pos,opp,en,al]=key.split("|");
-    try{ r=await api("game_runes", champ, pos, al?al.split(","):[], en?en.split(","):[], opp||null); }catch(e){ r={ok:false}; }
-    S.gr[key]=r; }
-  if(!box.isConnected || box.dataset.key!==key) return;
-  if(!r.ok){ box.innerHTML=`<p class="rp-sub">Sem runas para esse campeão nessa rota.</p>`; return; }
-  const p=r.page, champ=key.split("|")[0], ic=x=>x&&x.id?smallIcon("rune",x.id,x.name,"si"):"";
-  const nm=x=>x&&x.name||"";
-  const text=`Runas para ${champ}: ${nm(p.keystone)}, ${(p.primary_runes||[]).map(nm).join(", ")} | ${nm(p.secondary)}: ${(p.secondary_runes||[]).map(nm).join(", ")}${(p.shards||[]).length?` | ${(p.shards||[]).map(nm).join(", ")}`:""}`;
-  box.innerHTML=`<div class="fr-rh"><b>Runas de ${esc(champ)}</b><button class="link" onclick="copyFriendRunes(this)" data-text="${esc(text)}">Copiar para mandar</button></div>
-    <div class="fr-rows"><span class="fr-key">${ic(p.keystone)}<small>${esc(nm(p.keystone))}</small></span>${(p.primary_runes||[]).map(ic).join("")}<i class="fr-sep"></i>${(p.secondary_runes||[]).map(ic).join("")}<i class="fr-sep"></i>${(p.shards||[]).map(ic).join("")}</div>
-    <small class="rp-sub">${esc(nm(p.primary))} + ${esc(nm(p.secondary))} · ${String(r.winrate).replace(".",",")}% de vitória${(r.why||[])[0]?` · ${esc(r.why[0])}`:""}</small>`;
 }
 async function copyFriendRunes(b){
   const t=b.dataset.text;
   try{ await navigator.clipboard.writeText(t); }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand("copy");}catch(_){} a.remove(); }
-  toast("Runas copiadas: cole no chat do seu amigo.");
+  toast("Copiado: cole no chat do jogo para o seu amigo.");
 }
