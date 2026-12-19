@@ -5,7 +5,7 @@
 const LG = {timer: null, st: null, mu: {}, champ: "", pos: ""};
 
 function liveGameShell(g){
-  LG.champ = g.name; LG.pos = g.pos;
+  LG.champ = g.name; LG.pos = g.pos; LG.friends = g.friends || [];
   return `<div class="lgame">
     <div class="lg-head">
       <div class="lg-me"><span class="face">${pic(g.name,"icon",g.alias)}</span>
@@ -40,6 +40,15 @@ async function loadMatchup(opp){
   return m;
 }
 
+// página do campeão (runas, habilidades, itens) buscada uma vez por partida
+function lgChampPage(champ, pos){
+  LG.cp = LG.cp || {};
+  const k = champ+"|"+(pos||"");
+  if(k in LG.cp) return LG.cp[k];
+  LG.cp[k] = null;
+  api("champion_page", champ, pos||null).then(r=>{ LG.cp[k] = r && r.ok ? r : null; if(r && r.ok) drawLiveGame(); }).catch(()=>{});
+  return null;
+}
 const lgNum = v => Number(v||0).toLocaleString("pt-BR");
 const lgSign = v => (v>0?"+":"")+lgNum(v);
 const itemIc = (i, cls="lg-it") => smallIcon("item", i.id, i.name, cls);
@@ -107,7 +116,25 @@ function drawLiveGame(){
   const teams = `<section class="cp-box lg-teams"><h3>Itens dos dois times <small class="rp-sub">Atualizados sozinhos, sem apertar Tab</small></h3>
     <div class="lg-two"><div><h4>Seu time</h4>${st.allies.map(row).join("")}</div><div><h4>Time inimigo</h4>${st.enemies.map(row).join("")}</div></div></section>`;
 
-  body.innerHTML = `<div class="lg-tiles">${tiles}</div><div class="lg-grid"><div>${lane}${teams}</div><div>${build}${plan}</div></div>`;
+  // qual habilidade upar agora, e o seu grupo
+  const myCp = lgChampPage(LG.champ, LG.pos);
+  const lvl = me.level || 1, ord = (myCp && myCp.skill_order) || [];
+  const next = lvl < 18 ? ord[lvl] : null;
+  const skills = myCp ? `<section class="cp-box lg-skill"><h3>Qual habilidade upar</h3>
+      ${next?`<p class="lg-next">No nível ${lvl+1}: <b class="k-${next}">${next}</b>${myCp.abilities&&myCp.abilities[next]?` · ${esc(myCp.abilities[next].name)}`:""}</p>`:""}
+      ${skillLine(myCp.skills, ord, myCp.abilities)}</section>` : "";
+  const duo = (LG.friends||[]).length ? `<section class="cp-box lg-duo"><h3>${LG.friends.length>1?"Seu grupo":"Seu duo"}</h3>${LG.friends.map(f=>{
+      const p = st.allies.find(a=>norm(a.champ)===norm(f.champ.name)) || {};
+      const cp = lgChampPage(f.champ.name, f.pos), fo = (cp&&cp.skill_order)||[], fl = p.level||1, fn = fl<18 ? fo[fl] : null;
+      const core = cp && (cp.core_list||[])[0], have = new Set((p.items||[]).map(i=>i.id));
+      const todo = core ? core.items.filter(i=>!have.has(i.id??i.item_id)) : [];
+      return `<div class="lg-fr"><div class="lg-fr-h"><span class="face">${pic(f.champ.name,"icon",f.champ.alias)}</span>
+          <div><b>${esc(f.name)}</b><small>${esc(f.champ.name)} · nível ${fl}${p.k!=null?` · ${p.k}/${p.d}/${p.a}`:""}</small></div></div>
+        ${fn?`<p class="lg-next">Próximo ponto (nível ${fl+1}): <b class="k-${fn}">${fn}</b>${cp.abilities&&cp.abilities[fn]?` · ${esc(cp.abilities[fn].name)}`:""}</p>`:""}
+        ${cp?skillLine(cp.skills, [], cp.abilities):`<p class="rp-sub">Buscando a build de ${esc(f.champ.name)}…</p>`}
+        ${todo.length?`<div class="lg-row"><small>Itens principais que faltam</small>${todo.map(i=>itemIc(i)).join("")}</div>`:""}</div>`; }).join("")}</section>` : "";
+
+  body.innerHTML = `<div class="lg-tiles">${tiles}</div><div class="lg-grid"><div>${lane}${duo}${teams}</div><div>${skills}${build}${plan}</div></div>`;
 }
 
 /* como jogar contra o adversário: dicas do perfil dos dois campeões + dica do OP.GG.

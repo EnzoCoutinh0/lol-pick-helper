@@ -36,7 +36,12 @@ class TelaMixin:
             g = self._ingame
             pos = g.get("position") or (self._roles(g["champion_id"]) or [""])[0]
             return {"mode": "sr", "inGame": True, "queueKind": g.get("queue"),
-                    "ingameSR": {**self._champ_obj(self._canon(g["champion"])), "pos": pos, "queue": g.get("queue")},
+                    "ingameSR": {**self._champ_obj(self._canon(g["champion"])), "pos": pos, "queue": g.get("queue"),
+                                 "friends": [{"name": f.get("name") or "Seu amigo",
+                                              "champ": self._champ_obj(self._canon(f["champion"])),
+                                              "pos": f.get("position") or (self._roles(self._id(f["champion"])) or [""])[0]
+                                              if self._id(f["champion"]) is not None else ""}
+                                             for f in g.get("friends") or [] if f.get("champion")]},
                     "results": [], "enemies": [], "allies": [], "banned": [], "position": pos}
         if not s and self._arena_last and time.time() - self._arena_last["ts"] < 90 * 60:
             a = self._arena_last

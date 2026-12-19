@@ -25,3 +25,22 @@ def test_amigo_no_seu_time_com_rota_e_campeao():
 
 def test_sem_grupo():
     assert core.party_in_session({"myTeam": [{"cellId": 1, "puuid": "a"}]}, [], ID2NAME) == []
+
+
+def _gs():
+    return {"gameData": {"queue": {"id": 420, "gameMode": "CLASSIC"}, "teamOne": [
+        {"puuid": "eu", "championId": 1, "teamParticipantId": 5, "selectedPosition": "BOTTOM"},
+        {"puuid": "a", "championId": 2, "teamParticipantId": 5, "selectedPosition": "UTILITY", "gameName": "Amigo"},
+        {"puuid": "c", "championId": 3, "teamParticipantId": 9}], "teamTwo": []}, "map": {"id": 11}}
+
+
+def test_grupo_pelo_gameflow():
+    assert [m["puuid"] for m in core.premades_from_gameflow(_gs(), "eu")] == ["a"]
+    assert core.premades_from_gameflow(_gs(), "c") == []
+
+
+def test_amigos_na_partida():
+    info = core.ingame_info(_gs(), ("eu", ""), ID2NAME, [{"puuid": "c", "name": "Outro"}])
+    assert sorted(f["champion"] for f in info["friends"]) == ["Ahri", "Ashe"]
+    ahri = next(f for f in info["friends"] if f["champion"] == "Ahri")
+    assert ahri["position"] == "utility" and ahri["name"] == "Amigo"

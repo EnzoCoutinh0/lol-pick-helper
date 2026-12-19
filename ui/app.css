@@ -2108,3 +2108,10 @@ span.fr-p{cursor:default}.fr-p.on{border-color:var(--gold,#c8aa6e)}.fr-p .face{w
 .sl-gt{font-style:normal;opacity:.5}
 .sl-row small{opacity:.65;font-size:12px;margin-left:4px}
 .sl-k:not(:has(img)) b{align-self:center;justify-self:center;background:none;font-size:13px;margin:0}
+/* partida ao vivo: qual habilidade upar e o seu grupo */
+.lg-next{margin:0 0 6px;font-size:15px}.lg-next b{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:7px;border:1px solid;margin:0 2px}
+.lg-next .k-Q{border-color:#4fb3ff;color:#4fb3ff}.lg-next .k-W{border-color:#7ee07e;color:#7ee07e}.lg-next .k-E{border-color:#f2c14e;color:#f2c14e}.lg-next .k-R{border-color:#ff6b6b;color:#ff6b6b}
+.lg-duo{margin-top:14px}.lg-fr{display:grid;gap:6px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06)}.lg-fr:first-of-type{border-top:0}
+.lg-fr-h{display:flex;gap:10px;align-items:center}.lg-fr-h .face{width:36px;height:36px;border-radius:9px;flex:none}.lg-fr-h small{display:block;opacity:.7}
+.lg-skill{margin-bottom:14px}
+.lg-skill .sl>.cp-sub,.lg-fr .sl>.cp-sub{display:none}

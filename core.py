@@ -589,6 +589,33 @@ def party_members(lobby, my_puuid):
     return out
 
 
+def premades_from_gameflow(gs, my_puuid):
+    """Seu grupo pelo /lol-gameflow/v1/session: quem do seu time tem o mesmo teamParticipantId que você.
+    Funciona na seleção e durante a partida, mesmo quando o app abriu depois do lobby."""
+    gd = (gs or {}).get("gameData") or {} if isinstance(gs, dict) else {}
+    for team in (gd.get("teamOne") or [], gd.get("teamTwo") or []):
+        me = next((p for p in team if isinstance(p, dict) and my_puuid and p.get("puuid") == my_puuid), None)
+        if me is None:
+            continue
+        tid = me.get("teamParticipantId")
+        if not tid:
+            return []
+        return [{"puuid": p["puuid"], "sid": p.get("summonerId") or 0,
+                 "name": p.get("gameName") or p.get("summonerName") or p.get("summonerInternalName") or ""}
+                for p in team if isinstance(p, dict) and p is not me and p.get("puuid") and p.get("teamParticipantId") == tid]
+    return []
+
+
+def merge_party(*groups):
+    out, seen = [], set()
+    for g in groups:
+        for m in g or []:
+            if m.get("puuid") and m["puuid"] not in seen:
+                seen.add(m["puuid"])
+                out.append(m)
+    return out
+
+
 def party_in_session(s, party, id2name):
     """Os amigos do seu grupo que caíram no seu time na seleção, com a rota e o campeão de cada um."""
     if not party:
@@ -649,7 +676,7 @@ def queue_kind(gs):
     return "normal"
 
 
-def ingame_info(gs, me, id2name):
+def ingame_info(gs, me, id2name, party=()):
     """Modo e campeões da partida em andamento, a partir de /lol-gameflow/v1/session."""
     if not isinstance(gs, dict):
         return None
@@ -674,11 +701,16 @@ def ingame_info(gs, me, id2name):
         sub = mine.get("playerSubteamId") or mine.get("subteamId")
         allies = [name(p.get("championId")) for t in teams for p in t
                   if p is not mine and sub and (p.get("playerSubteamId") or p.get("subteamId")) == sub]
-    pos = str((mine or {}).get("selectedPosition") or "").upper()
-    pos = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "MID": "middle", "BOTTOM": "bottom",
-           "ADC": "bottom", "UTILITY": "utility", "SUPPORT": "utility"}.get(pos)
+    POS = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "MID": "middle", "BOTTOM": "bottom",
+           "ADC": "bottom", "UTILITY": "utility", "SUPPORT": "utility"}
+    pos = POS.get(str((mine or {}).get("selectedPosition") or "").upper())
+    # amigos do seu grupo nesta partida (lobby ou mesmo teamParticipantId)
+    group = {m["puuid"] for m in merge_party(party, premades_from_gameflow(gs, puuid))}
+    friends = [{"name": p.get("gameName") or p.get("summonerName") or "Seu amigo", "puuid": p.get("puuid"),
+                "champion": name(p.get("championId")) or "", "position": POS.get(str(p.get("selectedPosition") or "").upper(), "")}
+               for p in (teams[my_team] if my_team is not None else []) if p is not mine and p.get("puuid") in group]
     return {"mode": detect_mode(gs), "queue": queue_kind(gs), "champion": name(champ), "champion_id": int(champ),
-            "allies": [a for a in allies if a], "position": pos}
+            "allies": [a for a in allies if a], "position": pos, "friends": friends}
 
 
 def watch_client(q, get_install_dir, stop):
@@ -737,7 +769,7 @@ def watch_client(q, get_install_dir, stop):
                     if my_puuid is None:
                         me = lcu.get("/lol-summoner/v1/current-summoner") or {}
                         my_puuid = (me.get("puuid"), str(me.get("internalName") or me.get("gameName") or "").lower())
-                    info = ingame_info(lcu.get("/lol-gameflow/v1/session"), my_puuid, id2name)
+                    info = ingame_info(lcu.get("/lol-gameflow/v1/session"), my_puuid, id2name, party)
                     if info and info != ingame_sent:
                         ingame_sent = info
                         q.put(("ingame", info))
@@ -754,7 +786,10 @@ def watch_client(q, get_install_dir, stop):
                         my_puuid = (me.get("puuid"), str(me.get("internalName") or me.get("gameName") or "").lower())
                     lobby = lcu.get("/lol-lobby/v2/lobby")
                     if isinstance(lobby, dict) and lobby.get("members") is not None:
-                        party = party_members(lobby, my_puuid[0])
+                        got = party_members(lobby, my_puuid[0])
+                        if len(got) != len(party):
+                            log.info("grupo no lobby: %d amigo(s)", len(got))
+                        party = merge_party(got, party) if phase == "ChampSelect" else got
             elif phase not in ("GameStart", "InProgress", "Reconnect"):
                 party = []
 
@@ -775,6 +810,10 @@ def watch_client(q, get_install_dir, stop):
                 if game_mode is None or time.time() - mode_checked > 5:  # reconfere o modo durante a seleção
                     gs_ = lcu.get("/lol-gameflow/v1/session")
                     game_mode, game_queue = detect_mode(gs_), queue_kind(gs_)
+                    fresh = merge_party(party, premades_from_gameflow(gs_, (my_puuid or (None,))[0]))
+                    if len(fresh) != len(party):
+                        log.info("grupo: %d amigo(s) na partida", len(fresh))
+                    party = fresh
                     mode_checked = time.time()
                 data["mode"] = game_mode
                 data["queue"] = game_queue
