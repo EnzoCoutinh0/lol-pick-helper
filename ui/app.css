@@ -2015,10 +2015,6 @@ body:has(#cbDlg) .picker{z-index:95}body:has(#cbDlg) #scrim.on{z-index:90}
 .fg-comb{margin:4px 0 2px;padding:4px 10px;font-size:11.5px}
 .fg-fee{display:block;font-size:10px;color:var(--muted)}
 
-/* animação de abertura de cada campeão (tela Campeões) */
-.prof-hero{position:relative}
-.champ-fx{position:absolute;inset:0;pointer-events:none;z-index:3;transition:opacity .4s}
-.champ-fx.out{opacity:0}
 
 /* =====================================================================================
    ANIMAÇÕES 5.10 — Motion (interface) e Three.js (partículas e efeitos dos campeões).
@@ -2062,7 +2058,6 @@ main::before{transform:none!important}
 .rail .glider{transition:opacity .2s ease;top:0}
 /* tela de abertura e efeitos 3D por cima */
 #intro{opacity:1}
-.champ-fx{transition:none}
 @media (prefers-reduced-motion:reduce){
   .btn:active,.chip-t:active,.seg button:active,.ch-t:active,.mc:active,.alt:active{transform:none}
 }
@@ -2085,3 +2080,19 @@ main::before{will-change:auto}
 :where(.face,.lg-it,.si){overflow:hidden}
 .exo-f .si,.exo-f .it{width:28px;height:28px;flex:none;border-radius:6px}
 :where(.si){width:28px;height:28px;flex:none}
+/* seu grupo (duo/squad) na seleção */
+.friends{margin-top:14px;padding:16px;border:1px solid var(--hair,rgba(255,255,255,.08));border-radius:var(--r-lg,14px);background:var(--surface,rgba(255,255,255,.02))}
+.fr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:10px;align-items:start}
+.fr-card{display:grid;gap:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.fr-card h5{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.fr-h{display:flex;gap:10px;align-items:center}.fr-h .face{width:40px;height:40px;border-radius:10px;flex:none;display:grid;place-items:center}
+.fr-h small{display:block;opacity:.75}.fr-q{font-style:normal;font-weight:700;opacity:.6}
+.fr-picks{display:grid;gap:6px}
+.fr-p{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 8px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.02);color:inherit;font:inherit;cursor:pointer}
+span.fr-p{cursor:default}.fr-p.on{border-color:var(--gold,#c8aa6e)}.fr-p .face{width:30px;height:30px;border-radius:8px;flex:none}
+.fr-pn small{display:block;opacity:.7;font-size:12px}
+.fr-rune{display:grid;gap:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}
+.fr-rh{display:flex;justify-content:space-between;align-items:center}
+.fr-rows{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.fr-rows .si{width:26px;height:26px}
+.fr-key{display:flex;align-items:center;gap:6px;margin-right:4px}.fr-key .si{width:34px;height:34px}
+.fr-sep{width:1px;height:20px;background:rgba(255,255,255,.12);margin:0 2px}

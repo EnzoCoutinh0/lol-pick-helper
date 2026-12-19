@@ -213,6 +213,7 @@ class TelaMixin:
                 ({self._id(n) for n in s["owned"]} - {None}) if s.get("owned") else set(), cfg,
                 duo=self._duo_partner(s, position), ranked=[(c, sc) for sc, c, _cm, _r, _p in results])),
             "queueKind": s.get("queue"),
+            "friends": self._safe(lambda: self._friends(s, cfg, enemies, allies, banned)) or [],
             "duo": next(({"partner": self._champ_obj(self._canon(n)), "pos": core.POS_ALIASES.get(p, p)}
                          for n, p in (s.get("ally_positions") or {}).items()
                          if core.POS_ALIASES.get(p, p) == self.DUO_OF.get(position)), None),

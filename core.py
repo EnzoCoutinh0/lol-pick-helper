@@ -576,6 +576,41 @@ def parse_session(s, id2name):
     }
 
 
+def party_members(lobby, my_puuid):
+    """Quem está no seu grupo (lobby), sem você: [{"puuid", "sid", "name"}]."""
+    out = []
+    for m in (lobby or {}).get("members") or []:
+        if not isinstance(m, dict) or not m.get("puuid") or m.get("puuid") == my_puuid:
+            continue
+        name = m.get("gameName") or m.get("summonerName") or ""
+        if name and m.get("gameTag"):
+            name = f"{name}#{m['gameTag']}"
+        out.append({"puuid": m["puuid"], "sid": m.get("summonerId") or 0, "name": name})
+    return out
+
+
+def party_in_session(s, party, id2name):
+    """Os amigos do seu grupo que caíram no seu time na seleção, com a rota e o campeão de cada um."""
+    if not party:
+        return []
+    by_puuid = {p["puuid"]: p for p in party}
+    by_sid = {p["sid"]: p for p in party if p.get("sid")}
+    me = s.get("localPlayerCellId")
+    out = []
+    for p in s.get("myTeam") or []:
+        if not isinstance(p, dict) or p.get("cellId") == me:
+            continue
+        f = by_puuid.get(p.get("puuid")) or by_sid.get(p.get("summonerId"))
+        if not f:
+            continue
+        cid = p.get("championId") or 0
+        champ = cid or p.get("championPickIntent") or 0
+        out.append({"puuid": f["puuid"], "name": (f.get("name") or "").split("#")[0] or "Seu amigo",
+                    "position": p.get("assignedPosition") or "", "cell": p.get("cellId"),
+                    "champ": id2name.get(champ, "") if champ and champ > 0 else "", "locked": cid > 0})
+    return out
+
+
 def _end_of_game(eog, id2name):
     """Resultado da partida que acabou: campeão, vitória e duração."""
     try:
@@ -653,6 +688,7 @@ def watch_client(q, get_install_dir, stop):
     last_process_scan = 0.0
     mode_checked = 0.0
     ingame_sent, ingame_checked, my_puuid = None, 0.0, None
+    party, party_checked = [], 0.0
     while not stop.is_set():
         try:
             if lcu is None:
@@ -709,6 +745,19 @@ def watch_client(q, get_install_dir, stop):
                 ingame_sent = None
                 q.put(("ingame", None))
 
+            # seu grupo (duo/squad): quem está no lobby com você, lido antes da fila e durante a seleção
+            if phase in ("Lobby", "Matchmaking", "ReadyCheck", "ChampSelect"):
+                if time.time() - party_checked > (5 if phase == "ChampSelect" else 3):
+                    party_checked = time.time()
+                    if my_puuid is None:
+                        me = lcu.get("/lol-summoner/v1/current-summoner") or {}
+                        my_puuid = (me.get("puuid"), str(me.get("internalName") or me.get("gameName") or "").lower())
+                    lobby = lcu.get("/lol-lobby/v2/lobby")
+                    if isinstance(lobby, dict) and lobby.get("members") is not None:
+                        party = party_members(lobby, my_puuid[0])
+            elif phase not in ("GameStart", "InProgress", "Reconnect"):
+                party = []
+
             # só consulta a seleção de campeões quando o cliente está nela (deixa o cliente leve no lobby e na fila)
             session = lcu.get("/lol-champ-select/v1/session") if phase == "ChampSelect" else None
             if session is None:
@@ -729,6 +778,7 @@ def watch_client(q, get_install_dir, stop):
                     mode_checked = time.time()
                 data["mode"] = game_mode
                 data["queue"] = game_queue
+                data["friends"] = party_in_session(session, party, id2name)
                 key = json.dumps(data, sort_keys=True)
                 if key != last:
                     if last is None:

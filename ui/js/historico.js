@@ -544,8 +544,6 @@ async function chShow(name, tries=0){
   const box=$("chProf"); if(!box||S.ch.sel!==name) return;
   if(!r.ok){ box.innerHTML=`<p class="cmp-empty">${esc(r.msg)}</p>`; return; }
   box.innerHTML=profileHtml(r, combos, true);
-  if(S.ch.fxShown!==name){ S.ch.fxShown=name; const ce=(S.ch.idx&&S.ch.idx.champs||[]).find(c=>c.name===name)||{};
-    playChampFx(box.querySelector(".prof-hero"), name, r.alias||ce.alias, ce.tags); }
   box.querySelectorAll("[data-prof]").forEach(b=>b.onclick=()=>{ S.ch.sel=b.dataset.prof; S.ch.q=""; S.ch.reg=""; S.ch.sp=""; S.ch.role=""; renderChamps(); $("v-champs").scrollTop=0; });
   if(!r.lore && tries<6) setTimeout(()=>{ if(S.ch.sel===name) chShow(name, tries+1); }, 4000);
 }

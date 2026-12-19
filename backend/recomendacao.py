@@ -7,6 +7,7 @@ import urllib.parse
 
 import core
 import gamerunes
+import mymatches
 import opgg
 import profiles
 
@@ -529,6 +530,90 @@ class RecomendacaoMixin:
         if not res:
             return {"ok": False}
         return {"ok": True, **res, "page": self._decorate(res["page"]), "enemies": len(enemies)}
+
+    # ---- seu grupo (duo/squad) -------------------------------------------------
+    def _friend_games(self, puuid):
+        """Últimas partidas de Summoner's Rift do amigo, lidas do seu cliente em segundo plano:
+        {id do campeão: {"g": jogos, "w": vitórias, "pos": {rota: jogos}}} ou None enquanto carrega."""
+        cache = getattr(self, "_fgames", None)
+        if cache is None:
+            cache = self._fgames = {}
+        hit = cache.get(puuid)
+        if hit and (hit["data"] is None or time.time() - hit["t"] < 1800):
+            return hit["data"]
+        cache[puuid] = {"data": None, "t": time.time()}
+
+        def run():
+            champs = {}
+            try:
+                lcu = self._lcu()
+                d = lcu.get(f"/lol-match-history/v1/products/lol/{urllib.parse.quote(puuid)}/matches"
+                            "?begIndex=0&endIndex=40") if lcu else None
+                for g in ((d or {}).get("games") or {}).get("games") or []:
+                    if g.get("queueId") not in mymatches.SR_QUEUES:
+                        continue
+                    p = (g.get("participants") or [{}])[0]
+                    cid = p.get("championId")
+                    if not cid:
+                        continue
+                    r = champs.setdefault(cid, {"g": 0, "w": 0, "pos": {}})
+                    r["g"] += 1
+                    r["w"] += 1 if (p.get("stats") or {}).get("win") else 0
+                    pos = mymatches.lane_of(p.get("timeline"))
+                    if pos:
+                        r["pos"][pos] = r["pos"].get(pos, 0) + 1
+            except Exception:
+                core.log_error("partidas do amigo")
+            cache[puuid] = {"data": champs, "t": time.time()}
+            with self._lock:
+                self._stats_rev += 1
+        threading.Thread(target=run, daemon=True).start()
+        return None
+
+    def _friends(self, s, cfg, enemies, allies, banned):
+        """Para cada amigo do seu grupo no seu time: o melhor campeão para ele (pelo que ele mais joga
+        e pelo que falta no time), e a rota dele. As runas vêm depois, quando ele marcar o campeão."""
+        out = []
+        my_champ = s.get("my_champion") or ""
+        for f in s.get("friends") or []:
+            games = self._friend_games(f["puuid"])
+            fchamp = f.get("champ") or ""
+            fid = self._id(fchamp) if fchamp else None
+            pos = core.POS_ALIASES.get(f.get("position"), f.get("position") or "")
+            if pos not in opgg.POS_OPGG and games:  # sem rota marcada: a que ele mais joga
+                tot = {}
+                for r in games.values():
+                    for k, v in r["pos"].items():
+                        tot[k] = tot.get(k, 0) + v
+                pos = max(tot, key=tot.get) if tot else ""
+            if pos not in opgg.POS_OPGG and fid is not None:
+                pos = (self._roles(fid) or [""])[0]
+            meta = (self._opgg.cache.get("meta") or {}).get("data") or {}
+            op = opgg.POS_OPGG.get(pos)
+            played, pool = [], []
+            for cid, r in sorted((games or {}).items(), key=lambda kv: -kv[1]["g"]):
+                name = (self._champs.get(cid) or {}).get("name")
+                if not name:
+                    continue
+                in_role = r["pos"].get(pos, 0) > 0 or (op and (meta.get(str(cid)) or {}).get(op, 0) >= 0.1)
+                if not in_role:
+                    continue
+                cmf = 5 if r["g"] >= 8 else 4 if r["g"] >= 4 else 3.5 if r["g"] >= 2 else 3
+                pool.append({"champ": name, "comfort": cmf})
+                played.append({**self._champ_obj(self._canon(name)), "games": r["g"], "wins": r["w"]})
+            ally_names = [a for a in allies if not fid or self._id(a) != fid] + ([my_champ] if my_champ else [])
+            taken = {i for i in (self._id(n) for n in enemies + banned + ally_names) if i is not None}
+            pick = None
+            if pos in opgg.POS_OPGG:
+                fcfg = {"pool": {pos: pool}, "matchups": {}, "weights": cfg.get("weights", {})}
+                pick = self._safe(lambda: self._comp_pick(pos, [self._id(e) for e in enemies],
+                                                          [self._id(a) for a in ally_names], taken, set(), fcfg,
+                                                          duo=(self._id(my_champ), core.POS_ALIASES.get(s.get("position"), s.get("position")))
+                                                          if my_champ and self.DUO_OF.get(pos) == core.POS_ALIASES.get(s.get("position"), s.get("position")) else None))
+            out.append({"name": f.get("name") or "Seu amigo", "position": pos, "posLabel": core.POS_LABEL.get(pos, "rota ainda não definida"),
+                        "champ": {**self._champ_obj(self._canon(fchamp)), "locked": bool(f.get("locked"))} if fid is not None else None,
+                        "loading": games is None, "played": played[:5], "pick": pick})
+        return out
 
     def _pool_comfort(self, cfg):
         best = {}
