@@ -2115,3 +2115,5 @@ span.fr-p{cursor:default}.fr-p.on{border-color:var(--gold,#c8aa6e)}.fr-p .face{w
 .lg-fr-h{display:flex;gap:10px;align-items:center}.lg-fr-h .face{width:36px;height:36px;border-radius:9px;flex:none}.lg-fr-h small{display:block;opacity:.7}
 .lg-skill{margin-bottom:14px}
 .lg-skill .sl>.cp-sub,.lg-fr .sl>.cp-sub{display:none}
+.game-build .gb-name{margin:0 0 8px}.game-build .gb-name b{display:block;font-size:15px}.game-build .gb-name small{color:var(--muted);font-size:12px}
+.gb-other{margin-top:8px;font-size:12.5px;color:var(--muted)}.gb-other summary{cursor:pointer;color:var(--gold)}.gb-other .items.path{margin-top:6px}

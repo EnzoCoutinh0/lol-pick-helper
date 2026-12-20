@@ -144,3 +144,47 @@ def test_itens_assinatura_dos_melhores_jogadores():
     assert next(x for x in r["rows"] if x["region"] == "BR")["signature"] == []
     geral = B().pro_signatures()
     assert len(geral["rows"]) == 1 and geral["rows"][0]["champ"] == "Urgot"
+
+
+def test_build_para_a_partida_kayn():
+    import gamebuild as gb
+    P = {
+        "Illaoi": {"tags": ["Fighter"], "frontline": True, "ranged": False, "dmg": "AD"},
+        "Sion": {"tags": ["Tank", "Fighter"], "frontline": True, "ranged": False, "dmg": "AD"},
+        "Darius": {"tags": ["Fighter"], "frontline": True, "ranged": False, "dmg": "AD"},
+        "Jinx": {"tags": ["Marksman"], "ranged": True, "dmg": "AD"},
+        "Lux": {"tags": ["Mage", "Support"], "ranged": True, "dmg": "AP"},
+        "Xerath": {"tags": ["Mage"], "ranged": True, "dmg": "AP"},
+        "Caitlyn": {"tags": ["Marksman"], "ranged": True, "dmg": "AD"},
+        "Leona": {"tags": ["Tank", "Support"], "frontline": True, "ranged": False, "dmg": "AP"},
+    }
+    builds = [{"pos": "jungle", "style": "Letalidade", "games": 581, "win": 0.55, "share": 0.69, "items": [6699], "main": True},
+              {"pos": "jungle", "style": "AD", "games": 264, "win": 0.50, "share": 0.31, "items": [3071], "main": False}]
+    ctx = lambda en: gb.context(en, ["Kayn"], P.get)
+    # time de lutadores e tanques (o caso da Illaoi): vermelho, mesmo não sendo o mais jogado
+    r = gb.choose("Kayn", builds, ctx(["Illaoi", "Sion", "Darius", "Jinx", "Lux"]))
+    assert r["key"] == "red" and r["changed"] and r["style"] == "AD"
+    assert "Rhaast" in r["label"] and any("Illaoi" in w for w in r["why"])
+    assert r["other"]["key"] == "blue" and "Illaoi" in r["other"]["why"]
+    # time frágil e de longo alcance: azul
+    r = gb.choose("Kayn", builds, ctx(["Jinx", "Lux", "Xerath", "Caitlyn", "Leona"]))
+    assert r["key"] == "blue" and not r["changed"] and "Assassino das Sombras" in r["label"]
+    # um estilo só: nada a escolher
+    assert gb.choose("Kayn", builds[:1], ctx(["Illaoi"])) is None
+
+
+def test_build_para_a_partida_generica():
+    import gamebuild as gb
+    P = {"Malphite": {"tags": ["Tank"], "frontline": True, "dmg": "AP"},
+         "Zac": {"tags": ["Tank"], "frontline": True, "dmg": "AP"},
+         "Jinx": {"tags": ["Marksman"], "ranged": True, "dmg": "AD"},
+         "Ahri": {"tags": ["Mage"], "ranged": True, "dmg": "AP"},
+         "Zed": {"tags": ["Assassin"], "dmg": "AD"}, "Talon": {"tags": ["Assassin"], "dmg": "AD"},
+         "Garen": {"tags": ["Fighter"], "dmg": "AD"}}
+    builds = [{"style": "AD", "games": 500, "win": 0.53, "items": [1], "main": True},
+              {"style": "Tanque", "games": 150, "win": 0.51, "items": [2]}]
+    # sem linha de frente no seu time e com assassinos do outro lado: tanque
+    r = gb.choose("Garen", builds, gb.context(["Zed", "Talon", "Jinx", "Ahri"], ["Garen", "Jinx", "Ahri", "Zed"], P.get))
+    assert r["style"] == "Tanque" and r["label"] == "Garen tanque"
+    r = gb.choose("Garen", builds, gb.context(["Jinx"], ["Garen", "Malphite", "Zac"], P.get))
+    assert r["style"] == "AD" and not r["changed"]

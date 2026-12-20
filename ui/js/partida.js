@@ -90,6 +90,11 @@ function drawLiveGame(){
   const m = L ? LG.mu[LG.champ+"|"+L.opp+"|"+LG.pos] : null;
   const mb = m && m.build && m.build.ok ? m.build : null;
   const first = mb && (mb.core||[])[0];
+  // build para este jogo (caminho certo para o time inimigo, ex.: Kayn vermelho contra Illaoi)
+  const gbKey = gameBuildKey(LG.champ, LG.pos, st.enemies.map(p=>p.champ), st.allies.filter(p=>!p.me).map(p=>p.champ));
+  const gb = S.gb && S.gb[gbKey];
+  if(!gb) fetchGameBuild(gbKey).then(r=>{ if(r && r.ok) drawLiveGame(); });
+  const gameBuild = gb && gb.ok ? `<section class="cp-box game-build">${gameBuildHtml(gb)}</section>` : "";
   const build = `<section class="cp-box lg-build"><h3>${L?`Build contra ${esc(L.opp)}`:"Build"}</h3>
     ${first?`<div class="lg-first">${itemIc(first,"lg-it lg-big")}<div><small>Primeiro item</small><b>${esc(first.name)}</b><span class="rp-sub">O mais escolhido por quem vence esse confronto.</span></div></div>`:""}
     ${mb?`<div class="lg-row"><small>Início</small>${(mb.starter||[]).map(i=>itemIc(i)).join("")}</div>
@@ -134,7 +139,7 @@ function drawLiveGame(){
         ${cp?skillLine(cp.skills, [], cp.abilities):`<p class="rp-sub">Buscando a build de ${esc(f.champ.name)}…</p>`}
         ${todo.length?`<div class="lg-row"><small>Itens principais que faltam</small>${todo.map(i=>itemIc(i)).join("")}</div>`:""}</div>`; }).join("")}</section>` : "";
 
-  body.innerHTML = `<div class="lg-tiles">${tiles}</div><div class="lg-grid"><div>${lane}${duo}${teams}</div><div>${skills}${build}${plan}</div></div>`;
+  body.innerHTML = `<div class="lg-tiles">${tiles}</div><div class="lg-grid"><div>${lane}${duo}${teams}</div><div>${skills}${gameBuild}${build}${plan}</div></div>`;
 }
 
 /* como jogar contra o adversário: dicas do perfil dos dois campeões + dica do OP.GG.
@@ -173,4 +178,40 @@ async function loadGameRune(key){
     <div class="gr"><div class="gr-k">${smallIcon("rune",k.id,k.name,"si")}<div><b>${esc(k.name)}</b><small>${esc(p.secondary&&p.secondary.name||"")} · ${String(r.winrate).replace(".",",")}% de vitória</small></div></div>
       <div class="gr-bars">${bar("Rota",r.lane)}${bar("Lutas em equipe",r.team)}</div></div>
     <ul class="gr-why">${r.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>${r.trade?`<p class="gr-trade">${esc(r.trade)}</p>`:""}`;
+}
+
+/* build para este jogo, para campeões com caminhos diferentes (ex.: Kayn azul ou vermelho), olhando os dois times.
+   O mesmo bloco aparece na seleção (campeão sugerido e o seu) e na partida em andamento. */
+function gameBuildKey(champ, pos, enemies, allies){ return [champ, pos||"", (enemies||[]).join(","), (allies||[]).join(",")].join("|"); }
+function gameBuildBox(champ, pos, enemies, allies){
+  return `<div class="game-rune game-build" data-key="${esc(gameBuildKey(champ,pos,enemies,allies))}"></div>`;
+}
+async function fetchGameBuild(key){
+  S.gb = S.gb || {};
+  if(S.gb[key]) return S.gb[key];
+  const [champ,pos,en,al] = key.split("|");
+  const p = api("game_build", champ, pos||null, al?al.split(","):[], en?en.split(","):[]).catch(()=>({ok:false}));
+  S.gb[key] = p;
+  const r = await p; S.gb[key] = r; return r;
+}
+function gameBuildHtml(r){
+  if(!r || !r.ok) return "";
+  const path = b => `<div class="items path">${b.items.map((it,i)=>(i?'<span class="arrow">›</span>':"")+itemPic(it)).join("")}${b.boots?`<span class="arrow">+</span>${itemPic(b.boots)}`:""}</div>`;
+  const foot = b => `<div class="sb-foot">${b.rune?smallIcon("rune",b.rune.id,b.rune.name,"si")+`<span>${esc(b.rune.name)}</span>`:""}${b.spells.map(x=>smallIcon("spell",x.id,x.name,"si")).join("")}<span>${esc(b.spells.map(x=>x.name).join(" e "))}</span></div>`;
+  const o = r.other;
+  return `<h4><span>Build para este jogo${r.enemies<5?` <small class="rp-sub">(${r.enemies} de 5 inimigos)</small>`:""}</span></h4>
+    <div class="gb-name"><b>${esc(r.label)}</b><small>${String(r.win).replace(".",",")}% de vitória em ${Number(r.games).toLocaleString("pt-BR")} partidas dos melhores jogadores${r.changed?" · não é a mais jogada":""}</small></div>
+    ${path(r)}${foot(r)}
+    <ul class="gr-why">${r.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>
+    ${o?`<details class="gb-other"><summary>${o.why?`Por que não ${esc(o.label)}: ${esc(o.why)}`:`A outra opção: ${esc(o.label)}`}</summary>${path(o)}${foot(o)}</details>`:""}`;
+}
+async function loadGameBuilds(){
+  for(const box of document.querySelectorAll(".game-build")){
+    const key = box.dataset.key;
+    if(!(S.gb && S.gb[key] && !S.gb[key].then)) box.innerHTML = `<h4>Build para este jogo</h4><p class="rp-sub"><span class="spin"></span> Olhando os dois times…</p>`;
+    const r = await fetchGameBuild(key);
+    if(!box.isConnected || box.dataset.key!==key) continue;
+    if(!r.ok){ box.remove(); continue; }
+    box.innerHTML = gameBuildHtml(r);
+  }
 }

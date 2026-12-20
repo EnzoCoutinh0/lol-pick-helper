@@ -6,6 +6,7 @@ import urllib.request
 import urllib.parse
 
 import core
+import gamebuild
 import gamerunes
 import mymatches
 import opgg
@@ -530,6 +531,42 @@ class RecomendacaoMixin:
         if not res:
             return {"ok": False}
         return {"ok": True, **res, "page": self._decorate(res["page"]), "enemies": len(enemies)}
+
+    def game_build(self, champ, pos, allies=(), enemies=()):
+        """Build para esta partida quando o campeão tem caminhos diferentes (ex.: Kayn azul ou vermelho),
+        olhando os dois times, com o porquê (ver gamebuild.py)."""
+        cid = self._id(champ)
+        pos = core.POS_ALIASES.get(pos, pos)
+        if cid is None:
+            return {"ok": False}
+        d = self._shared("builds")
+        rows = ((d or {}).get("champions") or {}).get(str(cid), {}).get("builds") or []
+        mine = [b for b in rows if self.STYLE_POS.get(b.get("pos"), b.get("pos")) == pos]
+        if not mine and pos not in opgg.POS_OPGG:  # sem rota: a rota mais jogada do campeão
+            top = max(rows, key=lambda b: b.get("games", 0), default=None)
+            mine = [b for b in rows if top and b.get("pos") == top.get("pos")]
+        prof = self._profiles() or {}
+        prof_of = lambda n: prof.get(self._id(n)) if self._id(n) is not None else None
+        name = self._canon(champ)
+        enemies = [self._canon(e) for e in enemies or [] if e]
+        allies = [self._canon(x) for x in allies or [] if x and core.norm(x) != core.norm(champ)]
+        res = gamebuild.choose(name, mine, gamebuild.context(enemies, allies + [name], prof_of))
+        if not res:
+            return {"ok": False}
+        names = self._items_info() or {}
+        runes, spells = self._extras.get("runes", {}), self._extras.get("spells", {})
+
+        def view(b):
+            item = lambda i: {"id": i, "name": names.get(i) or str(i)}
+            rk = runes.get(b.get("rune")) or {}
+            return {"items": [item(i) for i in b.get("items") or [] if not names or i in names],
+                    "boots": item(b["boots"]) if b.get("boots") and (not names or b["boots"] in names) else None,
+                    "rune": {"id": b["rune"], "name": rk.get("name", "")} if b.get("rune") else None,
+                    "spells": [{"id": x, "name": (spells.get(x) or {}).get("name", "")} for x in b.get("spells") or []],
+                    "games": b.get("games", 0), "win": round(b.get("win", 0) * 100, 1)}
+        return {"ok": True, "champ": name, "label": res["label"], "style": res["style"], "why": res["why"],
+                "changed": res["changed"], "enemies": res["enemies"], **view(res["build"]),
+                "other": {"label": res["other"]["label"], "why": res["other"]["why"], **view(res["other"]["build"])}}
 
     # ---- seu grupo (duo/squad) -------------------------------------------------
     def _friend_games(self, puuid):

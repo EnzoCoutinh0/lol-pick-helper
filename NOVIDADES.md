@@ -1,3 +1,8 @@
+## Novidades da versão 6.1.0
+
+- **Build para este jogo:** para campeões com caminhos de build bem diferentes, o programa escolhe o caminho pelo time inimigo e diz por quê. Exemplo: Kayn vermelho (Rhaast, lutador) contra Illaoi, Sion e Darius, e Kayn azul (Assassino das Sombras) contra um time de atiradores e magos frágeis. Vale também para outros campeões com mais de um estilo forte (lutador ou tanque, AP ou AD, letalidade).
+- Aparece na seleção de campeões (no campeão sugerido e no que você escolheu) e na partida em andamento, com os itens, a runa, os feitiços e por que não a outra opção.
+
 ## Novidades da versão 6.0.6
 
 - Corrigida a janela escura quando o Windows diz que o WebView2 está instalado mas os arquivos dele foram apagados (comum em Windows customizados). O instalador agora percebe isso, limpa o registro velho e reinstala o WebView2 (pede permissão de administrador uma vez).
