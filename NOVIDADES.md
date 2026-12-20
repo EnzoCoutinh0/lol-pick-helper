@@ -1,3 +1,8 @@
+## Novidades da versão 6.0.6
+
+- Corrigida a janela escura quando o Windows diz que o WebView2 está instalado mas os arquivos dele foram apagados (comum em Windows customizados). O instalador agora percebe isso, limpa o registro velho e reinstala o WebView2 (pede permissão de administrador uma vez).
+- Nesse caso o programa avisa o que aconteceu em vez de abrir uma janela vazia.
+
 ## Novidades da versão 6.0.5
 
 - Corrigida a janela que abria toda escura em alguns Windows customizados: se a página não carregar em 25 segundos, o programa reabre sozinho sem aceleração de vídeo e passa a abrir sempre assim nesse PC.

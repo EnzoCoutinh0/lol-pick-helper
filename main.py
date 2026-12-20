@@ -55,6 +55,13 @@ AVISOS = {
         "Clique em OK para abrir a página de download. Baixe o \"Evergreen Standalone Installer\" x64 "
         "(o instalador completo, que não depende do Edge Update), instale e abra o programa de novo.",
         "https://developer.microsoft.com/microsoft-edge/webview2/#download"),
+    "webview2_quebrado": (
+        "O Microsoft Edge WebView2, que desenha a janela do programa, está quebrado neste Windows: "
+        "ele aparece como instalado, mas os arquivos foram apagados (comum em Windows customizados "
+        "como Tiny11, Atlas e ReviOS).\n\n"
+        "Clique em OK para baixar o instalador mais novo do LoL Pick Helper. Rode ele de novo: "
+        "ele limpa o registro velho e reinstala o WebView2 (o Windows vai pedir permissão de administrador).",
+        "https://github.com/EnzoCoutinh0/lol-pick-helper/releases/latest"),
     "dotnet": (
         "Falta o .NET Framework 4.8, que o programa usa para abrir a janela.\n\n"
         "Windows customizados (Tiny11, Atlas, ReviOS e parecidos) às vezes o removem.\n\n"

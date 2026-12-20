@@ -76,11 +76,30 @@ var
   Downloaded: Boolean;
   PrecisaReiniciar: Boolean;
 
-function TemVersaoNoRegistro(Root: Integer; const Key: String): Boolean;
-var
-  Version: String;
+const
+  WebView2Key = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  WebView2State = 'Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+
+function VersaoNoRegistro(Root: Integer; const Key: String): String;
 begin
-  Result := RegQueryStringValue(Root, Key, 'pv', Version) and (Version <> '') and (Version <> '0.0.0.0');
+  if not RegQueryStringValue(Root, Key, 'pv', Result) or (Result = '0.0.0.0') then
+    Result := '';
+end;
+
+// A pasta da versão registrada existe com o msedgewebview2.exe?
+function TemArquivosDaVersao(const Versao: String): Boolean;
+begin
+  Result := (Versao <> '') and (
+    FileExists(ExpandConstant('{commonpf32}\Microsoft\EdgeWebView\Application\') + Versao + '\msedgewebview2.exe') or
+    FileExists(ExpandConstant('{localappdata}\Microsoft\EdgeWebView\Application\') + Versao + '\msedgewebview2.exe') or
+    (IsWin64 and FileExists(ExpandConstant('{commonpf64}\Microsoft\EdgeWebView\Application\') + Versao + '\msedgewebview2.exe')));
+end;
+
+function VersoesRegistradas: String;
+begin
+  Result := VersaoNoRegistro(HKLM, 'SOFTWARE\WOW6432Node\' + WebView2Key) + ';' +
+            VersaoNoRegistro(HKLM, 'SOFTWARE\' + WebView2Key) + ';' +
+            VersaoNoRegistro(HKCU, 'Software\' + WebView2Key);
 end;
 
 // Alguma subpasta de Base (uma por versão) com o msedgewebview2.exe?
@@ -104,19 +123,28 @@ begin
   end;
 end;
 
-function NeedsWebView2: Boolean;
-var
-  Key: String;
+// O WebView2 do registro com os arquivos no lugar (o que o programa usa primeiro)?
+function RegistroComArquivos: Boolean;
 begin
-  Key := '\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
-  Result := not (
-    TemVersaoNoRegistro(HKLM, 'SOFTWARE\WOW6432Node' + Key) or
-    TemVersaoNoRegistro(HKLM, 'SOFTWARE' + Key) or
-    TemVersaoNoRegistro(HKCU, 'Software' + Key) or
+  Result := TemArquivosDaVersao(VersaoNoRegistro(HKLM, 'SOFTWARE\WOW6432Node\' + WebView2Key)) or
+            TemArquivosDaVersao(VersaoNoRegistro(HKLM, 'SOFTWARE\' + WebView2Key)) or
+            TemArquivosDaVersao(VersaoNoRegistro(HKCU, 'Software\' + WebView2Key));
+end;
+
+function NeedsWebView2: Boolean;
+begin
+  Result := not (RegistroComArquivos or
     TemWebView2NaPasta(ExpandConstant('{commonpf32}\Microsoft\EdgeWebView\Application')) or
     TemWebView2NaPasta(ExpandConstant('{localappdata}\Microsoft\EdgeWebView\Application')));
   if Result and IsWin64 then
     Result := not TemWebView2NaPasta(ExpandConstant('{commonpf64}\Microsoft\EdgeWebView\Application'));
+end;
+
+// Quebrado: aparece no registro mas os arquivos foram apagados (Windows customizados). O instalador
+// do WebView2 acha que já está instalado e não faz nada, então o registro velho tem que sair antes.
+function WebView2Quebrado: Boolean;
+begin
+  Result := NeedsWebView2 and (VersoesRegistradas <> ';;');
 end;
 
 function NeedsDotNet: Boolean;
@@ -218,7 +246,26 @@ begin
       Arquivo := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
 #endif
     end;
-    if FileExists(Arquivo) and Exec(Arquivo, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    if not FileExists(Arquivo) then
+      Log('WebView2 não instalado: sem o instalador')
+    else if WebView2Quebrado then
+    begin
+      // limpa o registro velho e reinstala para todos os usuários: precisa de administrador (uma pergunta só)
+      Log('WebView2 no registro (' + VersoesRegistradas + ') sem os arquivos: limpando e reinstalando');
+      RegDeleteKeyIncludingSubkeys(HKCU, 'Software\' + WebView2Key);
+      RegDeleteKeyIncludingSubkeys(HKCU, 'Software\' + WebView2State);
+      if ShellExec('runas', ExpandConstant('{cmd}'),
+          '/c reg delete "HKLM\SOFTWARE\' + WebView2Key + '" /f /reg:32' +
+          ' & reg delete "HKLM\SOFTWARE\' + WebView2State + '" /f /reg:32' +
+          ' & reg delete "HKLM\SOFTWARE\' + WebView2Key + '" /f /reg:64' +
+          ' & reg delete "HKLM\SOFTWARE\' + WebView2State + '" /f /reg:64' +
+          ' & "' + Arquivo + '" /silent /install',
+          '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+        Log('WebView2 reinstalado: código ' + IntToStr(ResultCode))
+      else
+        Log('WebView2 não reinstalado: ' + SysErrorMessage(ResultCode));
+    end
+    else if Exec(Arquivo, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
       Log('WebView2: código ' + IntToStr(ResultCode))
     else
       Log('WebView2 não instalado');

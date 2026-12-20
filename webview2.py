@@ -41,7 +41,10 @@ def _versao(texto):
 
 
 def _reg_valor(raiz, caminho, nome):
-    import winreg
+    try:
+        import winreg
+    except ImportError:  # fora do Windows (testes)
+        return None
     try:
         with winreg.OpenKey(getattr(winreg, raiz), caminho) as k:
             return winreg.QueryValueEx(k, nome)[0]
@@ -55,18 +58,40 @@ def dotnet_release():
     return v if isinstance(v, int) else 0
 
 
-def registro_ok():
-    """True se o WebView2 está nas mesmas chaves de registro que o pywebview lê."""
+def versoes_no_registro():
+    """Versões do WebView2 nas mesmas chaves de registro que o pywebview lê."""
     x86 = platform.machine() == "x86"
+    achadas = []
     for chave in RUNTIME_KEYS:
         for raiz in ("HKEY_CURRENT_USER", "HKEY_LOCAL_MACHINE"):
             if x86 or raiz == "HKEY_CURRENT_USER":
                 caminho = rf"SOFTWARE\Microsoft\EdgeUpdate\Clients\{chave}"
             else:
                 caminho = rf"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{chave}"
-            if _versao(_reg_valor(raiz, caminho, "pv")) >= MIN_VERSION:
-                return True
-    return False
+            pv = _reg_valor(raiz, caminho, "pv")
+            if _versao(pv) >= MIN_VERSION:
+                achadas.append(str(pv))
+    return achadas
+
+
+def arquivos_da_versao(pv, bases=None):
+    """True se a pasta da versão registrada existe com o msedgewebview2.exe."""
+    return any(os.path.isfile(os.path.join(b, pv, EXE)) for b in (bases if bases is not None else _bases()))
+
+
+def registro_ok():
+    """
+    True se o WebView2 está no registro E os arquivos dessa versão existem.
+    Windows customizados às vezes apagam a pasta e deixam o registro: aí o WebView2 falha ao iniciar
+    ("Couldn't find a compatible Webview2 Runtime installation") e a janela fica escura.
+    """
+    return any(arquivos_da_versao(pv) for pv in versoes_no_registro())
+
+
+def registro_quebrado():
+    """True se o WebView2 está no registro mas nenhuma versão registrada tem os arquivos."""
+    versoes = versoes_no_registro()
+    return bool(versoes) and not any(arquivos_da_versao(pv) for pv in versoes)
 
 
 def _bases():
@@ -110,6 +135,9 @@ def preparar(settings):
         return None
     pasta = pasta_runtime()
     if not pasta:
+        if registro_quebrado():
+            core.log.warning("WebView2 no registro (%s), mas sem os arquivos", ", ".join(versoes_no_registro()))
+            raise Falta("webview2_quebrado", "(no registro, mas sem os arquivos)")
         raise Falta("webview2", "(nem no registro nem nas pastas de costume)")
     core.log.info("WebView2 fora do registro; usando a pasta %s", pasta)
     settings["WEBVIEW2_RUNTIME_PATH"] = pasta

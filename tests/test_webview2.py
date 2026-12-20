@@ -75,7 +75,26 @@ def test_preparar_sem_dotnet(windows, monkeypatch):
 
 def test_main_tem_aviso_para_cada_falta():
     import main
-    assert {"webview2", "dotnet", "erro"} <= set(main.AVISOS)
+    assert {"webview2", "webview2_quebrado", "dotnet", "erro"} <= set(main.AVISOS)
+
+
+def test_registro_sem_os_arquivos_conta_como_quebrado(monkeypatch, tmp_path):
+    monkeypatch.setattr(webview2, "versoes_no_registro", lambda: ["131.0.2903.112"])
+    monkeypatch.setattr(webview2, "_bases", lambda: [str(tmp_path)])
+    assert not webview2.registro_ok()
+    assert webview2.registro_quebrado()
+    _runtime(tmp_path, "131.0.2903.112")
+    assert webview2.registro_ok()
+    assert not webview2.registro_quebrado()
+
+
+def test_preparar_avisa_webview2_quebrado(windows, monkeypatch):
+    monkeypatch.setattr(webview2, "dotnet_release", lambda: 533325)
+    monkeypatch.setattr(webview2, "versoes_no_registro", lambda: ["131.0.2903.112"])
+    monkeypatch.setattr(webview2, "_bases", lambda: [])
+    with pytest.raises(webview2.Falta) as e:
+        webview2.preparar({"WEBVIEW2_RUNTIME_PATH": None})
+    assert e.value.componente == "webview2_quebrado"
 
 
 def test_modo_sem_gpu_pela_linha_de_comando_ou_pela_marca(monkeypatch, tmp_path):
