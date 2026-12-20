@@ -1,3 +1,8 @@
+## Novidades da versão 6.0.4
+
+- Abre em Windows customizados (Tiny11, Atlas, ReviOS e parecidos) que apagam o registro do WebView2: o programa agora acha o WebView2 pela pasta.
+- Se faltar o WebView2 ou o .NET Framework, o aviso diz qual dos dois falta e abre o download certo, em vez de abrir uma janela em branco.
+
 ## Novidades da versão 6.0.3
 
 - Removidas as animações por campeão da versão 6.0.2. A tela Campeões volta a mostrar o efeito de antes ao escolher um campeão.

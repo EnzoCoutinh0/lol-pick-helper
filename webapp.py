@@ -175,6 +175,8 @@ class Backend(
 
 
 def run():
+    import webview2
+    webview2.preparar(webview.settings)  # sem WebView2 ou .NET: levanta webview2.Falta antes de abrir nada
     backend = Backend()
     start_min = "--minimized" in sys.argv or bool(backend._cfg.get("start_minimized"))
     window = webview.create_window(

@@ -1,8 +1,8 @@
 """
 Ponto de entrada do LoL Pick Helper.
 
-Abre a interface nova (HTML). Se o computador não tiver o componente
-necessário (Microsoft Edge WebView2), abre a interface clássica.
+Abre a interface (HTML no Microsoft Edge WebView2). Se não abrir, explica
+o que falta no Windows e como resolver.
 """
 
 import core
@@ -35,28 +35,53 @@ def main():
     core.setup_logging()
     core.log.info("abrindo o programa")
     _crash_logging()
+    import webview2
     try:
         import webapp
-    except Exception:
-        _log_error()
-        return _classic()
-    try:
         webapp.run()
+    except webview2.Falta as e:
+        core.log.warning("a janela não abriu: %s", e)
+        _avisar(e.componente)
     except Exception:
         _log_error()
-        _classic()
+        _avisar("erro")
 
 
-def _classic():
-    """A janela do programa não abriu (quase sempre falta o Microsoft Edge WebView2): avisa como resolver."""
+LOG = "%APPDATA%\\LoLPickHelper\\log.txt"
+AVISOS = {
+    "webview2": (
+        "Falta o Microsoft Edge WebView2 Runtime, que desenha a janela do programa.\n\n"
+        "Windows customizados (Tiny11, Atlas, ReviOS e parecidos) costumam removê-lo junto com o Edge.\n\n"
+        "Clique em OK para abrir a página de download. Baixe o \"Evergreen Standalone Installer\" x64 "
+        "(o instalador completo, que não depende do Edge Update), instale e abra o programa de novo.",
+        "https://developer.microsoft.com/microsoft-edge/webview2/#download"),
+    "dotnet": (
+        "Falta o .NET Framework 4.8, que o programa usa para abrir a janela.\n\n"
+        "Windows customizados (Tiny11, Atlas, ReviOS e parecidos) às vezes o removem.\n\n"
+        "Clique em OK para abrir a página de download, instale o .NET Framework 4.8.1 (Runtime) "
+        "e abra o programa de novo.",
+        "https://dotnet.microsoft.com/download/dotnet-framework/net481"),
+    "erro": (
+        "A janela do LoL Pick Helper não conseguiu abrir.\n\n"
+        "Clique em OK para abrir a pasta com o registro do erro (log.txt e travamento.log) "
+        "e mande esses arquivos para o desenvolvedor.",
+        None),
+}
+
+
+def _avisar(componente):
+    """A janela não abriu: diz o que falta no Windows e abre o download (ou a pasta do log)."""
     import ctypes
+    import os
     import webbrowser
-    msg = ("A janela do LoL Pick Helper não conseguiu abrir.\n\n"
-           "Quase sempre é porque falta o Microsoft Edge WebView2 Runtime no Windows. "
-           "Clique em OK para abrir a página de download, instale e abra o programa de novo.\n\n"
-           "Detalhes do erro: %APPDATA%\\LoLPickHelper\\log.txt")
-    if ctypes.windll.user32.MessageBoxW(None, msg, "LoL Pick Helper", 0x31) == 1:  # OK/Cancelar, ícone de aviso
-        webbrowser.open("https://developer.microsoft.com/microsoft-edge/webview2/")
+    texto, url = AVISOS[componente]
+    msg = texto + "\n\nDetalhes: " + LOG
+    if ctypes.windll.user32.MessageBoxW(None, msg, "LoL Pick Helper", 0x31) != 1:  # OK/Cancelar, ícone de aviso
+        return
+    if url:
+        webbrowser.open(url)
+    else:
+        os.startfile(core.data_dir())
 
 
 def _log_error():
