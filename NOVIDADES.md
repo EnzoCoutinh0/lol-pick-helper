@@ -1,7 +1,8 @@
 ## Novidades da versão 6.0.4
 
 - Abre em Windows customizados (Tiny11, Atlas, ReviOS e parecidos) que apagam o registro do WebView2: o programa agora acha o WebView2 pela pasta.
-- Se faltar o WebView2 ou o .NET Framework, o aviso diz qual dos dois falta e abre o download certo, em vez de abrir uma janela em branco.
+- O instalador instala sozinho o que faltar no Windows: baixa o Microsoft Edge WebView2 completo e o .NET Framework 4.8.1 da Microsoft. O .NET pede permissão de administrador só para essa parte.
+- Se mesmo assim faltar o WebView2 ou o .NET Framework, o aviso diz qual dos dois falta e abre o download certo, em vez de abrir uma janela em branco.
 
 ## Novidades da versão 6.0.3
 
