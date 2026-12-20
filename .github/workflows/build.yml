@@ -44,6 +44,21 @@ jobs:
         shell: pwsh
         run: Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile MicrosoftEdgeWebview2Setup.exe
 
+      - name: Conferir os links dos pré-requisitos
+        shell: pwsh
+        run: |
+          # o instalador baixa estes arquivos no PC de quem não tem WebView2 ou .NET; um link quebrado tem que parar o build
+          $links = @{
+            "https://go.microsoft.com/fwlink/?linkid=2124701" = "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+            "https://go.microsoft.com/fwlink/?linkid=2203305" = "ndp481-x86-x64-allos-enu.exe"
+          }
+          foreach ($url in $links.Keys) {
+            $r = Invoke-WebRequest -Uri $url -Method Head -MaximumRedirection 10
+            $final = $r.BaseResponse.RequestMessage.RequestUri.AbsoluteUri
+            Write-Host "$url -> $final"
+            if ($final -notlike "*$($links[$url])*") { throw "O link $url não leva mais a $($links[$url])" }
+          }
+
       - name: Criar o instalador
         shell: pwsh
         run: |
@@ -61,6 +76,8 @@ jobs:
           Get-Content Output\SHA256SUMS.txt
 
       - name: Publicar a versão (se for nova)
+        # só do main ou de uma tag: um build manual de outra branch gera só o arquivo para teste
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
