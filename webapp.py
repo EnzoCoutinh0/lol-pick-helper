@@ -176,7 +176,11 @@ class Backend(
 
 def run():
     import webview2
-    webview2.preparar(webview.settings)  # sem WebView2 ou .NET: levanta webview2.Falta antes de abrir nada
+    pasta = webview2.preparar(webview.settings)  # sem WebView2 ou .NET: levanta webview2.Falta antes de abrir nada
+    sem_gpu = webview2.modo_sem_gpu(sys.argv)
+    if sem_gpu:
+        webview2.aplicar_sem_gpu(os.environ)
+    log.info("WebView2: %s%s", pasta or "pelo registro", ", sem aceleração de vídeo" if sem_gpu else "")
     backend = Backend()
     start_min = "--minimized" in sys.argv or bool(backend._cfg.get("start_minimized"))
     window = webview.create_window(
@@ -213,4 +217,33 @@ def run():
             getattr(window.events, ev).__iadd__(lambda st=st: _state(st))
         except AttributeError:
             pass
-    webview.start(gui="edgechromium" if os.name == "nt" else None)
+    carregou = threading.Event()
+    window.events.loaded += carregou.set
+    webview.start(lambda: _vigiar_pagina(window, carregou, sem_gpu),
+                  gui="edgechromium" if os.name == "nt" else None)
+
+
+def _vigiar_pagina(window, carregou, sem_gpu):
+    """A janela abriu mas a página não carregou (tela escura): reabre sem aceleração de vídeo, ou avisa."""
+    import webview2
+    if carregou.wait(webview2.ESPERA_PAGINA):
+        return
+    if not sem_gpu:
+        log.warning("a página não carregou em %ss; reabrindo sem aceleração de vídeo", webview2.ESPERA_PAGINA)
+        webview2.lembrar_sem_gpu()
+        try:
+            import subprocess
+            subprocess.Popen(webview2.comando_reabrir(sys.argv, sys.executable, getattr(sys, "frozen", False)),
+                             close_fds=True)
+        except Exception:
+            core.log_error("reabrir sem aceleração")
+            return
+        window.destroy()
+        return
+    log.error("a página não carregou nem sem aceleração de vídeo")
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(
+            None, "A janela do LoL Pick Helper abriu, mas a página não carregou.\n\n"
+            "Mande para o desenvolvedor os arquivos log.txt e travamento.log da pasta "
+            "%APPDATA%\\LoLPickHelper.", core.APP_NAME, 0x30)

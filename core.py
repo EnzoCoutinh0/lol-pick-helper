@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "6.0.4"
+APP_VERSION = "6.0.5"
 SITE_URL = "https://enzocoutinh0.github.io/lol-pick-helper"  # site do programa (GitHub Pages)
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
@@ -102,6 +102,10 @@ def setup_logging():
     h.setFormatter(logging.Formatter(f"%(asctime)s v{APP_VERSION} %(levelname)s %(threadName)s: %(message)s",
                                      "%Y-%m-%d %H:%M:%S"))
     log.addHandler(h)
+    # erros do pywebview/WebView2 (janela em branco, falha ao iniciar): sem isto iam para um console que não existe
+    pw = logging.getLogger("pywebview")
+    pw.setLevel(logging.INFO)
+    pw.addHandler(h)
 
 
 def log_error(where=""):

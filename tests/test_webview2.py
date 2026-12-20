@@ -76,3 +76,25 @@ def test_preparar_sem_dotnet(windows, monkeypatch):
 def test_main_tem_aviso_para_cada_falta():
     import main
     assert {"webview2", "dotnet", "erro"} <= set(main.AVISOS)
+
+
+def test_modo_sem_gpu_pela_linha_de_comando_ou_pela_marca(monkeypatch, tmp_path):
+    monkeypatch.setattr(webview2, "_marca_sem_gpu", lambda: str(tmp_path / "marca"))
+    assert not webview2.modo_sem_gpu(["app.exe"])
+    assert webview2.modo_sem_gpu(["app.exe", "--sem-gpu"])
+    webview2.lembrar_sem_gpu()
+    assert webview2.modo_sem_gpu(["app.exe"])
+
+
+def test_aplicar_sem_gpu_mantem_os_argumentos_do_pywebview():
+    env = {}
+    webview2.aplicar_sem_gpu(env)
+    args = env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]
+    assert "--disable-gpu" in args and "--allow-file-access-from-files" in args
+
+
+def test_comando_reabrir():
+    assert webview2.comando_reabrir(["C:/app/LoLPickHelper.exe", "--minimized"], "C:/app/LoLPickHelper.exe", True) == \
+        ["C:/app/LoLPickHelper.exe", "--minimized", "--sem-gpu"]
+    cmd = webview2.comando_reabrir(["main.py", "--sem-gpu"], "python", False)
+    assert cmd[0] == "python" and cmd[1].endswith("main.py") and cmd.count("--sem-gpu") == 1
