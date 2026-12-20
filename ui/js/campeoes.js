@@ -240,7 +240,7 @@ async function pickBuild(getBox, champ, opp, pos, forFriend){
   const core=(cp.core_list||[])[0], steps=[...(core?core.items:[])], idOf=it=>it&&(it.id??it.item_id??it.name);
   const pick=l=>{ for(const o of (l||[])) for(const it of (o.items||[])) if(!steps.some(s=>idOf(s)===idOf(it))) return it; return null; };
   for(const l of [cp.fourth_list, ...(swift?[]:[cp.fifth_list, cp.sixth_list])]){ const it=pick(l); if(it) steps.push(it); }
-  if(steps.length) path.innerHTML=`<div class="cp-sub">Caminho de itens${swift?" (Dinâmico: partidas curtas)":" até o 6º"}</div><div class="items path">${steps.map((it,i)=>(i?'<span class="arrow">›</span>':"")+itemPic(it)).join("")}</div>`;
+  if(steps.length) path.innerHTML=`<div class="cp-sub">Caminho de itens mais comum${swift?" (Dinâmico: partidas curtas)":" até o 6º"}</div><div class="items path">${steps.map((it,i)=>(i?'<span class="arrow">›</span>':"")+itemPic(it)).join("")}</div>`;
 }
 /* qual habilidade upar: a ordem para maximizar e os 3 primeiros níveis */
 function skillLine(skills, order, ab){

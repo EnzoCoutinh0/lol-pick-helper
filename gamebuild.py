@@ -163,3 +163,123 @@ def choose(champ, builds, ctx):
             "other": {"key": other["key"], "label": label(other), "style": other["build"]["style"], "build": other["build"],
                       "why": against},
             "enemies": ctx["enemies_known"]}
+
+
+# ---- itens para o time inimigo ---------------------------------------------------------------------------
+# Vale para qualquer campeão: mantém os itens principais (o que faz o campeão funcionar) e troca os itens
+# seguintes pelo que o time inimigo pede (corte de cura, resistência mágica, armadura, penetração...).
+
+# quem se cura muito: um destes já pede corte de cura; os da segunda lista contam meio
+HEALERS = set("""Soraka Yuumi Aatrox Vladimir DrMundo Sylas Warwick Swain Briar Illaoi Fiddlesticks Sona Nami Seraphine
+    Olaf Volibear Trundle Gwen Zac Maokai Renekton Taric Milio Nasus Hecarim Udyr""".split())
+HEALERS_MINOR = set("""Senna Samira Yone Yasuo Kayn Irelia Riven Darius Fiora Belveth Viego Lillia Kled Sett Kindred
+    Ekko Akshan Rakan Janna Lulu Karma Renata Ambessa Naafiri""".split())
+
+# itens de reserva por classe, quando nenhum dos mais comprados com o campeão resolve
+NEED_ITEMS = {
+    "antiheal": {"Marksman": [3033], "Fighter": [6609, 3033], "Assassin": [6609], "Mage": [3165], "Tank": [3075],
+                 "Support": [3165, 3075]},
+    "mr": {"Marksman": [3139, 3156], "Fighter": [3156, 3065, 3091], "Tank": [4401, 2504, 3065], "Mage": [3102],
+           "Assassin": [3156, 3814], "Support": [3222, 3190]},
+    "armor": {"Marksman": [3026, 6333], "Fighter": [6333, 3143, 3053], "Tank": [3143, 3110, 3075], "Mage": [3157],
+              "Assassin": [3026, 6333], "Support": [3109]},
+    "shred": {"Marksman": [3036, 3153], "Fighter": [3071, 3036], "Assassin": [6694, 3036], "Mage": [3135, 6653]},
+    "antiburst": {"Marksman": [3026, 3156], "Fighter": [3053, 6333, 3156], "Assassin": [3814, 3026], "Mage": [3157, 3102],
+                  "Support": [3190]},
+}
+ANTIBURST = {3026, 3156, 3053, 6333, 3814, 3157, 3102, 3190, 6673}
+STYLE_CLASS = {"AD": "Fighter", "Tanque": "Tank", "Letalidade": "Assassin", "AP": "Mage", "Crítico": "Marksman",
+               "On-hit": "Marksman", "Suporte": "Support"}
+
+
+def _key(n):
+    return "".join(ch for ch in str(n or "") if ch.isalnum())
+
+
+def needs(enemies, prof_of, me):
+    """O que o time inimigo pede de itens: [(necessidade, peso, motivo)], do mais importante para o menos.
+
+    me: {"cls": classe, "squishy": bool}."""
+    out = []
+    known = [(n, prof_of(n)) for n in enemies]
+    known = [(n, p) for n, p in known if p]
+    heal = [n for n, _p in known if _key(n) in HEALERS]
+    heal_minor = [n for n, _p in known if _key(n) in HEALERS_MINOR]
+    if heal or len(heal_minor) >= 2:
+        who = heal + heal_minor
+        out.append(("antiheal", 3 + len(heal), f"{_list(who[:3])} se curam muito: o corte de cura tira boa parte da vida que eles recuperam"))
+    ap = [n for n, p in known if p.get("dmg") == "AP"]
+    ad = [n for n, p in known if p.get("dmg") == "AD"]
+    if len(ap) >= 3:
+        out.append(("mr", len(ap), f"{len(ap)} inimigos dão dano mágico ({_list(ap)}): resistência mágica rende mais que qualquer outro item"))
+    if len(ad) >= 4:
+        out.append(("armor", len(ad) - 1, f"{len(ad)} inimigos dão dano físico ({_list(ad)}): armadura rende mais que qualquer outro item"))
+    durable = [n for n, p in known if _kinds(p)[0]]
+    if len(durable) >= 2 and me["cls"] in NEED_ITEMS["shred"]:
+        out.append(("shred", len(durable), f"{_list(durable)} aguentam muito dano: com penetração você derruba a linha de frente"))
+    assassins = [n for n, p in known if "Assassin" in (p.get("tags") or [])]
+    if len(assassins) >= 2 and me["squishy"]:
+        out.append(("antiburst", len(assassins), f"{_list(assassins)} vão tentar te explodir: esse item segura você na hora em que eles entram"))
+    out.sort(key=lambda x: -x[1])
+    return out
+
+
+def _fits(it, cls):
+    """O item serve para a classe (não dá AP para quem bate com ataque e vice-versa)?"""
+    s = (it or {}).get("stats") or {}
+    if not s:
+        return True
+    if cls in ("Marksman", "Fighter", "Assassin") and s.get("ap") and not s.get("ad"):
+        return False
+    if cls == "Mage" and (s.get("ad") or s.get("crit")) and not s.get("ap"):
+        return False
+    return True
+
+
+def _solves(need, i, it):
+    it = it or {}
+    s = it.get("stats") or {}
+    if need == "antiheal":
+        return "ferida" in (it.get("text") or "").lower()
+    if need == "mr":
+        return bool(s.get("mr"))
+    if need == "armor":
+        return bool(s.get("armor"))
+    if need == "shred":
+        return bool(s.get("armorpen") or s.get("magicpen"))
+    if need == "antiburst":
+        return i in ANTIBURST
+    return False
+
+
+def adapt_items(core_ids, options, need_list, cls, db, max_swaps=2, size=6):
+    """Caminho de itens para esta partida: os itens principais e, depois deles, os que o time inimigo pede.
+
+    core_ids: itens principais (os 3 primeiros ficam). options: os itens seguintes mais comprados com o campeão.
+    db: {id: {"name", "stats", "text", "tags"}} (pode faltar: então só valem os itens de reserva conhecidos).
+    Devolve [{"id", "swap": motivo ou None}]."""
+    def ok(i):
+        it = db.get(i)
+        return (not db or it is not None) and "Boots" not in ((it or {}).get("tags") or []) and _fits(it, cls)
+    path = [{"id": i, "swap": None} for i in core_ids[:3] if ok(i)]
+    have = {p["id"] for p in path}
+    swaps = 0
+    for need, _w, why in need_list:
+        if swaps >= max_swaps or len(path) >= size:
+            break
+        if any(_solves(need, p["id"], db.get(p["id"])) for p in path):
+            continue  # um item principal já resolve
+        pool = [i for i in options if i not in have and ok(i) and _solves(need, i, db.get(i))]
+        pool += [i for i in NEED_ITEMS[need].get(cls, []) if i not in have and i not in pool and ok(i)
+                 and (not db or _solves(need, i, db.get(i)) or need == "antiburst")]
+        if pool:
+            path.append({"id": pool[0], "swap": why})
+            have.add(pool[0])
+            swaps += 1
+    for i in options:
+        if len(path) >= size:
+            break
+        if i not in have and ok(i):
+            path.append({"id": i, "swap": None})
+            have.add(i)
+    return path

@@ -9,6 +9,7 @@ import uuid
 
 import community
 import core
+import gamebuild
 
 TAGS = {"ap": "Contra dano mágico", "ad": "Contra dano físico", "tank": "Contra tanques", "snowball": "Para acelerar o jogo"}
 
@@ -141,6 +142,24 @@ class MinhasBuildsMixin:
             for i in ids:
                 if i not in seen:
                     seen.append(i)
-            return {"id": "opgg", "title": "Build do OP.GG", "auto": True, "why": "a mais comum do campeão", "options": options,
-                    "items": [{"id": i, "name": names.get(i) or info.get(i, str(i))} for i in seen[:6]]}
+            # troca os itens depois dos principais pelo que o time inimigo pede (corte de cura, resistência...)
+            why, items = "a mais comum do campeão", seen[:6]
+            try:
+                cid = self._id(champ or "")
+                prof = self._profiles() or {}
+                me = prof.get(cid) or {}
+                cls = next((t for t in me.get("tags") or [] if t in gamebuild.NEED_ITEMS["mr"]), "Fighter")
+                prof_of = lambda n: prof.get(self._id(n)) if self._id(n) is not None else None
+                squishy = not me.get("frontline") and cls in ("Marksman", "Mage", "Assassin", "Support")
+                need_list = gamebuild.needs([self._canon(e) for e in enemies or [] if e], prof_of, {"cls": cls, "squishy": squishy})
+                if need_list:
+                    path = gamebuild.adapt_items(list(opgg_build["core"]), [i for g in opgg_build.get("next") or [] for i in g],
+                                                 need_list, cls, self._item_tree() or {})
+                    if any(p["swap"] for p in path):
+                        items = [p["id"] for p in path]
+                        why = "a mais comum, com itens contra o time inimigo"
+            except Exception:
+                core.log_swallowed()
+            return {"id": "opgg", "title": "Build do OP.GG", "auto": True, "why": why, "options": options,
+                    "items": [{"id": i, "name": names.get(i) or info.get(i, str(i))} for i in items]}
         return {"id": None, "title": "", "items": [], "options": options}

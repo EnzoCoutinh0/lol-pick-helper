@@ -188,3 +188,37 @@ def test_build_para_a_partida_generica():
     assert r["style"] == "Tanque" and r["label"] == "Garen tanque"
     r = gb.choose("Garen", builds, gb.context(["Jinx"], ["Garen", "Malphite", "Zac"], P.get))
     assert r["style"] == "AD" and not r["changed"]
+
+
+def test_itens_contra_o_time_inimigo():
+    import gamebuild as gb
+    P = {"Soraka": {"tags": ["Support", "Mage"], "ranged": True, "dmg": "AP"},
+         "Aatrox": {"tags": ["Fighter"], "frontline": True, "dmg": "AD"},
+         "Lux": {"tags": ["Mage"], "ranged": True, "dmg": "AP"}, "Ahri": {"tags": ["Mage", "Assassin"], "ranged": True, "dmg": "AP"},
+         "Jinx": {"tags": ["Marksman"], "ranged": True, "dmg": "AD"}, "Caitlyn": {"tags": ["Marksman"], "ranged": True, "dmg": "AD"},
+         "Draven": {"tags": ["Marksman"], "ranged": True, "dmg": "AD"}}
+    db = {1: {"name": "Principal 1", "stats": {"ad": 40}}, 2: {"name": "Principal 2", "stats": {"ad": 40}},
+          3: {"name": "Principal 3", "stats": {"ad": 40}}, 4: {"name": "Comum 4", "stats": {"ad": 50}},
+          5: {"name": "Comum 5", "stats": {"ad": 50}}, 6: {"name": "Comum 6", "stats": {"ad": 50}},
+          7: {"name": "Comum 7", "stats": {"ad": 50}},
+          3033: {"name": "Lembrete Mortal", "stats": {"ad": 35, "armorpen": 30}, "text": "Aplica Feridas Graves"},
+          3156: {"name": "Mandíbula", "stats": {"ad": 60, "mr": 40}}, 3139: {"name": "Cimitarra", "stats": {"ad": 40, "mr": 40}},
+          3102: {"name": "Véu", "stats": {"ap": 100, "mr": 40}},
+          3047: {"name": "Botas", "stats": {"armor": 20}, "tags": ["Boots"]}}
+    me = {"cls": "Marksman", "squishy": True}
+    # nada especial: o caminho mais comprado, sem trocas
+    n = gb.needs(["Jinx", "Caitlyn"], P.get, me)
+    path = gb.adapt_items([1, 2, 3], [4, 5, 6, 7], n, "Marksman", db)
+    assert [p["id"] for p in path] == [1, 2, 3, 4, 5, 6] and not any(p["swap"] for p in path)
+    # Soraka e Aatrox: corte de cura; 3 de dano mágico: resistência mágica de atirador (não o Véu, que é de mago)
+    n = gb.needs(["Soraka", "Aatrox", "Lux", "Ahri", "Jinx"], P.get, me)
+    assert n[0][0] == "antiheal" and "Soraka" in n[0][2] and any(k == "mr" for k, _w, _t in n)
+    path = gb.adapt_items([1, 2, 3], [4, 5, 6, 7], n, "Marksman", db)
+    ids = [p["id"] for p in path]
+    assert ids[:3] == [1, 2, 3] and 3033 in ids and (3156 in ids or 3139 in ids) and 3102 not in ids and len(ids) == 6
+    assert next(p for p in path if p["id"] == 3033)["swap"].startswith("Soraka e Aatrox")
+    # se um item comum do campeão já resolve, usa ele em vez do de reserva
+    path = gb.adapt_items([1, 2, 3], [4, 3139, 5], n, "Marksman", db)
+    assert 3139 in [p["id"] for p in path] and 3156 not in [p["id"] for p in path]
+    # bota nunca entra no lugar de item
+    assert 3047 not in [p["id"] for p in gb.adapt_items([1, 2, 3], [3047, 4, 5, 6], [], "Marksman", db)]

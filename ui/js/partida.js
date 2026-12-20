@@ -196,14 +196,16 @@ async function fetchGameBuild(key){
 }
 function gameBuildHtml(r){
   if(!r || !r.ok) return "";
-  const path = b => `<div class="items path">${b.items.map((it,i)=>(i?'<span class="arrow">›</span>':"")+itemPic(it)).join("")}${b.boots?`<span class="arrow">+</span>${itemPic(b.boots)}`:""}</div>`;
+  const path = (items, boots) => `<div class="items path">${items.map((it,i)=>(i?'<span class="arrow">›</span>':"")+`<span class="gb-it${it.swap?" sw":""}">${itemPic(it)}</span>`).join("")}${boots?`<span class="arrow">+</span>${itemPic(boots)}`:""}</div>`;
   const foot = b => `<div class="sb-foot">${b.rune?smallIcon("rune",b.rune.id,b.rune.name,"si")+`<span>${esc(b.rune.name)}</span>`:""}${b.spells.map(x=>smallIcon("spell",x.id,x.name,"si")).join("")}<span>${esc(b.spells.map(x=>x.name).join(" e "))}</span></div>`;
-  const o = r.other;
+  const f = r.form, o = f && f.other;
+  const swaps = r.swaps||[];
   return `<h4><span>Build para este jogo${r.enemies<5?` <small class="rp-sub">(${r.enemies} de 5 inimigos)</small>`:""}</span></h4>
-    <div class="gb-name"><b>${esc(r.label)}</b><small>${String(r.win).replace(".",",")}% de vitória em ${Number(r.games).toLocaleString("pt-BR")} partidas dos melhores jogadores${r.changed?" · não é a mais jogada":""}</small></div>
-    ${path(r)}${foot(r)}
-    <ul class="gr-why">${r.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>
-    ${o?`<details class="gb-other"><summary>${o.why?`Por que não ${esc(o.label)}: ${esc(o.why)}`:`A outra opção: ${esc(o.label)}`}</summary>${path(o)}${foot(o)}</details>`:""}`;
+    ${f?`<div class="gb-name"><b>${esc(f.label)}</b><small>${String(f.win).replace(".",",")}% de vitória em ${Number(f.games).toLocaleString("pt-BR")} partidas dos melhores jogadores${f.changed?" · não é a mais jogada":""}</small></div>`:""}
+    ${path(r.path||[], r.boots&&r.boots.id?r.boots:null)}${f?foot(f):""}
+    <ul class="gr-why">${f?f.why.map(w=>`<li>${esc(w)}</li>`).join(""):""}${swaps.map(x=>`<li><b>${esc(x.name)}</b>: ${esc(x.why)}</li>`).join("")}${r.boots&&r.boots.id&&r.boots.key!=="build"?`<li>${esc(r.boots.why)}</li>`:""}
+      ${!f&&!swaps.length?`<li>Nada no time inimigo pede item diferente: fica o caminho mais comprado.</li>`:""}</ul>
+    ${o?`<details class="gb-other"><summary>${o.why?`Por que não ${esc(o.label)}: ${esc(o.why)}`:`A outra opção: ${esc(o.label)}`}</summary>${path(o.items)}${foot(o)}</details>`:""}`;
 }
 async function loadGameBuilds(){
   for(const box of document.querySelectorAll(".game-build")){

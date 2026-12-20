@@ -533,40 +533,72 @@ class RecomendacaoMixin:
         return {"ok": True, **res, "page": self._decorate(res["page"]), "enemies": len(enemies)}
 
     def game_build(self, champ, pos, allies=(), enemies=()):
-        """Build para esta partida quando o campeão tem caminhos diferentes (ex.: Kayn azul ou vermelho),
-        olhando os dois times, com o porquê (ver gamebuild.py)."""
+        """Build para esta partida, olhando os dois times, com o porquê (ver gamebuild.py): o caminho certo
+        quando o campeão tem mais de um (ex.: Kayn azul ou vermelho) e os itens que o time inimigo pede."""
         cid = self._id(champ)
         pos = core.POS_ALIASES.get(pos, pos)
         if cid is None:
             return {"ok": False}
+        prof = self._profiles() or {}
+        prof_of = lambda n: prof.get(self._id(n)) if self._id(n) is not None else None
+        name = self._canon(champ)
+        enemies = [self._canon(e) for e in enemies or [] if e]
+        allies = [self._canon(x) for x in allies or [] if x and core.norm(x) != core.norm(champ)]
+        if not enemies:
+            return {"ok": False}
+        # 1) o caminho (só para quem tem estilos bem diferentes nas builds dos melhores jogadores)
         d = self._shared("builds")
         rows = ((d or {}).get("champions") or {}).get(str(cid), {}).get("builds") or []
         mine = [b for b in rows if self.STYLE_POS.get(b.get("pos"), b.get("pos")) == pos]
         if not mine and pos not in opgg.POS_OPGG:  # sem rota: a rota mais jogada do campeão
             top = max(rows, key=lambda b: b.get("games", 0), default=None)
             mine = [b for b in rows if top and b.get("pos") == top.get("pos")]
-        prof = self._profiles() or {}
-        prof_of = lambda n: prof.get(self._id(n)) if self._id(n) is not None else None
-        name = self._canon(champ)
-        enemies = [self._canon(e) for e in enemies or [] if e]
-        allies = [self._canon(x) for x in allies or [] if x and core.norm(x) != core.norm(champ)]
         res = gamebuild.choose(name, mine, gamebuild.context(enemies, allies + [name], prof_of))
-        if not res:
+        # 2) os itens: os principais do caminho e, depois, o que o time inimigo pede
+        page = None
+        if pos in opgg.POS_OPGG:
+            try:
+                page = self._opgg.champion_page(cid, pos)
+            except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError):
+                page = None
+        ids = lambda lst: [i.get("id") for e in lst or [] for i in e.get("items") or [] if i.get("id")]
+        core_ids = ids((page or {}).get("core_list", [])[:1])
+        options = []
+        for k in ("fourth_list", "fifth_list", "sixth_list", "last_list", "core_list"):
+            options += [i for i in ids((page or {}).get(k)) if i not in options]
+        me = prof.get(cid) or {}
+        tags = me.get("tags") or ["Fighter"]
+        cls = next((t for t in tags if t in gamebuild.NEED_ITEMS["mr"]), "Fighter")
+        if res:
+            cls = gamebuild.STYLE_CLASS.get(res["style"], cls)
+            core_ids = list(res["build"].get("items") or [])[:3]
+            options = [i for i in res["build"].get("items") or [] if i not in core_ids] + options
+        if not core_ids and not res:
             return {"ok": False}
+        squishy = not me.get("frontline") and cls in ("Marksman", "Mage", "Assassin", "Support")
+        need_list = gamebuild.needs(enemies, prof_of, {"cls": cls, "squishy": squishy})
+        tree = self._item_tree() or {}
+        path = gamebuild.adapt_items(core_ids, options, need_list, cls, tree)
         names = self._items_info() or {}
+        nm = lambda i: names.get(i) or (tree.get(i) or {}).get("name") or str(i)
         runes, spells = self._extras.get("runes", {}), self._extras.get("spells", {})
+        boots = self._boots_vs(enemies, (res["build"].get("boots") if res else None))
 
         def view(b):
-            item = lambda i: {"id": i, "name": names.get(i) or str(i)}
             rk = runes.get(b.get("rune")) or {}
-            return {"items": [item(i) for i in b.get("items") or [] if not names or i in names],
-                    "boots": item(b["boots"]) if b.get("boots") and (not names or b["boots"] in names) else None,
+            return {"items": [{"id": i, "name": nm(i)} for i in b.get("items") or [] if not names or i in names],
                     "rune": {"id": b["rune"], "name": rk.get("name", "")} if b.get("rune") else None,
                     "spells": [{"id": x, "name": (spells.get(x) or {}).get("name", "")} for x in b.get("spells") or []],
                     "games": b.get("games", 0), "win": round(b.get("win", 0) * 100, 1)}
-        return {"ok": True, "champ": name, "label": res["label"], "style": res["style"], "why": res["why"],
-                "changed": res["changed"], "enemies": res["enemies"], **view(res["build"]),
-                "other": {"label": res["other"]["label"], "why": res["other"]["why"], **view(res["other"]["build"])}}
+        out = {"ok": True, "champ": name, "enemies": len(enemies),
+               "path": [{"id": p["id"], "name": nm(p["id"]), "swap": p["swap"]} for p in path],
+               "swaps": [{"id": p["id"], "name": nm(p["id"]), "why": p["swap"]} for p in path if p["swap"]],
+               "boots": boots, "form": None}
+        if res:
+            out["form"] = {"label": res["label"], "style": res["style"], "why": res["why"], "changed": res["changed"],
+                           **view(res["build"]),
+                           "other": {"label": res["other"]["label"], "why": res["other"]["why"], **view(res["other"]["build"])}}
+        return out
 
     # ---- seu grupo (duo/squad) -------------------------------------------------
     def _friend_games(self, puuid):

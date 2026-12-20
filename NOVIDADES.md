@@ -1,6 +1,8 @@
 ## Novidades da versão 6.1.0
 
 - **Build para este jogo:** para campeões com caminhos de build bem diferentes, o programa escolhe o caminho pelo time inimigo e diz por quê. Exemplo: Kayn vermelho (Rhaast, lutador) contra Illaoi, Sion e Darius, e Kayn azul (Assassino das Sombras) contra um time de atiradores e magos frágeis. Vale também para outros campeões com mais de um estilo forte (lutador ou tanque, AP ou AD, letalidade).
+- **Itens contra o time inimigo, para todos os campeões:** a build não é mais sempre a mesma. Os itens principais ficam, e os seguintes mudam conforme quem está do outro lado: corte de cura contra quem se cura muito (Soraka, Aatrox, Illaoi...), resistência mágica contra 3 ou mais de dano mágico, armadura contra 4 ou mais de dano físico, penetração contra várias linhas de frente e item de proteção contra assassinos. Os itens trocados ficam destacados, cada um com o motivo, e a bota também segue o time inimigo.
+- A build automática da partida e da janelinha por cima do jogo também troca esses itens.
 - Aparece na seleção de campeões (no campeão sugerido e no que você escolheu) e na partida em andamento, com os itens, a runa, os feitiços e por que não a outra opção.
 
 ## Novidades da versão 6.0.6
