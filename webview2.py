@@ -114,3 +114,44 @@ def preparar(settings):
     core.log.info("WebView2 fora do registro; usando a pasta %s", pasta)
     settings["WEBVIEW2_RUNTIME_PATH"] = pasta
     return pasta
+
+
+# ----------------------------------------------------------------------------
+# Janela escura: o WebView2 abre mas não desenha a página
+# ----------------------------------------------------------------------------
+# Em Windows customizados o processo de vídeo do WebView2 às vezes não sobe (drivers ou serviços
+# removidos) e a janela fica só com a cor de fundo. Sem aceleração de vídeo ele desenha normalmente.
+SEM_GPU_ARG = "--sem-gpu"
+SEM_GPU_ARQUIVO = "webview_sem_gpu"
+ESPERA_PAGINA = 25  # segundos para a página carregar antes de tentar o modo sem aceleração
+ARGS_PADRAO = "--disable-features=ElasticOverscroll --allow-file-access-from-files"
+ARGS_SEM_GPU = "--disable-gpu --disable-gpu-compositing"
+
+
+def _marca_sem_gpu():
+    import core
+    return os.path.join(core.data_dir(), SEM_GPU_ARQUIVO)
+
+
+def modo_sem_gpu(argv):
+    """True se esta abertura deve ser sem aceleração (pedido na linha de comando ou já decidido antes)."""
+    return SEM_GPU_ARG in argv or os.path.exists(_marca_sem_gpu())
+
+
+def aplicar_sem_gpu(environ):
+    """Liga o modo sem aceleração para o WebView2 (vale para o processo e os filhos)."""
+    environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = f"{ARGS_PADRAO} {ARGS_SEM_GPU}"
+
+
+def lembrar_sem_gpu():
+    try:
+        with open(_marca_sem_gpu(), "w", encoding="utf-8") as f:
+            f.write("a página não carregou com aceleração de vídeo\n")
+    except OSError:
+        pass
+
+
+def comando_reabrir(argv, executavel, congelado):
+    """Linha de comando para abrir o programa de novo no modo sem aceleração."""
+    args = [a for a in argv[1:] if a != SEM_GPU_ARG] + [SEM_GPU_ARG]
+    return [executavel] + args if congelado else [executavel, os.path.abspath(argv[0])] + args

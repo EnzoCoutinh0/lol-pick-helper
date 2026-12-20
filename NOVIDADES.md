@@ -1,3 +1,8 @@
+## Novidades da versão 6.0.5
+
+- Corrigida a janela que abria toda escura em alguns Windows customizados: se a página não carregar em 25 segundos, o programa reabre sozinho sem aceleração de vídeo e passa a abrir sempre assim nesse PC.
+- Os erros do WebView2 agora ficam registrados no log.txt.
+
 ## Novidades da versão 6.0.4
 
 - Abre em Windows customizados (Tiny11, Atlas, ReviOS e parecidos) que apagam o registro do WebView2: o programa agora acha o WebView2 pela pasta.
