@@ -66,6 +66,7 @@ function show(view){
   if(view==="exotic") renderExotic();
   if(view==="settings") renderPrefs();
   if(view==="provids") renderProVideos();
+  if(view==="train") renderTrain();
   if(view==="compare"){ if(!S.cmp.a && !S.cmp.b) S.cmp.pos = S.poolPos; renderCompareControls(); if(!$("cmpOut").innerHTML) runCompare(); }
   document.querySelectorAll(".nav").forEach(b => b.dataset.view===view ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id==="v-"+view));

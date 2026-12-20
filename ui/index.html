@@ -50,6 +50,9 @@
     <button class="nav" data-view="modes">
       <svg class="ic ic-modes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="md-cup" d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8.5 20h7M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path class="md-spark" d="M12 1.5v1.2M18.5 3.5l-.8.8M5.5 3.5l.8.8"/></svg>
       <span class="tip">ARAM e Arena</span></button>
+    <button class="nav" data-view="train">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="7" r="3.5"/><path d="M3.5 20.5 11 13"/><path d="M13.5 10.5l1.2-1.2"/><path d="M3.5 20.5h3.5M3.5 20.5V17"/></svg>
+      <span class="tip">Treino de skillshots</span></button>
     <button class="nav" data-view="history">
       <svg class="ic ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path class="k-min" d="M12 12V6.5"/><path class="k-hour" d="M12 12l3 2"/></svg>
       <span class="tip">Histórico</span></button>
@@ -121,6 +124,12 @@
         <div class="seg" id="modesCls" role="group" aria-label="Classe"></div>
         <input class="inp" id="modesQ" placeholder="Procurar campeão" aria-label="Procurar campeão"></div>
       <div id="modesOut"></div>
+    </section>
+
+    <!-- TREINO DE SKILLSHOTS -->
+    <section class="view" id="v-train" aria-label="Treino de skillshots">
+      <div class="view-head"><div><h1>Treino de skillshots</h1><p>Treine a mira contra alvos que andam e desviam, ou treine fugir de ataques marcados no chão.</p></div></div>
+      <div id="trainOut"></div>
     </section>
 
     <!-- JOGADOR -->
@@ -413,6 +422,7 @@
 <script src="js/paginas.js"></script>
 <script src="js/comunidade.js"></script>
 <script src="js/configuracoes.js"></script>
+<script src="js/treino.js"></script>
 <script src="js/fundo3d.js"></script>
 <script src="js/animacoes.js"></script>
 </body>

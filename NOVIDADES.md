@@ -1,3 +1,10 @@
+## Novidades da versão 6.2.2
+
+- Nova tela **Treino de skillshots**, com dois modos e três dificuldades:
+  - **Acertar:** 60 segundos para acertar bonecos que andam, mudam de direção e, no Médio e no Difícil, tentam desviar. Q (ou clique) lança uma linha rápida e W faz um impacto no chão que cai depois de meio segundo.
+  - **Desviar:** ataques aparecem marcados no chão antes de sair. Ande com o botão direito, use D ou F para um salto curto e aguente o máximo que puder com 3 vidas.
+- Guarda o seu recorde em cada modo e dificuldade.
+
 ## Novidades da versão 6.2.1
 
 - Corrigida a janela de escolher campeão (no simulador e nas outras telas), que saía cortada para a esquerda em monitores menores.

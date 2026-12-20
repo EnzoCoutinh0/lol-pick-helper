@@ -38,6 +38,7 @@ O programa **só sugere**: não escolhe, não bane, não trava campeões e não 
 - Monta a lista dos seus campeões sozinho a partir do seu Riot ID, com estrelas calculadas pelo seu desempenho.
 - Comparar qualquer confronto e página completa de cada campeão (runas, feitiços, habilidades, itens, counters e duplas).
 - Temas de cores, arte de fundo com qualquer skin de qualquer campeão e o tema **Cores da skin**, que usa as cores da arte escolhida.
+- **Treino de skillshots:** minigame para treinar a mira contra alvos que desviam e para treinar desviar de ataques marcados no chão.
 - Modo compacto para deixar ao lado do cliente, sons e atalhos.
 
 ## Instalar
