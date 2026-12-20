@@ -1,0 +1,116 @@
+"""
+Confere, antes de abrir a janela, se o Windows tem o que a interface precisa.
+
+A interface roda no Microsoft Edge WebView2, carregado pelo .NET Framework 4.6.2 ou mais novo.
+O pywebview só procura o WebView2 nas chaves de registro do EdgeUpdate. Windows customizados
+(Tiny11, Atlas, ReviOS e parecidos) costumam apagar essas chaves, ou o WebView2 inteiro; aí o
+pywebview cai no motor antigo do Internet Explorer e a janela abre em branco ou quebrada.
+
+Aqui o WebView2 também é procurado pela pasta. Se ele existe mas não está no registro, o caminho
+é passado direto para o pywebview. Se não existe, ou se falta o .NET, a janela não é aberta e o
+programa explica o que instalar.
+"""
+import glob
+import os
+import platform
+
+RUNTIME_KEYS = (
+    "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",  # WebView2 Runtime
+    "{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}",  # Beta
+    "{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}",  # Dev
+    "{65C35B14-6C1D-4122-AC46-7148CC9D6497}",  # Canary
+)
+MIN_VERSION = (86, 0, 622, 0)   # o mínimo que o pywebview aceita
+NET_462 = 394802                # valor "Release" do .NET Framework 4.6.2
+EXE = "msedgewebview2.exe"
+
+
+class Falta(Exception):
+    """Falta um componente do Windows. `componente` é "webview2" ou "dotnet"."""
+
+    def __init__(self, componente, detalhe=""):
+        super().__init__(f"{componente} ausente {detalhe}".strip())
+        self.componente = componente
+
+
+def _versao(texto):
+    try:
+        return tuple(int(p) for p in str(texto).split("."))
+    except ValueError:
+        return ()
+
+
+def _reg_valor(raiz, caminho, nome):
+    import winreg
+    try:
+        with winreg.OpenKey(getattr(winreg, raiz), caminho) as k:
+            return winreg.QueryValueEx(k, nome)[0]
+    except OSError:
+        return None
+
+
+def dotnet_release():
+    """Valor "Release" do .NET Framework 4.x instalado (0 se não houver)."""
+    v = _reg_valor("HKEY_LOCAL_MACHINE", r"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full", "Release")
+    return v if isinstance(v, int) else 0
+
+
+def registro_ok():
+    """True se o WebView2 está nas mesmas chaves de registro que o pywebview lê."""
+    x86 = platform.machine() == "x86"
+    for chave in RUNTIME_KEYS:
+        for raiz in ("HKEY_CURRENT_USER", "HKEY_LOCAL_MACHINE"):
+            if x86 or raiz == "HKEY_CURRENT_USER":
+                caminho = rf"SOFTWARE\Microsoft\EdgeUpdate\Clients\{chave}"
+            else:
+                caminho = rf"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{chave}"
+            if _versao(_reg_valor(raiz, caminho, "pv")) >= MIN_VERSION:
+                return True
+    return False
+
+
+def _bases():
+    env = os.environ
+    bases = []
+    # versão fixa colocada ao lado do programa (pasta WebView2)
+    import core
+    bases.append(core.resource_path("WebView2"))
+    for var in ("ProgramFiles(x86)", "ProgramFiles", "ProgramW6432", "LOCALAPPDATA"):
+        if env.get(var):
+            bases.append(os.path.join(env[var], "Microsoft", "EdgeWebView", "Application"))
+    return bases
+
+
+def pasta_runtime(bases=None):
+    """Pasta com o msedgewebview2.exe mais novo encontrado no disco, ou None."""
+    achadas = []
+    for base in (bases if bases is not None else _bases()):
+        if os.path.isfile(os.path.join(base, EXE)):
+            achadas.append(((999,), base))  # versão fixa: a própria pasta já é o runtime
+        for exe in glob.glob(os.path.join(glob.escape(base), "*", EXE)):
+            pasta = os.path.dirname(exe)
+            v = _versao(os.path.basename(pasta))
+            if v >= MIN_VERSION:
+                achadas.append((v, pasta))
+    return max(achadas)[1] if achadas else None
+
+
+def preparar(settings):
+    """
+    Confere o Windows antes de abrir a janela. Levanta Falta se não der para abrir.
+    Devolve a pasta do WebView2 usada (None quando o registro já basta).
+    """
+    import core
+    if os.name != "nt":
+        return None
+    release = dotnet_release()
+    if release < NET_462:
+        raise Falta("dotnet", f"(release {release})")
+    if registro_ok():
+        return None
+    pasta = pasta_runtime()
+    if not pasta:
+        raise Falta("webview2", "(nem no registro nem nas pastas de costume)")
+    core.log.info("WebView2 fora do registro; usando a pasta %s", pasta)
+    settings["WEBVIEW2_RUNTIME_PATH"] = pasta
+    return pasta
