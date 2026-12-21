@@ -388,22 +388,23 @@ class PaginasMixin:
         cache = getattr(self, "_abil_cache", None)
         if cache is None:
             cache = self._abil_cache = {}
-        if alias in cache:
-            return cache[alias]
+        code = self.LANGS.get(self._cfg.get("lang", "pt"), "pt_BR")  # nomes das habilidades no idioma da tela
+        if (code, alias) in cache:
+            return cache[(code, alias)]
         path = os.path.join(core.data_dir(), "abilities.json")
         try:
             with open(path, encoding="utf-8") as f:
                 disk = json.load(f)
         except (OSError, ValueError):
             disk = {}
-        key = f"{self._dd_version}:{alias}"
+        key = f"{self._dd_version}:{alias}" + ("" if code == "pt_BR" else f":{code}")
         disk = {k: v for k, v in disk.items() if k.startswith(f"{self._dd_version}:")}  # só o patch atual
         if key in disk:
-            cache[alias] = disk[key]
+            cache[(code, alias)] = disk[key]
             return disk[key]
         out = {}
         try:
-            url = f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/champion/{alias}.json"
+            url = f"{core.DDRAGON}/cdn/{self._dd_version}/data/{code}/champion/{alias}.json"
             c = (sources.http_get(url, timeout=10).get("data") or {}).get(alias) or {}
             for k, s in zip("QWER", c.get("spells") or []):
                 out[k] = {"name": s.get("name"), "img": f"{core.DDRAGON}/cdn/{self._dd_version}/img/spell/{s['image']['full']}"}
@@ -415,7 +416,7 @@ class PaginasMixin:
                 core._write_json(path, disk)
             except OSError:
                 core.log_swallowed()
-            cache[alias] = out
+            cache[(code, alias)] = out
         except (urllib.error.URLError, OSError, ValueError, KeyError):
             core.log_swallowed()  # sem internet: não guarda o vazio, tenta de novo na próxima vez
         return out

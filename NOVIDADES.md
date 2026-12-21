@@ -1,3 +1,8 @@
+## Novidades da versão 6.2.1
+
+- Corrigida a janela de escolher campeão (no simulador e nas outras telas), que saía cortada para a esquerda em monitores menores.
+- Tradução em inglês e espanhol mais completa: botões e títulos de uma palavra só ("Habilidades", "Fechar", "Jogador"...) agora são traduzidos, os nomes das habilidades vêm no idioma escolhido e nomes como "Fogo de Raposa" não são mais traduzidos pela metade.
+
 ## Novidades da versão 6.2.0
 
 - **Visual novo "noite hextech":** fundo azul-tinta com verde-água e latão, painéis de vidro e uma animação própria para cada ícone do menu. A barra lateral agora cabe em janelas baixas.

@@ -32,10 +32,13 @@
     if(I.cache.has(key)) return I.cache.get(key);
     let out = I.dict[key] || null;
     if(!out && /[A-Za-zÀ-ú]/.test(key)){
-      for(const [re, t] of I.pats){
+      for(const [re, t, lit] of I.pats){
         const m = re.exec(key);
         // as partes que mudam são números e nomes, não frases: evita traduzir pedaços de texto sem tradução
-        if(m && m.slice(1).every(g => g.length <= 40 && g.split(" ").length <= 5)){ let i = 1; out = t.replace(/\{\}/g, () => m[i++] ?? ""); break; }
+        // padrão com pouco texto fixo ("{} de {}", "{} e {}") só vale com números ou nomes conhecidos:
+        // senão "Fogo de Raposa" virava "Fogo of Raposa"
+        if(m && m.slice(1).every(g => g.length <= 40 && g.split(" ").length <= 5 && (lit >= 6 || /\d/.test(g) || I.dict[g.trim()]))){
+          let i = 1; out = t.replace(/\{\}/g, () => { const g = m[i++] ?? ""; return I.dict[g.trim()] || g; }); break; }
       }
     }
     if(I.cache.size > 20000) I.cache.clear();
