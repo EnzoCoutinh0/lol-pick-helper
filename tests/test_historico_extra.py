@@ -31,3 +31,27 @@ def test_csv_com_ponto_e_virgula():
     linhas = history_csv([_row("win", followed=True)]).splitlines()
     assert linhas[0].startswith("Data;Rota;Recomendado")
     assert ";Ahri;Ahri;Zed;sim;Vitória;5/2/7;210;30" in linhas[1]
+
+
+def _jogo(ts, win, queue=420, mates=()):
+    return {"ts": ts, "win": win, "queue": queue, "k": 5, "d": 2, "a": 5, "cs": 180, "dur": 1800, "champ": 1, "pos": "middle",
+            "mates": [{"puuid": p, "name": p + "#BR1"} for p in mates]}
+
+
+def test_filtro_de_fila_e_duo():
+    import mymatches
+    jogos = [_jogo(1, True, 420, ["amigo"]), _jogo(2, True, 420, ["amigo"]), _jogo(3, False, 480, ["amigo"]), _jogo(4, False, 400)]
+    assert len(mymatches.filter_queue(jogos, "ranked")) == 2
+    assert len(mymatches.filter_queue(jogos, None)) == 4
+    d = mymatches.duo_split(jogos)
+    assert d["with"] == {"games": 3, "wr": 67} and d["solo"] == {"games": 1, "wr": 0} and d["names"] == ["amigo"]
+
+
+def test_resumo_da_semana():
+    import datetime
+    import time
+    import mymatches
+    agora = time.mktime(datetime.datetime(2026, 12, 23, 12).timetuple())  # quarta-feira
+    jogos = [_jogo(agora - 3600, True), _jogo(agora - 7 * 86400, False)]
+    w = mymatches.week_summary(jogos, now=agora)
+    assert w["this"]["games"] == 1 and w["this"]["wr"] == 100 and w["last"]["games"] == 1 and w["last"]["wr"] == 0

@@ -172,8 +172,8 @@ class ClienteMixin:
             return {"ok": False, "msg": f"Não consegui salvar o arquivo ({e.__class__.__name__})."}
         return {"ok": True, "path": path, "rows": len(every)}
 
-    def my_evolution(self, champ=None, pos=None, refresh=False):
-        """Análise individual das suas partidas (lidas do cliente do LoL)."""
+    def my_evolution(self, champ=None, pos=None, refresh=False, queue=None):
+        """Análise individual das suas partidas (lidas do cliente do LoL). queue: "ranked", "normal" ou "swiftplay"."""
         games = self._mm.games()
         if refresh or (not games and not self._mm.busy) or time.time() - self._mm.data.get("t", 0) > 1800:
             self._sync_matches()
@@ -182,6 +182,7 @@ class ClienteMixin:
             games = [g for g in games if name(g["champ"]) == champ]
         if pos:
             games = [g for g in games if g["pos"] == pos]
+        games = mymatches.filter_queue(games, queue)
         pool_ids = [i for i in (self._id(c["champ"]) for l in self._cfg["pool"].values() for c in l) if i is not None]
         stats_ = (self._opgg.cache.get("meta_stats") or {}).get("data") or {}
         tiers = {}

@@ -7,7 +7,7 @@ $("histTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-ht]
   if(b.dataset.ht==="evo") renderEvo();
   if(b.dataset.ht==="patch") loadPatches();
   if(b.dataset.ht==="an") renderAnalysis(); });
-S.evo={champ:"",pos:""};
+S.evo={champ:"",pos:"",queue:""};
 async function renderEvo(){
   const box=$("evoOut"); box.innerHTML='<p class="rp-sub"><span class="spin"></span>Montando o gráfico…</p>';
   let r; try{ r=await api("get_evolution", S.evo.champ||null, S.evo.pos||null); }catch(e){ box.innerHTML=`<p class="rp-sub">${esc(String(e))}</p>`; return; }
@@ -19,14 +19,16 @@ async function renderEvo(){
       ${r.weeks.map((w,i)=>`<rect x="${x(i)-9}" y="${yG(w.games)}" width="18" height="${H-P-yG(w.games)}" rx="3" class="bar"><title>${w.games} partidas</title></rect>`).join("")}
       <path d="${line}" class="ln"/>${r.weeks.map((w,i)=>`<circle cx="${x(i)}" cy="${yW(w.wins/w.games)}" r="4.5" class="pt"><title>Semana de ${w.week}: ${Math.round(w.wins/w.games*100)}% em ${w.games} partidas</title></circle><text x="${x(i)}" y="${H-P+16}" class="ax" text-anchor="middle">${w.week}</text>`).join("")}
     </svg>` : '<p class="rp-sub">Ainda não há partidas suficientes para esse filtro.</p>';
-  let m; try{ m=await api("my_evolution", S.evo.champ||null, S.evo.pos||null); }catch(e){ m={games:0}; }
+  let m; try{ m=await api("my_evolution", S.evo.champ||null, S.evo.pos||null, false, S.evo.queue||null); }catch(e){ m={games:0}; }
   const champsOpt=[...new Set([...(m.champs||[]),...r.champions])].sort();
   box.innerHTML=`<div class="evo-f"><select class="inp" id="evoChamp"><option value="">Todos os campeões</option>${champsOpt.map(c=>`<option ${c===S.evo.champ?"selected":""}>${esc(c)}</option>`).join("")}</select>
-      <select class="inp" id="evoPos"><option value="">Todas as rotas</option>${POS.map(([p,l])=>`<option value="${p}" ${p===S.evo.pos?"selected":""}>${l}</option>`).join("")}</select></div>
+      <select class="inp" id="evoPos"><option value="">Todas as rotas</option>${POS.map(([p,l])=>`<option value="${p}" ${p===S.evo.pos?"selected":""}>${l}</option>`).join("")}</select>
+      <select class="inp" id="evoQueue" aria-label="Fila">${[["","Todas as filas"],["ranked","Ranqueada"],["normal","Normal"],["swiftplay","Dinâmica"]].map(([k,l])=>`<option value="${k}" ${k===S.evo.queue?"selected":""}>${l}</option>`).join("")}</select></div>
     ${myEvoHtml(m)}
     <div class="panel evo-p"${m&&m.games?" hidden":""}>${chart}<p class="rp-sub"><span class="lg op" style="background:var(--gold)"></span>Taxa de vitória por semana <span class="lg me" style="background:#2A4366"></span>partidas na semana. ${r.total} partidas no total (histórico do programa e últimas partidas do OP.GG).</p></div>`;
   $("evoChamp").onchange=e=>{ S.evo.champ=e.target.value; renderEvo(); };
   $("evoPos").onchange=e=>{ S.evo.pos=e.target.value; renderEvo(); };
+  $("evoQueue").onchange=e=>{ S.evo.queue=e.target.value; renderEvo(); };
 }
 function sparkHtml(rows, key, label, fmt){
   const pts=rows.filter(r=>r[key]!=null); if(pts.length<2) return "";
@@ -51,6 +53,13 @@ function myEvoHtml(m){
     ${card("Piores confrontos", m.worst.length?m.worst.map(x=>row(x,`<b class="bad-t">${x.losses} derrotas</b> em ${x.games} jogos contra`)).join(""):'<p class="rp-sub">Nenhum adversário de rota te venceu na maioria das vezes.</p>')}
     ${card("Vitória por rota", m.roles.map(r=>`<div class="ev-role"><span>${esc(r.label)}</span><i style="--w:${r.wr}%" class="${r.wr>=50?"good":"bad"}"></i><b>${r.wr}%</b><small>${r.games} jogos</small></div>`).join("")||'<p class="rp-sub">Sem rota registrada.</p>')}
     ${card("Para treinar", m.train.length?m.train.map(x=>row(x,`<small class="ev-why">${esc(x.why)}</small>`)).join(""):'<p class="rp-sub">Nada a destacar agora.</p>')}
+    ${weekCard(m.week, num)}
+    ${m.hours&&m.hours.length?card("Quando você joga melhor", m.hours.map(h=>`<div class="ev-role"><span>${esc(h.label)}</span><i style="--w:${h.wr}%" class="${h.wr>=50?"good":"bad"}"></i><b>${h.wr}%</b><small>${h.games} jogos</small></div>`).join("")
+      + (m.hours.length>1?`<p class="rp-sub">${(()=>{ const ok=m.hours.filter(h=>h.games>=5); if(ok.length<2) return "Jogue mais em horários diferentes para comparar."; const b=[...ok].sort((a,c)=>c.wr-a.wr)[0]; return `Você rende mais de ${b.label.toLowerCase()}.`; })()}</p>`:"")):""}
+    ${m.duo?card("Com e sem o seu duo", `<div class="ev-role"><span>Com ${esc(m.duo.names.join(", ")||"duo")}</span><i style="--w:${m.duo.with.wr||0}%" class="${(m.duo.with.wr||0)>=50?"good":"bad"}"></i><b>${m.duo.with.wr??"–"}%</b><small>${m.duo.with.games} jogos</small></div>
+      <div class="ev-role"><span>Sem duo</span><i style="--w:${m.duo.solo.wr||0}%" class="${(m.duo.solo.wr||0)>=50?"good":"bad"}"></i><b>${m.duo.solo.wr??"–"}%</b><small>${m.duo.solo.games} jogos</small></div>
+      <p class="rp-sub">Duo é quem esteve no seu time em 3 ou mais partidas.</p>`):""}
+    ${m.bestRole?card("Sua melhor rota", `<p class="ev-big"><b>${esc(m.bestRole.label)}</b> ${m.bestRole.wr}% em ${m.bestRole.games} jogos</p><p class="rp-sub">Pelos seus números, não pela rota que você mais joga.</p>`):""}
   </div>
   ${m.trend.length>=2?`<div class="panel ev-trend"><h3>Evolução por semana</h3><div class="sparks">${sparkHtml(m.trend,"kda","KDA",num)}${sparkHtml(m.trend,"csmin","Farm por minuto",num)}${sparkHtml(m.trend,"wr","Vitórias",v=>v+"%")}</div></div>`:""}`;
 }
@@ -880,4 +889,13 @@ async function renderCalendar(){
     <div class="cal"><div class="cal-days"><span>seg</span><span></span><span>qua</span><span></span><span>sex</span><span></span><span>dom</span></div>
       <div class="cal-body"><div class="cal-months" style="--n:${cols.length}">${months.map(([i,t])=>`<span style="grid-column:${i+1}">${esc(t)}</span>`).join("")}</div><div class="cal-grid">${cols.join("")}</div></div></div>
     <div class="cal-leg">Menos <i class="cal-c l0"></i><i class="cal-c l1"></i><i class="cal-c l2"></i><i class="cal-c l3"></i><i class="cal-c l4"></i> Mais · ${r.games} partidas em ${r.daysPlayed} dias</div>`;
+}
+
+/* resumo da semana: esta semana contra a passada */
+function weekCard(w, num){
+  if(!w || (!w.this.games && !w.last.games)) return "";
+  const t=w.this, l=w.last, d=(a,b,better)=>a==null||b==null?"":a===b?"":`<em class="${(a>b)===better?"good-t":"bad-t"}">${a>b?"▲":"▼"}</em>`;
+  const line=(lbl,a,b,f,better=true)=>`<div class="wk-r"><span>${lbl}</span><b>${a!=null?f(a):"–"} ${d(a,b,better)}</b><small>${b!=null?f(b):"–"}</small></div>`;
+  return `<div class="panel ev-c"><h3>Resumo da semana</h3><div class="wk-h"><span></span><small>esta</small><small>passada</small></div>
+    ${line("Partidas",t.games,l.games,v=>v)}${line("Vitórias",t.wr,l.wr,v=>v+"%")}${line("KDA",t.kda,l.kda,num)}${line("Farm por minuto",t.csmin,l.csmin,num)}</div>`;
 }

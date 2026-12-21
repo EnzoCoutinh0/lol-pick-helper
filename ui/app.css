@@ -2199,3 +2199,10 @@ body:has(#simDlg) .picker{z-index:95}body:has(#simDlg) #scrim.on{z-index:90}
 .sim-why{display:block;color:var(--muted);font-size:11.5px}.sim-sc{font:700 18px var(--display)}
 @media (max-width:640px){.sim-row{grid-template-columns:1fr}}
 .sim-slots{align-items:flex-start}.sim-s .face{flex:none}
+/* análise: resumo da semana e melhor rota */
+.wk-h,.wk-r{display:grid;grid-template-columns:1fr 90px 70px;gap:8px;align-items:baseline;font-size:13px;padding:4px 0}
+.wk-h small,.wk-r small{color:var(--muted);text-align:right}.wk-r b{text-align:right}.wk-r em{font-style:normal;font-size:11px}
+.wk-r{border-top:1px solid var(--hair)}
+.ev-big{margin:4px 0}.ev-big b{font:700 24px var(--display-hero);margin-right:8px}
+.evo-f{flex-wrap:wrap}
+.ev-big b{color:var(--parch)}

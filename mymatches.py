@@ -268,7 +268,70 @@ def evolution(games, champ_name, pool_ids=(), meta_tier=None):
         if b["games"] >= 5 and b["wr"] < 45:
             train.append({"id": b["id"], "name": b["name"], "why": f"Você joga bastante ({b['games']} jogos) mas vence {b['wr']}%: revise a build e os confrontos."})
     return {"games": len(games), "best": [b for b in best if b["wr"] >= 50][:5], "worst": worst[:5], "roles": role_rows,
-            "trend": trend, "train": train[:6], "champs": sorted({name(g["champ"]) for g in games if name(g["champ"])})}
+            "trend": trend, "train": train[:6], "champs": sorted({name(g["champ"]) for g in games if name(g["champ"])}),
+            "bestRole": next((r for r in sorted(role_rows, key=lambda r: -(r["wr"] - 50) * min(1, r["games"] / 10))
+                              if r["games"] >= 5), None),
+            "hours": by_hour(games), "duo": duo_split(games), "week": week_summary(games)}
+
+
+QUEUE_GROUPS = {"ranked": {420, 440}, "normal": {400, 430, 490}, "swiftplay": {480}}
+
+
+def filter_queue(games, kind):
+    """Só as partidas de um tipo de fila: "ranked", "normal" ou "swiftplay" (None = todas)."""
+    q = QUEUE_GROUPS.get(kind)
+    return [g for g in games if g.get("queue") in q] if q else list(games)
+
+
+HOUR_BLOCKS = (("Madrugada", 0, 6), ("Manhã", 6, 12), ("Tarde", 12, 18), ("Noite", 18, 24))
+
+
+def by_hour(games):
+    """Vitória por período do dia (hora local do PC): onde você rende mais."""
+    import datetime as _dt
+    out = []
+    for label, a, b in HOUR_BLOCKS:
+        gs = [g for g in games if a <= _dt.datetime.fromtimestamp(g["ts"]).hour < b]
+        if gs:
+            w = sum(1 for g in gs if g["win"])
+            out.append({"label": label, "games": len(gs), "wr": round(w / len(gs) * 100)})
+    return out
+
+
+def duo_split(games, min_games=3):
+    """Vitória com e sem o seu duo de costume (quem esteve no seu time em 3 ou mais partidas)."""
+    count = {}
+    for g in games:
+        for m in g.get("mates") or []:
+            if m.get("puuid"):
+                c = count.setdefault(m["puuid"], {"name": m.get("name") or "", "games": 0})
+                c["games"] += 1
+    duos = {k for k, v in count.items() if v["games"] >= min_games}
+    if not duos:
+        return None
+    withd = [g for g in games if any(m.get("puuid") in duos for m in g.get("mates") or [])]
+    solo = [g for g in games if g not in withd]
+    wr = lambda gs: round(sum(1 for g in gs if g["win"]) / len(gs) * 100) if gs else None
+    names = [count[k]["name"].split("#")[0] for k in sorted(duos, key=lambda k: -count[k]["games"]) if count[k]["name"]][:3]
+    return {"with": {"games": len(withd), "wr": wr(withd)}, "solo": {"games": len(solo), "wr": wr(solo)}, "names": names}
+
+
+def week_summary(games, now=None):
+    """Esta semana contra a passada: partidas, vitória, KDA e farm por minuto."""
+    import datetime as _dt
+    today = _dt.date.fromtimestamp(now or time.time())
+    monday = today - _dt.timedelta(days=today.weekday())
+    start = time.mktime(monday.timetuple())
+    prev = start - 7 * 86400
+
+    def agg(gs):
+        if not gs:
+            return {"games": 0}
+        k = sum(g["k"] for g in gs); d = sum(g["d"] for g in gs); a = sum(g["a"] for g in gs)
+        mins = sum(g["dur"] for g in gs) / 60 or 1
+        return {"games": len(gs), "wr": round(sum(1 for g in gs if g["win"]) / len(gs) * 100),
+                "kda": round((k + a) / max(1, d), 2), "csmin": round(sum(g["cs"] for g in gs) / mins, 1)}
+    return {"this": agg([g for g in games if g["ts"] >= start]), "last": agg([g for g in games if prev <= g["ts"] < start])}
 
 
 def calendar(stamps, now=None, days=182):
