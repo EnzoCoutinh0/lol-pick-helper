@@ -45,17 +45,18 @@
     g._y = top; anim(g, {y: top}, SPRING);
   };
 
-  /* ---------- 2. ícones da barra lateral: cada um com o seu gesto, discreto (dezenas de vezes por dia) ---------- */
-  const NAV_GESTURE = {live:{rotate:90}, pool:{scale:1.12}, player:{y:-2}, items:{rotate:-14}, cbuilds:{y:-2}, exotic:{rotate:72},
-    champs:{rotate:-8}, provids:{scale:1.12}, runes:{rotate:20}, compare:{rotate:12}, tft:{rotate:60}, modes:{y:-3},
-    history:{rotate:-60}, settings:{rotate:60}};
+  /* ---------- 2. ícones da barra lateral: cada um conta o que a tela faz (a abelha voa no TFT, a flecha bate no
+     escudo, a espada corta...). A animação é de CSS (.nav.play no app.css) e roda inteira uma vez por passada. ---------- */
+  const playIcon = nav => {
+    if(!full() || nav.classList.contains("play")) return;
+    nav.classList.add("play");
+    setTimeout(() => nav.classList.remove("play"), 1400);
+  };
+  window.playNavIcon = playIcon;
   document.querySelectorAll(".rail .nav").forEach(nav => {
-    const svg = nav.querySelector("svg"); if(!svg) return;
-    const g = NAV_GESTURE[nav.dataset.view] || {scale:1.1};
-    if(finePointer) M.hover(nav, () => {
-      if(full()) anim(svg, g, {type:"spring", visualDuration:0.3, bounce:0.25});
-      return () => anim(svg, {rotate:0, scale:1, y:0}, {type:"spring", visualDuration:0.3, bounce:0});
-    });
+    if(!nav.querySelector("svg")) return;
+    if(finePointer) nav.addEventListener("pointerenter", () => playIcon(nav));
+    nav.addEventListener("focus", () => { if(nav.matches(":focus-visible")) playIcon(nav); });
     M.press(nav, () => { if(full()) anim(nav, {scale:0.92}, {duration:0.1, ease:EASE_OUT});
       return () => anim(nav, {scale:1}, {type:"spring", visualDuration:0.25, bounce:0.3}); });
   });
