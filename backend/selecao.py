@@ -128,7 +128,8 @@ class SelecaoMixin:
         Lissandra Annie Morgana Lux Veigar Ashe Varus Leblanc Ahri Galio TwistedFate Taric Braum Nami Zyra Seraphine Neeko
         Vi JarvanIV Rammus Skarner Poppy Warwick XinZhao Hecarim Diana Kennen Orianna Syndra Swain Pantheon Renekton
         Gragas Nunu Volibear Shen Gnar KSante TahmKench Bard Pyke Fiddlesticks Xerath Zoe Vex Hwei Aurora Sett Nasus
-        Jax Irelia Riven Cassiopeia Karma Lulu Janna Milio Renata Yuumi Elise Rengar Zeri Jinx Caitlyn Sona Ivern Briar""".split())
+        Jax Irelia Riven Cassiopeia Karma Lulu Janna Milio Renata Yuumi Elise Rengar Zeri Jinx Caitlyn Sona Ivern Briar
+        Ambessa Mel MonkeyKing""".split())
 
     # itens contra time cheio de dano mágico (AP) ou físico (AD), por classe do seu campeão
     COUNTER_ITEMS = {

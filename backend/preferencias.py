@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 
 import webview
 
@@ -86,7 +87,9 @@ class PreferenciasMixin:
 
     BACKUP_KEYS = ("pool", "matchups", "weights", "riot_id", "region", "theme", "fx", "sound_vol", "bg_champ", "bg_skin",
                    "bg_skin_name", "skin_palette", "tft_saved", "hidden_auto", "auto_pool", "count_normals", "always_on_top",
-                   "assist_auto", "focus_on_select", "start_view", "update_notify", "hotkey", "hotkey_on")
+                   "assist_auto", "focus_on_select", "start_view", "update_notify", "hotkey", "hotkey_on", "lang",
+                   "tft_deck", "start_minimized", "assist_sections", "assist_compact", "arena_auto_build",
+                   "tft_shop_reader", "tft_auto_overlay", "tft_mark_game", "compact")
 
     def export_backup(self):
         """Salva a sua lista, os ajustes e as preferências num arquivo (sem chaves de API)."""
@@ -115,9 +118,22 @@ class PreferenciasMixin:
             settings = None
         if not isinstance(settings, dict):
             return {"ok": False, "msg": "Esse arquivo não é um backup do LoL Pick Helper."}
+        clean = {k: v for k, v in settings.items() if k in self.BACKUP_KEYS}
+        if "pool" in clean:
+            clean["pool"] = core.normalize_pool(clean["pool"])
+        for k in ("matchups", "weights", "skin_palette"):
+            if k in clean and not isinstance(clean[k], (dict, type(None))):
+                del clean[k]
+        if "hidden_auto" in clean and not isinstance(clean["hidden_auto"], list):
+            del clean["hidden_auto"]
         with self._lock:
-            self._cfg.update({k: v for k, v in settings.items() if k in self.BACKUP_KEYS})
+            self._cfg.update(clean)
             self._save()
+        # aplica na hora o que o backup mudou
+        self._start_hotkey()
+        self._prefetch()
+        if self._cfg.get("theme") == "skin":
+            threading.Thread(target=self._refresh_palette, daemon=True).start()
         return {"ok": True}
 
     def check_update_now(self):
@@ -138,6 +154,7 @@ class PreferenciasMixin:
         self._stats_stop.set()
         self._shop.stop()
         self.close_tft_overlay()
+        self.close_assist()  # senão a janelinha (e o processo) continuam abertos
         try:
             shop.shutdown_overlay()
         except Exception:

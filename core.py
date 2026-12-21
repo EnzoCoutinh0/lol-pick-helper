@@ -156,6 +156,14 @@ def log_tail(max_chars=6000):
     home = os.path.expanduser("~")
     if home and home not in ("~", "/"):
         text = text.replace(home, "%USERPROFILE%")
+    text = re.sub(r"RGAPI-[0-9a-fA-F-]{8,}", "RGAPI-<chave>", text)  # chave da Riot, se aparecer
+    try:
+        with open(config_path(), encoding="utf-8") as f:
+            rid = str(json.load(f).get("riot_id") or "")
+        if rid:
+            text = text.replace(rid, "<riot id>").replace(rid.split("#")[0], "<riot id>")
+    except (OSError, ValueError, AttributeError):
+        pass
     return re.sub(r"(?i)([a-z]:\\users\\)[^\\\s]+", r"\1<usuario>", text)
 
 
@@ -207,20 +215,20 @@ def load_config():
             cfg = json.load(f)
     except (OSError, ValueError):
         # arquivo corrompido: guarda uma cópia e recomeça do padrão
-        shutil.copyfile(path, path + ".corrompido")
+        shutil.copyfile(path, path + ".corrompido-" + time.strftime("%Y%m%d-%H%M%S"))
         with open(resource_path("default_config.json"), encoding="utf-8") as f:
             cfg = json.load(f)
 
-    pool = {}
-    for pos, champs in (cfg.get("pool") or {}).items():
-        key = POS_ALIASES.get(str(pos).lower())
-        if key:
-            pool.setdefault(key, []).extend(c if isinstance(c, dict) else {"champ": c} for c in champs)
-    cfg["pool"] = pool
+    if not isinstance(cfg, dict):  # arquivo válido, mas não é um objeto: recomeça do padrão
+        with open(resource_path("default_config.json"), encoding="utf-8") as f:
+            cfg = json.load(f)
+    cfg["pool"] = normalize_pool(cfg.get("pool"))
+    for k in SECRET_KEYS:
+        cfg[k] = unprotect_secret(cfg.get(k) or "")
     cfg.setdefault("matchups", {})
     cfg.setdefault("weights", {"comfort": 1.0, "matchup": 1.0})
     cfg.setdefault("install_dir", "")
-    cfg.setdefault("always_on_top", True)
+    cfg.setdefault("always_on_top", False)
     cfg.setdefault("api_key", "")
     cfg.setdefault("region", "br1")
     cfg.setdefault("riot_id", "")
@@ -244,8 +252,73 @@ def load_config():
     return cfg
 
 
+def normalize_pool(raw):
+    """Lista de campeões por rota num formato seguro: {rota: [{"champ": nome, ...}]}.
+    Aceita nomes soltos e rotas com apelidos (mid, adc, sup...); ignora o que não reconhece."""
+    pool = {}
+    for pos, champs in (raw.items() if isinstance(raw, dict) else ()):
+        key = POS_ALIASES.get(str(pos).lower())
+        if not key or not isinstance(champs, list):
+            continue
+        for c in champs:
+            e = dict(c) if isinstance(c, dict) else {"champ": c}
+            if isinstance(e.get("champ"), str) and e["champ"].strip():
+                try:
+                    e["comfort"] = max(1, min(5, float(e.get("comfort", 3))))
+                except (TypeError, ValueError):
+                    e["comfort"] = 3
+                pool.setdefault(key, []).append(e)
+    return pool
+
+
+def _dpapi(data, encrypt):
+    """Protege bytes com a conta do Windows (DPAPI): só o mesmo usuário no mesmo PC consegue abrir."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Blob(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+    buf = ctypes.create_string_buffer(data, len(data))
+    src, out = Blob(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))), Blob()
+    fn = ctypes.windll.crypt32.CryptProtectData if encrypt else ctypes.windll.crypt32.CryptUnprotectData
+    if not fn(ctypes.byref(src), None, None, None, None, 0x1, ctypes.byref(out)):  # CRYPTPROTECT_UI_FORBIDDEN
+        raise OSError("DPAPI recusou")
+    try:
+        return ctypes.string_at(out.pbData, out.cbData)
+    finally:
+        ctypes.windll.kernel32.LocalFree(out.pbData)
+
+
+SECRET_KEYS = ("api_key",)
+
+
+def protect_secret(text):
+    """Texto -> 'dpapi:...' no Windows (fora dele fica como está)."""
+    if not text or os.name != "nt":
+        return text
+    try:
+        return "dpapi:" + base64.b64encode(_dpapi(text.encode("utf-8"), True)).decode()
+    except Exception:
+        log_swallowed()
+        return text
+
+
+def unprotect_secret(text):
+    if not isinstance(text, str) or not text.startswith("dpapi:"):
+        return text
+    try:
+        return _dpapi(base64.b64decode(text[6:]), False).decode("utf-8")
+    except Exception:
+        log_swallowed()
+        return ""
+
+
 def save_config(cfg):
-    _write_json(config_path(), cfg, indent=2)
+    """Grava a configuração; a chave da Riot vai protegida pela conta do Windows."""
+    disk = dict(cfg)
+    for k in SECRET_KEYS:
+        disk[k] = protect_secret(disk.get(k) or "")
+    _write_json(config_path(), disk, indent=2)
 
 
 def load_champion_cache():
@@ -505,10 +578,45 @@ def _from_lockfile(install_dir):
     return None
 
 
+def process_running(exe):
+    """True se há um processo com esse nome (Windows, lista rápida sem abrir o PowerShell)."""
+    if os.name != "nt":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    class Entry(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("th32ProcessID", wintypes.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wintypes.DWORD),
+                    ("cntThreads", wintypes.DWORD), ("th32ParentProcessID", wintypes.DWORD),
+                    ("pcPriClassBase", ctypes.c_long), ("dwFlags", wintypes.DWORD), ("szExeFile", ctypes.c_wchar * 260)]
+    k32 = ctypes.windll.kernel32
+    k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    snap = k32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if not snap or snap == wintypes.HANDLE(-1).value:
+        return True  # não deu para listar: deixa o PowerShell decidir
+    try:
+        e = Entry()
+        e.dwSize = ctypes.sizeof(Entry)
+        ok = k32.Process32FirstW(snap, ctypes.byref(e))
+        while ok:
+            if e.szExeFile.lower() == exe.lower():
+                return True
+            ok = k32.Process32NextW(snap, ctypes.byref(e))
+        return False
+    finally:
+        k32.CloseHandle(snap)
+
+
 def _from_process():
     """Lê porta e senha da linha de comando do cliente (Windows)."""
     if os.name != "nt":
         return None
+    try:
+        if not process_running("LeagueClientUx.exe"):
+            return None  # cliente fechado: não abre o PowerShell à toa
+    except Exception:
+        log_swallowed()
     cmd = ["powershell", "-NoProfile", "-Command",
            "Get-CimInstance Win32_Process -Filter \"name='LeagueClientUx.exe'\" | "
            "Select-Object -ExpandProperty CommandLine"]
@@ -582,11 +690,18 @@ def parse_session(s, id2name):
     banned_ids.update(b for b in (bans.get("myTeamBans") or []) + (bans.get("theirTeamBans") or []) if isinstance(b, int))
     for group in s.get("actions") or []:
         for a in group or []:
-            if a.get("type") == "ban" and a.get("completed") and (a.get("championId") or 0) > 0:
+            if isinstance(a, dict) and a.get("type") == "ban" and a.get("completed") and (a.get("championId") or 0) > 0:
                 banned_ids.add(a["championId"])
+    # aliados que já travaram (ação de pick concluída): só esses tiram o campeão de você
+    done_cells = {a.get("actorCellId") for group in s.get("actions") or [] for a in group or []
+                  if isinstance(a, dict) and a.get("type") == "pick" and a.get("completed")}
+    ally_locked = [name(cid_of(p)) for p in my_team if isinstance(p, dict) and p.get("cellId") != me
+                   and cid_of(p) > 0 and p.get("cellId") in done_cells]
     my_action, my_locked, action_champ = None, False, 0
     for group in s.get("actions") or []:
         for a in group or []:
+            if not isinstance(a, dict):
+                continue
             if a.get("actorCellId") == me and a.get("isInProgress") and not a.get("completed"):
                 my_action = a.get("type")
             if a.get("actorCellId") == me and a.get("type") == "pick":
@@ -607,6 +722,7 @@ def parse_session(s, id2name):
         "position": mine.get("assignedPosition") or "",
         "enemies": enemies,
         "allies": allies,
+        "ally_locked": ally_locked,
         "ally_positions": {name(cid_of(p)): p.get("assignedPosition") or "" for p in my_team
                            if p.get("cellId") != me and cid_of(p) > 0},
         "banned": sorted(name(c) for c in banned_ids if isinstance(c, int) and c > 0),

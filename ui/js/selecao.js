@@ -36,7 +36,7 @@ async function poll(){
     if(S.startApplied === undefined){ S.startApplied = true; const v = st.startView;
       if(v && v!=="live" && st.phase!=="ChampSelect" && document.querySelector(`.nav[data-view="${v}"]`)) show(v); }
     if(S.lang === undefined){ S.lang = st.lang||"pt"; document.querySelectorAll("#langSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===S.lang)));
-      if(S.lang!=="pt"){ const names = await api("i18n_names", S.lang); I18N.start(S.lang, names); } }
+      if(S.lang!=="pt") api("i18n_names", S.lang).then(names=>I18N.start(S.lang, names)).catch(()=>I18N.start(S.lang, {})); }  // não segura a tela
     if(st.fx !== S.fx){ S.fx = st.fx; setFxLevel(st.fx); document.querySelectorAll("#fxSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.fx===st.fx))); }
     if(started && S.view!=="live") show("live");   // seleção começou: vai para a tela certa
     renderStatus(); fillForms(); renderView();

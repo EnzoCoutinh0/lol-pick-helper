@@ -428,13 +428,19 @@ class Provider:
                 self.error = None
             except OPGGError as e:
                 self.error = str(e)
-            except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError, IndexError) as e:
+            except (urllib.error.URLError, OSError) as e:
                 self.error = f"Sem conexão com o OP.GG ({e.__class__.__name__})."
+            except (ValueError, KeyError, TypeError, IndexError):
+                core.log_swallowed()
+                self.error = "O OP.GG mandou dados num formato inesperado. Tento de novo mais tarde."
             with self._lock:
                 if self._tasks and self._tasks[0] == task:
                     self._tasks.pop(0)
                 self.rev += 1
-                self._save()
+                # o cache inteiro vai para o disco no máximo a cada 5 s (e sempre no fim da fila)
+                if not self._tasks or time.time() - getattr(self, "_saved_at", 0) > 5:
+                    self._save()
+                    self._saved_at = time.time()
             if self.on_update:
                 try:
                     self.on_update()
@@ -575,7 +581,8 @@ class Provider:
             result = str((me.get("stats") or {}).get("result", "")).upper()
             if not pos or any(x in gtype for x in SKIP_GAME_TYPES) or me.get("champion_id") is None \
                     or result not in ("WIN", "LOSE", "LOSS"):  # remake ou resultado desconhecido: fora da conta
-                items[gid] = {"skip": True, "ts": g.get("created_at", "")}
+                with self._lock:
+                    items[gid] = {"skip": True, "ts": g.get("created_at", "")}
                 continue
             entry = {"ts": g.get("created_at", ""), "type": gtype, "champ": int(me["champion_id"]), "pos": pos,
                      "win": str((me.get("stats") or {}).get("result", "")).upper() == "WIN", "opp": None,
@@ -613,10 +620,12 @@ class Provider:
                     opp = next((p for p in players if p.get("team_key") != target.get("team_key")
                                 and str(p.get("position", "")).upper() == str(target.get("position", "")).upper()), None)
                     if opp and opp.get("champion_id") is not None:
-                        entry["opp"] = int(opp["champion_id"])
+                        with self._lock:
+                            entry["opp"] = int(opp["champion_id"])
             except OPGGError:
                 pass  # sem o adversário, a partida ainda conta para o campeão
-            entry.pop("need_opp", None)
+            with self._lock:
+                entry.pop("need_opp", None)
             time.sleep(0.15)
         with self._lock:
             if self.cache["games"].get("key") == key and any(v.get("need_opp") for v in self.cache["games"]["items"].values()):

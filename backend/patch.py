@@ -189,7 +189,7 @@ class PatchMixin:
                 pass
         age = time.time() - (st["data"] or {}).get("t", 0)
         fresh = st["data"] and ((st["data"].get("latest") == self._dd_version and age < 7 * 86400) or age < 12 * 3600)
-        if not fresh and not st["running"]:
+        if not fresh and not st["running"] and time.time() - st.get("fail", 0) > 600:  # falhou: espera 10 min
             st.update(running=True, done=0, error=None)
             threading.Thread(target=self._build_patch_history, daemon=True).start()
         data = st["data"] or {}
@@ -252,6 +252,7 @@ class PatchMixin:
                 json.dump(data, f, ensure_ascii=False)
         except (urllib.error.URLError, OSError, ValueError) as e:
             st["error"] = f"Não consegui baixar o histórico de patches ({e})."
+            st["fail"] = time.time()
         finally:
             st["running"] = False
 

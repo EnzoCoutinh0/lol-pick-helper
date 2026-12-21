@@ -72,7 +72,9 @@ class TelaMixin:
         banned = [self._canon(n) for n in s["banned"]]
         position = s["position"]
 
-        unavailable = {core.norm(n) for n in enemies + allies + banned}
+        # aliado que só marcou (sem travar) não tira o campeão de você
+        locked = [self._canon(n) for n in s.get("ally_locked", s["allies"])]
+        unavailable = {core.norm(n) for n in enemies + locked + banned}
         not_owned = []
         if s.get("owned"):
             owned = {self._id(n) for n in s["owned"]}
@@ -90,7 +92,7 @@ class TelaMixin:
         if mode in ("aram", "mayhem"):
             return self._compute_aram(s, cfg, mode, allies, ally_ids, names)
         if mode == "arena":
-            return self._compute_arena(s, cfg, allies, ally_ids, banned)
+            return self._compute_arena(s, cfg, allies, ally_ids, banned + enemies)
         stats_fn = None
         if source == "opgg":
             if position not in self._cfg["pool"] or not self._cfg["pool"].get(position):

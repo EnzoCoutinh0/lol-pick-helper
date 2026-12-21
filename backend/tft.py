@@ -422,7 +422,9 @@ class TftMixin:
                 win = shop.game_window()
                 self._game_found = bool(win)
                 playing = bool(win) or self._phase in ("InProgress", "GameStart", "Reconnect")
-                overlay_open = self._overlay_win is not None
+                # partida de outro modo (SR, ARAM, Arena) com a janela do TFT esquecida aberta: não lê a loja
+                other = bool(self._ingame) and (self._ingame or {}).get("mode") != "tft"
+                overlay_open = self._overlay_win is not None and not other
                 if playing and (overlay_open or self._tft_in_game):
                     self._tft_in_game = True
                 elif not playing and self._tft_in_game and not overlay_open:
@@ -437,7 +439,7 @@ class TftMixin:
             except Exception as e:
                 core.log_swallowed()
                 self._shop.state["error"] = f"Erro ao procurar o jogo: {e}"
-            self._stop.wait(2)
+            self._stop.wait(2 if self._game_found or self._tft_in_game else 5)  # sem jogo aberto: olha menos
 
     def _on_tft_start(self):
         try:

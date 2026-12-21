@@ -27,6 +27,9 @@ LEVEL_BOX = (0.115, 0.818, 0.175, 0.856)   # "Nv. 7", acima de Comprar EXP
 
 
 def _dpi_aware():
+    if getattr(_dpi_aware, "done", False):  # vale para o processo todo: basta uma vez
+        return
+    _dpi_aware.done = True
     import ctypes
     try:  # coordenadas em pixels reais mesmo com escala do Windows (125%, 150%...)
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
@@ -74,7 +77,7 @@ def game_window():
     _dpi_aware()
     u = ctypes.windll.user32
     hwnd = u.FindWindowW("RiotWindowClass", None) or u.FindWindowW(None, "League of Legends (TM) Client")
-    if not hwnd:
+    if not hwnd and core.process_running("League of Legends.exe"):  # só varre as janelas com o jogo aberto
         hwnd = _window_of_process("League of Legends.exe")
     if not hwnd or u.IsIconic(hwnd):
         return None

@@ -12,17 +12,21 @@ import core
 
 URL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 CS_TARGET = {"TOP": 7.0, "MIDDLE": 7.2, "BOTTOM": 7.5, "JUNGLE": 5.8, "UTILITY": None}
+# tempos do Summoner's Rift na temporada 2026 (Atakhan saiu e o Barão voltou para os 20:00)
 DRAGON_FIRST, DRAGON_RESPAWN = 5 * 60, 5 * 60
+ELDER_RESPAWN = 6 * 60   # depois que um time pega a alma (4 dragões), vem o Ancião a cada 6 min
 BARON_FIRST, BARON_RESPAWN = 20 * 60, 6 * 60
+
+
+_CTX = ssl.create_default_context()
+_CTX.check_hostname = False
+_CTX.verify_mode = ssl.CERT_NONE  # certificado local do jogo (só 127.0.0.1)
 
 
 def fetch(timeout=1.5):
     """Dados da partida em andamento, ou None fora de partida."""
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE  # certificado local do jogo (só 127.0.0.1)
     try:
-        with urllib.request.urlopen(URL, timeout=timeout, context=ctx) as r:
+        with urllib.request.urlopen(URL, timeout=timeout, context=_CTX) as r:
             return json.loads(r.read().decode("utf-8"))
     except Exception:  # fora de partida a porta 2999 não responde: é o normal
         return None
@@ -169,7 +173,13 @@ def compute(d, build=None, counter=None, tree=None):
     dragons = [e for e in ev if e.get("EventName") == "DragonKill"]
     barons = [e for e in ev if e.get("EventName") == "BaronKill"]
     last_d = max((e.get("EventTime") or 0 for e in dragons), default=None)
-    next_d = DRAGON_FIRST if last_d is None else last_d + DRAGON_RESPAWN
+    drakes = {}  # dragões elementais por time (o Ancião não conta para a alma)
+    for e in dragons:
+        if str(e.get("DragonType") or "").lower() != "elder":
+            k = team_of.get(str(e.get("KillerName") or "").split("#")[0])
+            drakes[k] = drakes.get(k, 0) + 1
+    elder = any(n >= 4 for n in drakes.values())
+    next_d = DRAGON_FIRST if last_d is None else last_d + (ELDER_RESPAWN if elder else DRAGON_RESPAWN)
     last_b = max((e.get("EventTime") or 0 for e in barons), default=None)
     next_b = BARON_FIRST if last_b is None else last_b + BARON_RESPAWN
     drag_count = {"mine": 0, "theirs": 0}
@@ -177,7 +187,7 @@ def compute(d, build=None, counter=None, tree=None):
         side = "mine" if team_of.get(str(e.get("KillerName") or "").split("#")[0]) == my_team else "theirs"
         drag_count[side] += 1
     objectives = [
-        {"what": "Dragão", "in": next_d - t, "at": _fmt(next_d), "up": next_d <= t,
+        {"what": "Dragão Ancião" if elder else "Dragão", "in": next_d - t, "at": _fmt(next_d), "up": next_d <= t,
          "detail": f"seu time {drag_count['mine']} × {drag_count['theirs']} inimigo"},
         {"what": "Barão", "in": next_b - t, "at": _fmt(next_b), "up": next_b <= t, "detail": ""},
     ]

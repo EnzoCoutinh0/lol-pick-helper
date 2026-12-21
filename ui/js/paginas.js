@@ -257,7 +257,7 @@ function fillForms(){
   const a=S.state.account, st=S.state.settings;
   $("region").innerHTML=S.state.regions.map(r=>`<option>${r}</option>`).join("");
   $("sample").innerHTML=S.state.samples.map(r=>`<option>${esc(r)}</option>`).join("");
-  $("apiKey").value=a.api_key||""; $("region").value=(a.region||"br1").toUpperCase(); $("riotId").value=a.riot_id||"";
+  if(!$("apiKey").dataset.dirty){ $("apiKey").value=""; $("apiKey").placeholder=a.hasKey?"Chave salva (escondida). Digite para trocar.":"RGAPI-..."; } $("region").value=(a.region||"br1").toUpperCase(); $("riotId").value=a.riot_id||"";
   $("sample").value=a.sample; $("target").value=a.collect_target;
   $("wComfort").value=st.weights.comfort??1; $("wMatchup").value=st.weights.matchup??1;
   $("installDir").value=st.install_dir||""; $("onTop").checked=st.always_on_top; $("assistAuto").checked=st.assist_auto!==false;
@@ -295,7 +295,8 @@ function renderStatsLive(){
   $("dbHint").textContent = (s.versions&&s.versions.length?`Usando os patches ${s.versions.join(" e ")}. `:"") +
     (s.total<2000?`Para matchups confiáveis, junte pelo menos 2.000 partidas. Faltam ${(2000-s.total).toLocaleString("pt-BR")}.`:"Amostra boa para comparar matchups.");
 }
-function account(){ return {api_key:$("apiKey").value, region:$("region").value.toLowerCase(), riot_id:$("riotId").value, sample:$("sample").value, collect_target:$("target").value}; }
+$("apiKey").addEventListener("input",()=>{ $("apiKey").dataset.dirty="1"; });
+function account(){ return {api_key:$("apiKey").dataset.dirty?$("apiKey").value:null, region:$("region").value.toLowerCase(), riot_id:$("riotId").value, sample:$("sample").value, collect_target:$("target").value}; }
 function settings(){ return {weights:{comfort:+$("wComfort").value, matchup:+$("wMatchup").value}, install_dir:$("installDir").value, always_on_top:$("onTop").checked}; }
 ["apiKey","region","riotId","sample","target"].forEach(id=>$(id).addEventListener("change", ()=>api("save_account", account())));
 ["wComfort","wMatchup"].forEach(id=>{ $(id).addEventListener("input", showRange); $(id).addEventListener("change", saveSettings); });

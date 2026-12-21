@@ -1,6 +1,5 @@
 """Assistente durante a partida e janelas por cima do jogo."""
 import os
-import subprocess
 import threading
 import time
 import urllib.error
@@ -110,9 +109,19 @@ class PartidaMixin:
         return self._boots_vs(list(enemies or [])[:5]) or {"ok": False}
 
     def assist_state(self):
-        """Estado do assistente da partida (chamado pela janelinha a cada 2 s)."""
-        d = livegame.fetch(timeout=2.5)
+        """Estado do assistente da partida (chamado pela janelinha e pela janela grande a cada 2 s).
+        As duas janelas dividem a mesma leitura: um pedido até 1,5 s depois do anterior reaproveita o resultado."""
         last = getattr(self, "_assist_last", None)
+        if last and time.time() - last[0] < 1.5:
+            return last[1]
+        with self.__dict__.setdefault("_assist_lock", threading.Lock()):
+            last = getattr(self, "_assist_last", None)
+            if last and time.time() - last[0] < 1.5:
+                return last[1]
+            return self._assist_read(last)
+
+    def _assist_read(self, last):
+        d = livegame.fetch(timeout=2.5)
         if not d:
             # o jogo às vezes demora a responder (carregando, travadinha): segura o último estado por alguns segundos
             if last and time.time() - last[0] < 10:
@@ -190,6 +199,7 @@ class PartidaMixin:
             self._cfg["assist_sections"] = secs
             self._cfg["assist_compact"] = bool(compact)
             self._save()
+        self._assist_last = None
         self._assist_w = 300 if compact else 460
         win = getattr(self, "_assist_win", None)
         if win is not None:
@@ -377,12 +387,10 @@ class PartidaMixin:
     def copy_text(self, text):
         """Copia um texto para a área de transferência do Windows."""
         text = str(text or "")
-        try:
-            if os.name == "nt":
-                subprocess.run(["clip"], input=text.encode("utf-16le"), check=True,
-                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                return True
+        if os.name != "nt":
             return False  # fora do Windows (não usamos o tkinter aqui: ele derruba o programa se for apagado em outra thread)
+        try:
+            return _set_clipboard(text)
         except Exception:
             core.log_swallowed()
             return False
@@ -396,3 +404,37 @@ class PartidaMixin:
         if not code:
             return {"ok": False, "msg": "O OP.GG não mandou o código dessa comp."}
         return {"ok": self.copy_text(code), "code": code}
+
+
+def _set_clipboard(text):
+    """Põe o texto na área de transferência pela API do Windows (CF_UNICODETEXT), sem depender do clip.exe."""
+    import ctypes
+    from ctypes import wintypes
+    u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
+    k32.GlobalAlloc.argtypes, k32.GlobalAlloc.restype = [wintypes.UINT, ctypes.c_size_t], wintypes.HGLOBAL
+    k32.GlobalLock.argtypes, k32.GlobalLock.restype = [wintypes.HGLOBAL], wintypes.LPVOID
+    k32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+    k32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+    u32.SetClipboardData.argtypes, u32.SetClipboardData.restype = [wintypes.UINT, wintypes.HANDLE], wintypes.HANDLE
+    data = ctypes.create_unicode_buffer(text)
+    size = ctypes.sizeof(data)
+    for _ in range(5):  # outro programa pode estar com a área de transferência aberta
+        if u32.OpenClipboard(None):
+            break
+        time.sleep(0.05)
+    else:
+        return False
+    try:
+        u32.EmptyClipboard()
+        h = k32.GlobalAlloc(0x0002, size)  # GMEM_MOVEABLE
+        if not h:
+            return False
+        ptr = k32.GlobalLock(h)
+        ctypes.memmove(ptr, data, size)
+        k32.GlobalUnlock(h)
+        if not u32.SetClipboardData(13, h):  # CF_UNICODETEXT; o Windows fica dono da memória
+            k32.GlobalFree(h)
+            return False
+        return True
+    finally:
+        u32.CloseClipboard()

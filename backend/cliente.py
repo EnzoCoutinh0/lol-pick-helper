@@ -245,7 +245,8 @@ class ClienteMixin:
         a = self.match_analysis(gid)
         if not a.get("ok"):
             return a
-        items = [{**m, "time": m.get("time")} for m in a.get("moments") or [] if m.get("sev", 0) >= 1] +                 [{**n, "time": None} for n in a.get("notes") or []]
+        items = [{**m, "time": m.get("time")} for m in a.get("moments") or [] if m.get("sev", 0) >= 1] + \
+            [{**n, "time": None} for n in a.get("notes") or []]
         items.sort(key=lambda x: -x.get("sev", 0))
         decisive = items[0] if items else None
         train = self.TRAIN.get(decisive["k"]) if decisive else ""

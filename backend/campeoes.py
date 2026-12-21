@@ -48,6 +48,10 @@ class CampeoesMixin:
         return True
 
     def _has_cc(self, cid):
+        """Controle de grupo forte: pelos textos oficiais das habilidades (perfil) ou pela lista conhecida."""
+        prof = (getattr(self, "_prof", None) or {}).get("data") or {}
+        if len((prof.get(cid) or {}).get("hard") or []) >= 1:
+            return True
         return ((self._champs.get(cid) or {}).get("alias") or "") in self.CC_ALIASES
 
     def _profiles(self):

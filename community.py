@@ -102,16 +102,18 @@ def github_issue_url(kind, text, context=None):
     if context:
         body += "\n\n---\n" + "\n".join(f"- {k}: {v}" for k, v in context.items() if v)
     body += f"\n- versão: {core.APP_VERSION}"
-    if log_text:
-        body += f"\n\n<details><summary>Registro de erros</summary>\n\n```\n{log_text}\n```\n</details>"
-    q = urllib.parse.urlencode({"title": title, "body": body[:6000]})
+    body = body[:3000]
+    if log_text:  # o log é cortado antes, para o bloco de código nunca ficar aberto no meio
+        room = max(0, 6000 - len(body) - 120)
+        body += f"\n\n<details><summary>Registro de erros</summary>\n\n```\n{log_text[-room:]}\n```\n</details>"
+    q = urllib.parse.urlencode({"title": title, "body": body})
     return f"https://github.com/{core.UPDATE_REPO}/issues/new?{q}"
 
 
 class Community:
     def __init__(self):
         self._path = os.path.join(core.data_dir(), "community_session.json")
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()  # renovar o login é uma vez só, mesmo com várias telas pedindo
         self._session = {}
         self._pending = None  # (verifier, provider, criado em)
         try:
@@ -143,10 +145,10 @@ class Community:
                 core.log_swallowed()
                 msg = f"erro {e.code}"
             if e.code == 401:
-                raise CommunityError("Sua sessão expirou. Entre de novo.")
-            raise CommunityError(f"Comunidade: {msg}")
+                raise CommunityError("Sua sessão expirou. Entre de novo.") from None
+            raise CommunityError(f"Comunidade: {msg}") from None
         except (urllib.error.URLError, OSError) as e:
-            raise CommunityError(f"Sem conexão com a comunidade ({e}).")
+            raise CommunityError(f"Sem conexão com a comunidade ({e}).") from None
         return json.loads(raw) if raw.strip() else None
 
     # ---- login -------------------------------------------------------------
@@ -157,17 +159,18 @@ class Community:
             pass
 
     def _token(self):
-        s = self._session
-        if not s.get("access_token"):
-            return None
-        if time.time() > s.get("expires_at", 0) - 60 and s.get("refresh_token"):
-            try:
-                self._grant("refresh_token", {"refresh_token": s["refresh_token"]})
-            except CommunityError:
-                self._session = {}
-                self._save()
+        with self._lock:
+            s = self._session
+            if not s.get("access_token"):
                 return None
-        return self._session.get("access_token")
+            if time.time() > s.get("expires_at", 0) - 60 and s.get("refresh_token"):
+                try:
+                    self._grant("refresh_token", {"refresh_token": s["refresh_token"]})
+                except CommunityError:
+                    self._session = {}
+                    self._save()
+                    return None
+            return self._session.get("access_token")
 
     def _grant(self, grant, body):
         r = self._req("POST", f"/auth/v1/token?grant_type={grant}", body, auth=False)
@@ -212,8 +215,9 @@ class Community:
                 self._req("POST", "/auth/v1/logout", {})
         except CommunityError:
             pass
-        self._session = {}
-        self._save()
+        with self._lock:
+            self._session = {}
+            self._save()
 
     def user(self):
         return self._session.get("user") if self._session.get("access_token") else None

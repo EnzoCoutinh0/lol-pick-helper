@@ -287,6 +287,7 @@ class RiotAPI:
                     self._sleep(2 * (attempt + 1))
                     continue
                 raise
+        core.log.warning("Riot API: desisti depois de 5 tentativas em %s", path.split("?")[0])
         return None
 
 
