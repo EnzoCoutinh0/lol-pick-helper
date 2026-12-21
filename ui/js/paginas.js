@@ -143,6 +143,7 @@ function champHtml(d){
       ${(d.boots_list||[]).slice(0,2).map((s,i)=>itemRow(s, i?"":"Botas")).join("")}
       ${swift ? itemsBlock((d.core_list||[])[0], d.last_list, d.fourth_list, null, null)
               : itemsBlock((d.core_list||[])[0], d.last_list, d.fourth_list, d.fifth_list, d.sixth_list)}
+      <div class="btns"><button class="btn" onclick="exportItemSet(${esc(JSON.stringify(d.champ.name))},'${d.pos}')" title="A build aparece na loja durante a partida">Salvar na loja do jogo</button></div>
     </section>
     <section class="cp-box"><h3>Fortes contra</h3><p class="rp-sub">Campeões contra quem ${esc(c.name)} mais vence nessa rota.</p>${counterList(d.strong,true)}
       <h3 style="margin-top:18px">Fracos contra</h3><p class="rp-sub">Os confrontos mais difíceis.</p>${counterList(d.weak,false)}</section>
@@ -150,15 +151,7 @@ function champHtml(d){
   </div>
   <p class="credit">Dados: OP.GG, partidas ranqueadas do patch atual.</p>`;
 }
-function revealChamp(){
-  if(FX.lite || reduceMotion) return;
-  const h = document.querySelector("#champPage .cp-hero"); if(!h) return;
-  h.classList.add("reveal"); splitName(h.querySelector(".cp-name"));
-  document.querySelectorAll("#champPage .cp-box").forEach((b,i)=>{ b.style.setProperty("--i",i); b.classList.add("enter"); });
-  document.querySelectorAll("#champPage [data-count]").forEach(countUp);
-  const r = h.querySelector(".cp-splash").getBoundingClientRect();
-  setTimeout(()=>window.fxBurst && fxBurst(r.left + r.width*.3, r.top + r.height*.5, 50), 250);
-}
+function revealChamp(){}  // a animação fica em js/animacoes.js (window.revealChamp)
 /* ---------------- comparar ---------------- */
 S.cmp = {a:null, b:null, pos:"middle", data:null, loading:false, err:null, seq:0};
 const STYLE = {aggressive:"agressivo", defensive:"defensivo", balanced:"equilibrado", passive:"passivo"};
@@ -257,7 +250,8 @@ function fillForms(){
   const a=S.state.account, st=S.state.settings;
   $("region").innerHTML=S.state.regions.map(r=>`<option>${r}</option>`).join("");
   $("sample").innerHTML=S.state.samples.map(r=>`<option>${esc(r)}</option>`).join("");
-  $("apiKey").value=a.api_key||""; $("region").value=(a.region||"br1").toUpperCase(); $("riotId").value=a.riot_id||"";
+  if(!$("apiKey").dataset.dirty){ $("apiKey").value=""; $("apiKey").placeholder=a.hasKey?"Chave salva (escondida). Digite para trocar.":"RGAPI-..."; } $("region").value=(a.region||"br1").toUpperCase(); { const ka=$("keyAge"), h=a.keyAgeH; ka.hidden=!(h!=null && h>=20);
+    if(!ka.hidden) ka.textContent = h>=24 ? "Esta chave já passou de 24 horas e provavelmente expirou. Gere outra em Pegar chave." : `Esta chave vence em cerca de ${Math.max(1,Math.round(24-h))} h. Chaves de desenvolvimento valem 24 horas.`; } $("riotId").value=a.riot_id||"";
   $("sample").value=a.sample; $("target").value=a.collect_target;
   $("wComfort").value=st.weights.comfort??1; $("wMatchup").value=st.weights.matchup??1;
   $("installDir").value=st.install_dir||""; $("onTop").checked=st.always_on_top; $("assistAuto").checked=st.assist_auto!==false;
@@ -295,7 +289,8 @@ function renderStatsLive(){
   $("dbHint").textContent = (s.versions&&s.versions.length?`Usando os patches ${s.versions.join(" e ")}. `:"") +
     (s.total<2000?`Para matchups confiáveis, junte pelo menos 2.000 partidas. Faltam ${(2000-s.total).toLocaleString("pt-BR")}.`:"Amostra boa para comparar matchups.");
 }
-function account(){ return {api_key:$("apiKey").value, region:$("region").value.toLowerCase(), riot_id:$("riotId").value, sample:$("sample").value, collect_target:$("target").value}; }
+$("apiKey").addEventListener("input",()=>{ $("apiKey").dataset.dirty="1"; });
+function account(){ return {api_key:$("apiKey").dataset.dirty?$("apiKey").value:null, region:$("region").value.toLowerCase(), riot_id:$("riotId").value, sample:$("sample").value, collect_target:$("target").value}; }
 function settings(){ return {weights:{comfort:+$("wComfort").value, matchup:+$("wMatchup").value}, install_dir:$("installDir").value, always_on_top:$("onTop").checked}; }
 ["apiKey","region","riotId","sample","target"].forEach(id=>$(id).addEventListener("change", ()=>api("save_account", account())));
 ["wComfort","wMatchup"].forEach(id=>{ $(id).addEventListener("input", showRange); $(id).addEventListener("change", saveSettings); });
@@ -310,7 +305,7 @@ $("collect").addEventListener("click", ()=>startStats("collect"));
 $("history").addEventListener("click", ()=>startStats("history"));
 $("stopStats").addEventListener("click", ()=>api("stop_stats"));
 async function startStats(kind){ await api("save_account", account()); const r=await api("start_stats", kind); if(!r.ok) toast(r.msg, true); }
-$("clearStats").addEventListener("click", async ()=>{ if(!confirm("Apagar todas as partidas baixadas? Isso não pode ser desfeito.")) return; const r=await api("clear_stats"); toast(r.ok?"Estatísticas apagadas.":r.msg, !r.ok); refreshSoon(); });
+$("clearStats").addEventListener("click", async ()=>{ if(!await askConfirm("Apagar as partidas baixadas?","Isso não pode ser desfeito.","Apagar")) return; const r=await api("clear_stats"); toast(r.ok?"Estatísticas apagadas.":r.msg, !r.ok); refreshSoon(); });
 $("browse").addEventListener("click", async ()=>{ const p=await api("browse_folder"); if(p){ $("installDir").value=p; saveSettings(); } });
 $("openData").addEventListener("click", ()=>api("open_data_dir"));
 
@@ -345,5 +340,9 @@ $("compactBtn").addEventListener("click", () => setCompact(!document.body.classL
 $("expandBtn").addEventListener("click", () => setCompact(false));
 
 /* ---------------- início ---------------- */
-function boot(){ poll(); }
+function boot(){ poll(); api("prefs_get").then(P=>setStreamer(P.streamer)).catch(()=>{}); }
 if(window.pywebview && window.pywebview.api) boot(); else window.addEventListener("pywebviewready", boot);
+
+async function exportItemSet(champ, pos){
+  const r=await api("export_item_set", champ, pos); toast(r.msg, !r.ok);
+}

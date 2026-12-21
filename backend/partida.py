@@ -1,6 +1,5 @@
 """Assistente durante a partida e janelas por cima do jogo."""
 import os
-import subprocess
 import threading
 import time
 import urllib.error
@@ -105,14 +104,20 @@ class PartidaMixin:
             pick["name"] = (self._items_info() or {}).get(pick["id"], str(pick["id"]))
         return pick
 
-    def boots_vs(self, enemies):
-        """Para a página: bota recomendada contra uma lista de campeões inimigos."""
-        return self._boots_vs(list(enemies or [])[:5]) or {"ok": False}
-
     def assist_state(self):
-        """Estado do assistente da partida (chamado pela janelinha a cada 2 s)."""
-        d = livegame.fetch(timeout=2.5)
+        """Estado do assistente da partida (chamado pela janelinha e pela janela grande a cada 2 s).
+        As duas janelas dividem a mesma leitura: um pedido até 1,5 s depois do anterior reaproveita o resultado."""
         last = getattr(self, "_assist_last", None)
+        if last and time.time() - last[0] < 1.5:
+            return last[1]
+        with self.__dict__.setdefault("_assist_lock", threading.Lock()):
+            last = getattr(self, "_assist_last", None)
+            if last and time.time() - last[0] < 1.5:
+                return last[1]
+            return self._assist_read(last)
+
+    def _assist_read(self, last):
+        d = livegame.fetch(timeout=2.5)
         if not d:
             # o jogo às vezes demora a responder (carregando, travadinha): segura o último estado por alguns segundos
             if last and time.time() - last[0] < 10:
@@ -190,6 +195,7 @@ class PartidaMixin:
             self._cfg["assist_sections"] = secs
             self._cfg["assist_compact"] = bool(compact)
             self._save()
+        self._assist_last = None
         self._assist_w = 300 if compact else 460
         win = getattr(self, "_assist_win", None)
         if win is not None:
@@ -221,13 +227,41 @@ class PartidaMixin:
         except Exception:
             core.log_swallowed()
             sw = 1920
+        # abre onde você deixou da última vez (se ainda couber na tela)
+        g = self._cfg.get("assist_geom") or {}
+        x, y = g.get("x", sw - 490), g.get("y", 60)
+        x = x if isinstance(x, int) and 0 <= x < sw - 80 else max(0, sw - 490)
+        y = y if isinstance(y, int) and 0 <= y < 2000 else 60
+        h = g.get("h") if isinstance(g.get("h"), int) and 110 <= g.get("h") <= 2000 else 760
         win = webview.create_window("LoL Pick Helper - Partida", url=core.resource_path(os.path.join("ui", "assist.html")), js_api=self,
-                                    width=460, height=760, x=max(0, sw - 490), y=60, on_top=True, frameless=True, easy_drag=True,
+                                    width=460, height=h, x=x, y=y, on_top=True, frameless=True, easy_drag=True,
                                     min_size=(260, 110), background_color="#050E1A")
-        self._assist_w, self._assist_h = (300 if self._cfg.get("assist_compact") else 460), 760
+        self._assist_w, self._assist_h = (300 if self._cfg.get("assist_compact") else 460), h
         win.events.closed += lambda: setattr(self, "_assist_win", None)
+        try:
+            win.events.moved += lambda *a: self._assist_geom(a, "move")
+            win.events.resized += lambda *a: self._assist_geom(a, "size")
+        except AttributeError:  # pywebview antigo, sem esses eventos
+            pass
         self._assist_win = win
         return True
+
+    def _assist_geom(self, args, kind):
+        """Guarda posição e altura da janelinha (gravado no máximo a cada 2 s, não a cada pixel)."""
+        if len(args) < 2 or not all(isinstance(v, (int, float)) for v in args[:2]):
+            return
+        g = dict(self._cfg.get("assist_geom") or {})
+        if kind == "move":
+            g["x"], g["y"] = int(args[0]), int(args[1])
+        else:
+            g["h"] = int(args[1])
+        self._cfg["assist_geom"] = g
+        t = getattr(self, "_geom_timer", None)
+        if t:
+            t.cancel()
+        self._geom_timer = threading.Timer(2.0, lambda: core.save_config(self._cfg))
+        self._geom_timer.daemon = True
+        self._geom_timer.start()
 
     def close_assist(self):
         win = getattr(self, "_assist_win", None)
@@ -377,12 +411,10 @@ class PartidaMixin:
     def copy_text(self, text):
         """Copia um texto para a área de transferência do Windows."""
         text = str(text or "")
-        try:
-            if os.name == "nt":
-                subprocess.run(["clip"], input=text.encode("utf-16le"), check=True,
-                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                return True
+        if os.name != "nt":
             return False  # fora do Windows (não usamos o tkinter aqui: ele derruba o programa se for apagado em outra thread)
+        try:
+            return _set_clipboard(text)
         except Exception:
             core.log_swallowed()
             return False
@@ -396,3 +428,37 @@ class PartidaMixin:
         if not code:
             return {"ok": False, "msg": "O OP.GG não mandou o código dessa comp."}
         return {"ok": self.copy_text(code), "code": code}
+
+
+def _set_clipboard(text):
+    """Põe o texto na área de transferência pela API do Windows (CF_UNICODETEXT), sem depender do clip.exe."""
+    import ctypes
+    from ctypes import wintypes
+    u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
+    k32.GlobalAlloc.argtypes, k32.GlobalAlloc.restype = [wintypes.UINT, ctypes.c_size_t], wintypes.HGLOBAL
+    k32.GlobalLock.argtypes, k32.GlobalLock.restype = [wintypes.HGLOBAL], wintypes.LPVOID
+    k32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+    k32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+    u32.SetClipboardData.argtypes, u32.SetClipboardData.restype = [wintypes.UINT, wintypes.HANDLE], wintypes.HANDLE
+    data = ctypes.create_unicode_buffer(text)
+    size = ctypes.sizeof(data)
+    for _ in range(5):  # outro programa pode estar com a área de transferência aberta
+        if u32.OpenClipboard(None):
+            break
+        time.sleep(0.05)
+    else:
+        return False
+    try:
+        u32.EmptyClipboard()
+        h = k32.GlobalAlloc(0x0002, size)  # GMEM_MOVEABLE
+        if not h:
+            return False
+        ptr = k32.GlobalLock(h)
+        ctypes.memmove(ptr, data, size)
+        k32.GlobalUnlock(h)
+        if not u32.SetClipboardData(13, h):  # CF_UNICODETEXT; o Windows fica dono da memória
+            k32.GlobalFree(h)
+            return False
+        return True
+    finally:
+        u32.CloseClipboard()

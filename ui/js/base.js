@@ -48,10 +48,29 @@ function pic(name, kind, alias){
 function stars(n){ n=Math.round(n); return `<span class="stars" aria-label="Domínio ${n} de 5">${"★".repeat(n)}<span class="off">${"★".repeat(5-n)}</span></span>`; }
 
 let toastTimer;
-function toast(text, err){
+/* aviso curto no rodapé; action = {label, run} mostra um botão (ex.: Desfazer) */
+function toast(text, err, action){
   const t=$("toast"); t.textContent=text; t.className="toast on"+(err?" err":"");
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="toast",3200);
+  if(action){ const b=document.createElement("button"); b.className="toast-act"; b.textContent=action.label;
+    b.onclick=()=>{ t.className="toast"; action.run(); }; t.appendChild(b); }
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="toast", action?7000:3200);
 }
+
+/* pergunta com opções num diálogo do próprio app (sem confirm() do navegador).
+   options = [{label, value, note?}]; devolve o value escolhido ou null */
+function askChoice(title, text, options){
+  return new Promise(resolve=>{
+    const d=document.createElement("dialog"); d.className="ask";
+    d.innerHTML=`<h3>${esc(title)}</h3>${text?`<p>${esc(text)}</p>`:""}<div class="ask-opts">${options.map((o,i)=>
+      `<button class="btn${o.primary?" primary":""}" data-i="${i}">${esc(o.label)}${o.note?`<small>${esc(o.note)}</small>`:""}</button>`).join("")}</div>
+      <button class="link ask-x" data-i="-1">Cancelar</button>`;
+    const done=v=>{ d.close(); d.remove(); resolve(v); };
+    d.addEventListener("click",e=>{ const b=e.target.closest("[data-i]"); if(b) done(+b.dataset.i<0?null:options[+b.dataset.i].value); else if(e.target===d) done(null); });
+    d.addEventListener("cancel",e=>{ e.preventDefault(); done(null); });
+    document.body.appendChild(d); d.showModal();
+  });
+}
+const askConfirm=(title,text,yes="Confirmar")=>askChoice(title,text,[{label:yes,value:true,primary:true}]).then(v=>!!v);
 
 /* Rola só a tela (.view) até o elemento. scrollIntoView rolava também a área principal da janela,
    que não tem barra de rolagem, e a tela ficava deslocada e "travada". */

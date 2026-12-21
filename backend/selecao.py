@@ -120,14 +120,16 @@ class SelecaoMixin:
             why.append("seu time ainda não tem linha de frente")
         return pts, why
 
-    MODE_LABEL = {"aram": "ARAM", "mayhem": "ARAM: Caos", "arena": "Arena", "sr": "Summoner's Rift"}
+    MODE_LABEL = {"aram": "ARAM", "mayhem": "ARAM: Caos", "arena": "Arena", "sr": "Summoner's Rift",
+                  "other": "Modo especial", "tft": "TFT"}
 
     # campeões com controle de grupo forte e confiável (atordoar, prender, arremessar...)
     CC_ALIASES = set("""Leona Nautilus Thresh Blitzcrank Alistar Rell Amumu Malphite Sejuani Zac Rakan Maokai Ornn Sion
         Lissandra Annie Morgana Lux Veigar Ashe Varus Leblanc Ahri Galio TwistedFate Taric Braum Nami Zyra Seraphine Neeko
         Vi JarvanIV Rammus Skarner Poppy Warwick XinZhao Hecarim Diana Kennen Orianna Syndra Swain Pantheon Renekton
         Gragas Nunu Volibear Shen Gnar KSante TahmKench Bard Pyke Fiddlesticks Xerath Zoe Vex Hwei Aurora Sett Nasus
-        Jax Irelia Riven Cassiopeia Karma Lulu Janna Milio Renata Yuumi Elise Rengar Zeri Jinx Caitlyn Sona Ivern Briar""".split())
+        Jax Irelia Riven Cassiopeia Karma Lulu Janna Milio Renata Yuumi Elise Rengar Zeri Jinx Caitlyn Sona Ivern Briar
+        Ambessa Mel MonkeyKing""".split())
 
     # itens contra time cheio de dano mágico (AP) ou físico (AD), por classe do seu campeão
     COUNTER_ITEMS = {

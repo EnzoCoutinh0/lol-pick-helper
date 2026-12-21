@@ -22,10 +22,7 @@ def _crash_logging():
         pass
 
     def hook(exc_type, exc, tb):
-        try:
-            raise exc
-        except BaseException:
-            core.log_error("erro não tratado")
+        core.log.error("erro não tratado", exc_info=(exc_type, exc, tb))
     sys.excepthook = hook
     threading.excepthook = lambda a: hook(a.exc_type, a.exc_value, a.exc_traceback) \
         if a.exc_type is not SystemExit else None
@@ -83,6 +80,9 @@ def _avisar(componente):
     import webbrowser
     texto, url = AVISOS[componente]
     msg = texto + "\n\nDetalhes: " + LOG
+    if os.name != "nt":
+        print(msg)
+        return
     if ctypes.windll.user32.MessageBoxW(None, msg, "LoL Pick Helper", 0x31) != 1:  # OK/Cancelar, ícone de aviso
         return
     if url:

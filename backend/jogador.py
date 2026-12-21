@@ -108,7 +108,9 @@ class JogadorMixin:
             r = self._opgg.meta_by_tier(position)
         except opgg.OPGGError as e:
             return {"ok": False, "msg": str(e)}
-        if not r.get("ok"):
+        except (urllib.error.URLError, OSError, ValueError):
+            return {"ok": False, "msg": "Sem conexão com o OP.GG agora. Tente de novo em instantes."}
+        if not r.get("ok") or not r.get("tiers"):
             return r
         name = lambda cid: (self._champs.get(cid) or {}).get("name")
         tiers = []

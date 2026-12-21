@@ -37,6 +37,7 @@ class ImageCache:
         self._locks = {}
         self._guard = threading.Lock()
         self._slots = threading.Semaphore(4)  # no máximo 4 downloads ao mesmo tempo
+        self._missing = {}  # (tipo, nome) -> quando falhou
         cache = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -45,12 +46,16 @@ class ImageCache:
 
             def do_GET(self):
                 if self.path.startswith("/auth/callback"):
+                    if not getattr(cache.backend._community, "_pending", None):  # nenhum login em andamento
+                        self.send_response(404)
+                        self.end_headers()
+                        return
                     q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                     code, err = (q.get("code") or [""])[0], (q.get("error_description") or q.get("error") or [""])[0]
                     ok, msg = False, err or "O login não voltou com um código."
                     if code:
                         try:
-                            u = cache.backend._community.finish_login(code)
+                            u = cache.backend._community.finish_login(code, (q.get("state") or [""])[0])
                             ok, msg = True, f"Você entrou como {u['name']}."
                         except community.CommunityError as e:
                             msg = str(e)
@@ -97,9 +102,39 @@ class ImageCache:
                 self.end_headers()
                 self.wfile.write(data)
 
+        threading.Thread(target=self._trim, daemon=True).start()
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    MAX_BYTES, KEEP_BYTES = 600 * 1024 * 1024, 450 * 1024 * 1024
+
+    def _trim(self):
+        """Cache de imagens com limite: passando de 600 MB, apaga as menos usadas até 450 MB."""
+        try:
+            files = []
+            for root, _dirs, names in os.walk(self.dir):
+                for n in names:
+                    p = os.path.join(root, n)
+                    try:
+                        st = os.stat(p)
+                    except OSError:
+                        continue
+                    files.append((st.st_atime, st.st_size, p))
+            total = sum(f[1] for f in files)
+            if total <= self.MAX_BYTES:
+                return
+            for _t, size, p in sorted(files):
+                try:
+                    os.remove(p)
+                    total -= size
+                except OSError:
+                    continue
+                if total <= self.KEEP_BYTES:
+                    break
+            log.info("cache de imagens reduzido para %d MB", total // 1048576)
+        except Exception:
+            core.log_swallowed()
 
     def _download(self, url):
         req = urllib.request.Request(url, headers={"User-Agent": f"LoLPickHelper/{core.APP_VERSION}"})
@@ -169,6 +204,8 @@ class ImageCache:
         if os.path.isfile(path) and os.path.getsize(path) > 0:
             with open(path, "rb") as f:
                 return f.read()
+        if time.time() - self._missing.get((kind, alias), 0) < 600:
+            return None  # não existe em lugar nenhum: não tenta de novo por 10 min
         t = threading.Thread(target=self.get, args=(kind, alias), daemon=True)
         t.start()
         t.join(wait)
@@ -242,16 +279,18 @@ class ImageCache:
                     data = self._from_lcu(kind, alias)
                 except (urllib.error.URLError, OSError, ValueError):
                     data = None
+            offline = False  # só lembra "não existe" quando todos os endereços responderam 404
             for url in ([] if data else urls):
-                for attempt in range(2):
+                for _attempt in range(2):
                     try:
                         data = self._download(url)
                         break
                     except urllib.error.HTTPError as e:
                         if e.code == 404:
                             break
+                        offline = True
                     except (urllib.error.URLError, OSError):
-                        pass
+                        offline = True
                 if data:
                     break
             if data:
@@ -260,6 +299,9 @@ class ImageCache:
                 with open(tmp, "wb") as f:
                     f.write(data)
                 os.replace(tmp, path)
+                self._missing.pop((kind, alias), None)
+            elif not offline:
+                self._missing[(kind, alias)] = time.time()
             return data
 
 

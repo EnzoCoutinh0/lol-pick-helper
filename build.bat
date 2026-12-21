@@ -19,12 +19,17 @@ if errorlevel 1 goto fail
 
 echo.
 echo [3/3] Criando o instalador...
-if not exist MicrosoftEdgeWebview2Setup.exe powershell -NoProfile -Command "try { Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile 'MicrosoftEdgeWebview2Setup.exe' } catch {}"
+if not exist MicrosoftEdgeWebview2Setup.exe powershell -NoProfile -Command "Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile 'MicrosoftEdgeWebview2Setup.exe'"
+if not exist MicrosoftEdgeWebview2Setup.exe (
+  echo Nao consegui baixar o instalador do WebView2. Confira a internet e rode de novo.
+  goto fail
+)
+for /f "delims=" %%v in ('py -c "import core; print(core.APP_VERSION)"') do set "APPVER=%%v"
 set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" goto noinno
-"%ISCC%" installer.iss
+"%ISCC%" "/DMyAppVersion=%APPVER%" installer.iss
 if errorlevel 1 goto fail
 
 echo.

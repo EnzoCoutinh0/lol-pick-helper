@@ -29,8 +29,8 @@ class HistoricoMixin:
     def _track_draft(self, live):
         """Anota a recomendação enquanto você ainda não travou o campeão."""
         s = self._session
-        if not s or not live:
-            return
+        if not s or not live or (s.get("mode") or "sr") != "sr":
+            return  # o placar "seguiu a recomendação" é só do Summoner's Rift
         d = self._draft_open or {"ts": time.time(), "position": s.get("position", "")}
         if not s.get("my_locked") and live["results"]:
             d["recommended"] = live["results"][0]["champ"]
@@ -43,9 +43,21 @@ class HistoricoMixin:
         self._draft_open = d
 
     def _close_draft(self):
+        """A seleção acabou: a anotação espera a partida começar (dodge não entra no histórico)."""
         d = self._draft_open
         self._draft_open = None
-        if d and d.get("picked"):
+        self._draft_pending = d if d and d.get("picked") else None
+        # o aviso de fase chega antes do fim da seleção: a fase atual já diz o que aconteceu
+        if self._phase in ("GameStart", "InProgress", "Reconnect"):
+            self._commit_draft()
+        elif self._phase in ("Lobby", "Matchmaking", "ReadyCheck", "None", None):
+            self._draft_pending = None  # dodge
+
+    def _commit_draft(self):
+        """A partida começou: guarda a seleção que estava esperando."""
+        d = getattr(self, "_draft_pending", None)
+        self._draft_pending = None
+        if d:
             d["result"] = None
             self._drafts.append(d)
             self._save_drafts()
@@ -72,6 +84,7 @@ class HistoricoMixin:
         threading.Thread(target=run, daemon=True).start()
 
     def _game_ended(self, g):
+        self._commit_draft()  # caso a fase "em jogo" não tenha sido vista
         self._sync_matches(delay=20)
         champ = self._canon(g.get("champion") or "")
         entry = next((d for d in reversed(self._drafts)

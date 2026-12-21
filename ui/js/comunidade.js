@@ -82,7 +82,7 @@ function cbCard(b,i){
 }
 async function cbVote(i,v){ const b=S.cb.rows[i]; if(!S.cb.st.user){ toast("Entre para votar."); return; } const nv=b.myVote===v?0:v;
   const r=await api("build_vote", b.id, nv); if(!r.ok){ toast(r.msg,true); return; } b.votes+=nv-(b.myVote||0); b.myVote=nv; $("cbList").children[i].outerHTML=cbCard(b,i); }
-async function cbDelete(i){ const b=S.cb.rows[i]; if(!confirm(`Apagar a build "${b.title}"?`)) return; const r=await api("build_delete", b.id); if(!r.ok){ toast(r.msg,true); return; } toast("Build apagada."); loadCB(); }
+async function cbDelete(i){ const b=S.cb.rows[i]; if(!await askConfirm("Apagar a build?",b.title,"Apagar")) return; const r=await api("build_delete", b.id); if(!r.ok){ toast(r.msg,true); return; } toast("Build apagada."); loadCB(); }
 async function cbReport(i){ const why=prompt("O que há de errado com esta build? (spam, ofensiva, enganosa…)"); if(why==null) return; const r=await api("build_report", S.cb.rows[i].id, why); toast(r.ok?"Obrigado, vamos olhar.":r.msg, !r.ok); }
 /* editor */
 async function openCBEditor(i, opts={}){
@@ -187,7 +187,7 @@ function mbCard(b,i){
     <div class="mb-acts">${rp?`<button class="btn" onclick="applyRunes('${reg(rp)}',${esc(JSON.stringify(b.champion))})">Aplicar runas</button>`:""}
       <button class="btn" onclick="openCBEditor(null,{local:true,src:S.mb[${i}]})">Editar</button><button class="link" onclick="mbDelete(${i})">Apagar</button></div></div>`;
 }
-async function mbDelete(i){ const b=S.mb[i]; if(!confirm(`Apagar a build "${b.title}" do seu PC?`)) return; await api("my_build_delete", b.id); toast("Build apagada."); renderMine(); }
+async function mbDelete(i){ const b=S.mb[i]; if(!await askConfirm("Apagar a build do seu PC?",b.title,"Apagar")) return; await api("my_build_delete", b.id); toast("Build apagada."); renderMine(); }
 
 /* ---------- builds exóticas ---------- */
 async function renderExotic(){

@@ -1,9 +1,15 @@
 """Ações no cliente (sempre por clique seu) e histórico de partidas."""
+import csv
+import io
 import json
 import time
+import uuid
+from datetime import datetime
 import urllib.error
 import urllib.request
 import urllib.parse
+
+import webview
 
 import core
 import mymatches
@@ -16,8 +22,12 @@ class ClienteMixin:
         creds = core.find_credentials(self._cfg.get("install_dir", ""))
         return core.LCU(*creds) if creds else None
 
-    def apply_runes(self, page, champ=""):
-        """Cria ou atualiza a página de runas 'LoL Pick Helper' no cliente e a deixa selecionada."""
+    def apply_runes(self, page, champ="", replace_id=None):
+        """Cria ou atualiza a página de runas 'LoL Pick Helper' no cliente e a deixa selecionada.
+
+        Nunca apaga uma página sua sem você escolher: com as páginas cheias, devolve a lista para você
+        escolher qual trocar (replace_id). A página trocada fica guardada para desfazer (undo_runes).
+        """
         try:
             perks = [page["keystone"]["id"]] + [r["id"] for r in page.get("primary_runes", [])][:3] + \
                     [r["id"] for r in page.get("secondary_runes", [])][:2]
@@ -32,50 +42,74 @@ class ClienteMixin:
         lcu = self._lcu()
         if not lcu:
             return {"ok": False, "msg": "Abra o cliente do LoL para aplicar as runas."}
+        done = f"Runas aplicadas: {page['keystone'].get('name', '')} com {page['secondary'].get('name', '')}."
         try:
             pages = lcu.get("/lol-perks/v1/pages") or []
             editable = [p for p in pages if p.get("isDeletable", p.get("isEditable", True)) and not p.get("isTemporary")]
             own = next((p for p in editable if str(p.get("name", "")).startswith("LoL Pick Helper")), None)
+            if replace_id is not None:
+                own = next((p for p in editable if str(p.get("id")) == str(replace_id)), None)
+                if own is None:
+                    return {"ok": False, "msg": "Essa página não existe mais no cliente. Tente de novo."}
+                self._runes_undo = {k: own.get(k) for k in ("id", "name", "primaryStyleId", "subStyleId", "selectedPerkIds")}
+            if own is not None:
+                # edita a página no lugar: se o cliente recusar, a página antiga continua lá
+                updated = lcu.request("PUT", f"/lol-perks/v1/pages/{own['id']}", {**body, "id": own["id"]}) or {}
+                self._select_page(lcu, updated.get("id", own["id"]))
+                return {"ok": True, "msg": done, "undo": replace_id is not None}
             inv = lcu.get("/lol-perks/v1/inventory") or {}
             limit = inv.get("ownedPageCount")
-            target = own
-            if target is None and limit is not None and len(editable) >= limit:
-                # sem espaço: usa a página selecionada (se for sua) ou a primeira que você pode editar
-                current = next((p for p in editable if p.get("current")), None)
-                target = current or (editable[0] if editable else None)
-                if target is None:
-                    return {"ok": False, "msg": "Você não tem página de runas editável. Crie uma no cliente e tente de novo."}
-            if target is not None:
-                try:
-                    lcu.request("DELETE", f"/lol-perks/v1/pages/{target['id']}")
-                except urllib.error.HTTPError:
-                    pass
+            if limit is not None and len(editable) >= limit:
+                return self._choose_page(editable)
             try:
                 created = lcu.request("POST", "/lol-perks/v1/pages", body) or {}
             except urllib.error.HTTPError as e:
-                if e.code != 400 or target is not None or not editable:
-                    raise
-                # o cliente não informou o limite e não há espaço: troca a página selecionada
-                victim = next((p for p in editable if p.get("current")), editable[0])
-                lcu.request("DELETE", f"/lol-perks/v1/pages/{victim['id']}")
-                created = lcu.request("POST", "/lol-perks/v1/pages", body) or {}
-            if created.get("id") is not None:
-                try:
-                    lcu.request("PUT", "/lol-perks/v1/currentpage", created["id"])
-                except urllib.error.HTTPError:
-                    pass
+                if e.code == 400 and editable:  # o cliente não informou o limite e não há espaço
+                    return self._choose_page(editable)
+                raise
+            self._select_page(lcu, created.get("id"))
         except urllib.error.HTTPError as e:
             detail = ""
             try:
                 detail = json.loads(e.read().decode("utf-8")).get("message", "")
             except Exception:
                 core.log_swallowed()
-            if e.code == 400 and "max" in detail.lower():
-                return {"ok": False, "msg": "Todas as suas páginas de runas estão ocupadas. Apague uma no cliente e tente de novo."}
             return {"ok": False, "msg": f"O cliente recusou a página de runas (erro {e.code}{': ' + detail if detail else ''})."}
         except (urllib.error.URLError, OSError, ValueError):
             return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
-        return {"ok": True, "msg": f"Runas aplicadas: {page['keystone'].get('name', '')} com {page['secondary'].get('name', '')}."}
+        return {"ok": True, "msg": done}
+
+    @staticmethod
+    def _select_page(lcu, page_id):
+        if page_id is None:
+            return
+        try:
+            lcu.request("PUT", "/lol-perks/v1/currentpage", page_id)
+        except urllib.error.HTTPError:
+            core.log_swallowed()
+
+    @staticmethod
+    def _choose_page(editable):
+        """Páginas cheias: a tela pergunta qual trocar."""
+        return {"ok": False, "choose": True,
+                "msg": "Suas páginas de runas estão cheias. Escolha qual página trocar.",
+                "pages": [{"id": p.get("id"), "name": p.get("name") or "Sem nome", "current": bool(p.get("current"))}
+                          for p in editable]}
+
+    def undo_runes(self):
+        """Volta a página que foi trocada pelo último 'Aplicar runas'."""
+        old = getattr(self, "_runes_undo", None)
+        if not old:
+            return {"ok": False, "msg": "Nada para desfazer."}
+        lcu = self._lcu()
+        if not lcu:
+            return {"ok": False, "msg": "Abra o cliente do LoL para desfazer."}
+        try:
+            lcu.request("PUT", f"/lol-perks/v1/pages/{old['id']}", {**old, "current": True})
+        except (urllib.error.URLError, OSError, ValueError):
+            return {"ok": False, "msg": "O cliente não aceitou desfazer."}
+        self._runes_undo = None
+        return {"ok": True, "msg": f"Página \"{old.get('name') or 'Sem nome'}\" restaurada."}
 
     def apply_spells(self, ids, names=None):
         """Troca os feitiços na seleção de campeões, mantendo o Flash na tecla em que você já usa."""
@@ -101,6 +135,36 @@ class ClienteMixin:
             return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
         return {"ok": True, "msg": "Feitiços aplicados" + (f": {' e '.join(names)}." if names else ".")}
 
+    def export_item_set(self, champ, pos=None):
+        """Cria (ou atualiza) um conjunto de itens no cliente do LoL com a build do OP.GG: aparece na loja do jogo."""
+        page = self.champion_page(champ, pos)
+        if not page.get("ok"):
+            return page
+        blocks = item_set_blocks(page)
+        if not blocks:
+            return {"ok": False, "msg": "O OP.GG não mandou itens para montar o conjunto."}
+        lcu = self._lcu()
+        if not lcu:
+            return {"ok": False, "msg": "Abra o cliente do LoL para salvar o conjunto de itens."}
+        name = page["champ"]["name"]
+        title = f"LoL Pick Helper: {name} {page.get('posLabel') or ''}".strip()
+        try:
+            me = lcu.get("/lol-summoner/v1/current-summoner") or {}
+            sid = me.get("summonerId")
+            if not sid:
+                return {"ok": False, "msg": "Entre na sua conta no cliente do LoL antes."}
+            cur = lcu.get(f"/lol-item-sets/v1/item-sets/{sid}/sets") or {}
+            sets = [x for x in cur.get("itemSets") or [] if not str(x.get("title", "")).startswith(f"LoL Pick Helper: {name} ")]
+            sets.append({"title": title, "associatedChampions": [self._id(name)], "associatedMaps": [11], "blocks": blocks,
+                         "map": "any", "mode": "any", "preferredItemSlots": [], "sortrank": 0, "startedFrom": "blank",
+                         "type": "custom", "uid": str(uuid.uuid4())})
+            lcu.request("PUT", f"/lol-item-sets/v1/item-sets/{sid}/sets", {**cur, "itemSets": sets})
+        except urllib.error.HTTPError as e:
+            return {"ok": False, "msg": f"O cliente recusou o conjunto de itens (erro {e.code})."}
+        except (urllib.error.URLError, OSError, ValueError):
+            return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
+        return {"ok": True, "msg": f"Conjunto \"{title}\" salvo. Ele aparece na loja durante a partida."}
+
     def _history_row(self, d):
         row = {"ts": d.get("ts"), "position": d.get("position", ""),
                "posLabel": core.POS_LABEL.get(d.get("position", ""), ""), "result": d.get("result"),
@@ -116,14 +180,31 @@ class ClienteMixin:
 
     def get_history(self):
         with self._lock:
-            rows = [self._history_row(d) for d in reversed(self._drafts)][:60]
-            done = [r for r in (self._history_row(d) for d in self._drafts) if r["result"] in ("win", "loss") and r["recommended"]]
-            agg = lambda rs: {"games": len(rs), "wins": sum(1 for r in rs if r["result"] == "win")}
-            return {"rows": rows, "followed": agg([r for r in done if r["followed"]]),
-                    "other": agg([r for r in done if not r["followed"]])}
+            every = [self._history_row(d) for d in self._drafts]
+        rows = list(reversed(every))[:60]
+        done = [r for r in every if r["result"] in ("win", "loss") and r["recommended"]]
+        agg = lambda rs: {"games": len(rs), "wins": sum(1 for r in rs if r["result"] == "win")}
+        return {"rows": rows, "total": len(every), "followed": agg([r for r in done if r["followed"]]),
+                "other": agg([r for r in done if not r["followed"]]), **history_insights(every)}
 
-    def my_evolution(self, champ=None, pos=None, refresh=False):
-        """Análise individual das suas partidas (lidas do cliente do LoL)."""
+    def export_history_csv(self):
+        """Salva o histórico de seleções e resultados numa planilha (CSV, abre no Excel)."""
+        res = self._window.create_file_dialog(webview.SAVE_DIALOG, save_filename="lol-pick-helper-historico.csv",
+                                              file_types=("Planilha CSV (*.csv)",))
+        if not res:
+            return {"ok": False, "cancel": True}
+        path = res if isinstance(res, str) else res[0]
+        with self._lock:
+            every = [self._history_row(d) for d in self._drafts]
+        try:
+            with open(path, "w", encoding="utf-8-sig", newline="") as f:
+                f.write(history_csv(every))
+        except OSError as e:
+            return {"ok": False, "msg": f"Não consegui salvar o arquivo ({e.__class__.__name__})."}
+        return {"ok": True, "path": path, "rows": len(every)}
+
+    def my_evolution(self, champ=None, pos=None, refresh=False, queue=None):
+        """Análise individual das suas partidas (lidas do cliente do LoL). queue: "ranked", "normal" ou "swiftplay"."""
         games = self._mm.games()
         if refresh or (not games and not self._mm.busy) or time.time() - self._mm.data.get("t", 0) > 1800:
             self._sync_matches()
@@ -132,6 +213,7 @@ class ClienteMixin:
             games = [g for g in games if name(g["champ"]) == champ]
         if pos:
             games = [g for g in games if g["pos"] == pos]
+        games = mymatches.filter_queue(games, queue)
         pool_ids = [i for i in (self._id(c["champ"]) for l in self._cfg["pool"].values() for c in l) if i is not None]
         stats_ = (self._opgg.cache.get("meta_stats") or {}).get("data") or {}
         tiers = {}
@@ -217,7 +299,8 @@ class ClienteMixin:
         a = self.match_analysis(gid)
         if not a.get("ok"):
             return a
-        items = [{**m, "time": m.get("time")} for m in a.get("moments") or [] if m.get("sev", 0) >= 1] +                 [{**n, "time": None} for n in a.get("notes") or []]
+        items = [{**m, "time": m.get("time")} for m in a.get("moments") or [] if m.get("sev", 0) >= 1] + \
+            [{**n, "time": None} for n in a.get("notes") or []]
         items.sort(key=lambda x: -x.get("sev", 0))
         decisive = items[0] if items else None
         train = self.TRAIN.get(decisive["k"]) if decisive else ""
@@ -231,3 +314,76 @@ class ClienteMixin:
                 "kda": [r["k"], r["d"], r["a"]], "cs": r["cs"], "posLabel": r["posLabel"],
                 "decisive": {"text": decisive["text"], "time": decisive.get("time")} if decisive else None,
                 "train": train, "good": good}
+
+
+RESULT_LABEL = {"win": "Vitória", "loss": "Derrota", "remake": "Remake"}
+
+
+def history_insights(rows):
+    """Sequência atual, maior sequência de vitórias, quem mais te vence na rota e os marcos alcançados.
+    rows: linhas do histórico da mais antiga para a mais nova."""
+    played = [r for r in rows if r.get("result") in ("win", "loss")]
+    streak = {"kind": None, "n": 0}
+    for r in reversed(played):
+        if streak["kind"] in (None, r["result"]):
+            streak = {"kind": r["result"], "n": streak["n"] + 1}
+        else:
+            break
+    best = cur = 0
+    for r in played:
+        cur = cur + 1 if r["result"] == "win" else 0
+        best = max(best, cur)
+    foes = {}
+    for r in played:
+        if r.get("lane"):
+            f = foes.setdefault(r["lane"]["name"], {"name": r["lane"]["name"], "alias": r["lane"].get("alias", ""), "games": 0, "wins": 0})
+            f["games"] += 1
+            f["wins"] += r["result"] == "win"
+    nemesis = sorted((f for f in foes.values() if f["games"] >= 3 and f["wins"] * 2 < f["games"]),
+                     key=lambda f: (f["wins"] / f["games"], -f["games"]))[:5]
+    wins = sum(1 for r in played if r["result"] == "win")
+    marks = [(len(played) >= n, f"{n} partidas registradas") for n in (10, 50, 100, 250, 500)]
+    marks += [(wins >= n, f"{n} vitórias") for n in (10, 50, 100, 250)]
+    marks += [(best >= n, f"{n} vitórias seguidas") for n in (3, 5, 10)]
+    marks.append((sum(1 for r in played if r.get("followed") and r["result"] == "win") >= 10, "10 vitórias seguindo a recomendação"))
+    return {"streak": streak, "bestWinStreak": best, "nemesis": nemesis,
+            "milestones": [{"label": lbl, "done": ok} for ok, lbl in marks]}
+
+
+def history_csv(rows):
+    """O histórico em CSV com ponto e vírgula (o Excel em português abre direto em colunas)."""
+    out = io.StringIO()
+    w = csv.writer(out, delimiter=";")
+    w.writerow(["Data", "Rota", "Recomendado", "Você jogou", "Adversário", "Seguiu a recomendação", "Resultado",
+                "Abates/Mortes/Assistências", "Farm", "Duração (min)"])
+    name = lambda c: (c or {}).get("name", "")
+    for r in rows:
+        when = datetime.fromtimestamp(r["ts"]).strftime("%d/%m/%Y %H:%M") if r.get("ts") else ""
+        kda = "/".join(str(x) for x in r["kda"]) if isinstance(r.get("kda"), (list, tuple)) else ""
+        w.writerow([when, r.get("posLabel", ""), name(r.get("recommended")), name(r.get("picked")), name(r.get("lane")),
+                    "sim" if r.get("followed") else "não", RESULT_LABEL.get(r.get("result"), "sem resultado"), kda,
+                    r.get("cs", ""), round(r["length"] / 60) if r.get("length") else ""])
+    return out.getvalue()
+
+
+ITEM_SET_BLOCKS = (("starter_list", "Itens iniciais"), ("core_list", "Itens principais"), ("boots_list", "Botas"),
+                   ("fourth_list", "Quarto item"), ("fifth_list", "Quinto item"), ("sixth_list", "Sexto item"))
+
+
+def item_set_blocks(page):
+    """Blocos do conjunto de itens do cliente: a opção mais jogada de cada etapa da build (sem repetir item)."""
+    blocks, seen = [], set()
+    for key, label in ITEM_SET_BLOCKS:
+        opts = page.get(key) or []
+        first = opts[0] if opts else None
+        if key in ("fourth_list", "fifth_list", "sixth_list"):
+            first = {"items": [it for o in opts[:3] for it in (o.get("items") or [o])]}  # as 3 opções mais jogadas
+        ids = []
+        for it in (first or {}).get("items") or []:
+            iid = it.get("id") if isinstance(it, dict) else it
+            if isinstance(iid, int) and (iid not in seen or key == "starter_list"):
+                seen.add(iid)
+                ids.append(iid)
+        if ids:
+            blocks.append({"type": label, "items": [{"id": str(i), "count": 1} for i in ids]})
+    return blocks

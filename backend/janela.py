@@ -40,6 +40,9 @@ class JanelaMixin:
         if old:
             ctypes.windll.user32.PostThreadMessageW(old, 0x0012, 0, 0)  # WM_QUIT
             self._hk_thread_id = None
+            th = getattr(self, "_hk_thread", None)
+            if th is not None:
+                th.join(timeout=1)  # espera soltar o atalho antigo (senão o novo "já está em uso")
         text = self._cfg.get("hotkey", "Ctrl+Shift+L")
         parsed = self._parse_hotkey(text) if self._cfg.get("hotkey_on", True) else None
         self._hk_error = None
@@ -59,7 +62,8 @@ class JanelaMixin:
                     self._toggle_window()
             u32.UnregisterHotKey(None, 1)
 
-        threading.Thread(target=loop, daemon=True).start()
+        self._hk_thread = threading.Thread(target=loop, daemon=True)
+        self._hk_thread.start()
 
     def _toggle_window(self):
         import ctypes
@@ -114,7 +118,10 @@ class JanelaMixin:
                     self._cfg["bg_skin"] = 0
                 self._cfg["bg_skin_name"] = str(opts.get("skinName") or "")[:80] if self._cfg["bg_skin"] else ""
             if "volume" in opts:
-                self._cfg["sound_vol"] = max(0, min(100, int(opts["volume"])))
+                try:
+                    self._cfg["sound_vol"] = max(0, min(100, int(opts["volume"])))
+                except (TypeError, ValueError):
+                    pass
             self._save()
         if self._cfg.get("theme") == "skin" and ({"theme", "bg", "skin"} & set(opts)):
             threading.Thread(target=self._refresh_palette, daemon=True).start()

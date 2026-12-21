@@ -30,7 +30,7 @@ REGIONAL = {
     "oc1": "sea", "sg2": "sea", "tw2": "sea", "vn2": "sea",
 }
 REGIONS = list(REGIONAL)
-SR_QUEUES = {400, 420, 430, 440, 490}  # filas do Summoner's Rift
+SR_QUEUES = core.SR_QUEUES
 POS_API = {"top": "TOP", "jungle": "JUNGLE", "middle": "MIDDLE", "bottom": "BOTTOM", "utility": "UTILITY"}
 SAMPLES = {
     "Challenger + Grão-Mestre": ["challenger", "grandmaster"],
@@ -287,6 +287,7 @@ class RiotAPI:
                     self._sleep(2 * (attempt + 1))
                     continue
                 raise
+        core.log.warning("Riot API: desisti depois de 5 tentativas em %s", path.split("?")[0])
         return None
 
 
@@ -374,6 +375,9 @@ def collect_high_elo(q, stop, key, platform, tiers, target, limits=DEV_KEY_LIMIT
         q.put(("stats_error", str(e)))
     except (urllib.error.URLError, OSError, ValueError) as e:
         q.put(("stats_error", f"Erro de conexão com a Riot: {e}"))
+    except Exception:  # dado inesperado: avisa a tela em vez de deixar a barra presa em "ocupado"
+        core.log_error("coleta de elo alto")
+        q.put(("stats_error", "Algo deu errado ao ler as partidas. O erro foi salvo no log."))
     finally:
         db.close()
 
@@ -481,6 +485,9 @@ def import_my_history(q, stop, key, platform, riot_id, install_dir, limits=DEV_K
         q.put(("stats_error", str(e)))
     except (urllib.error.URLError, OSError, ValueError) as e:
         q.put(("stats_error", f"Erro de conexão: {e}"))
+    except Exception:  # dado inesperado: avisa a tela em vez de deixar a barra presa em "ocupado"
+        core.log_error("importar histórico")
+        q.put(("stats_error", "Algo deu errado ao ler as partidas. O erro foi salvo no log."))
     finally:
         db.close()
 
@@ -495,7 +502,7 @@ CREATE TABLE IF NOT EXISTS mpick(match_id TEXT, mode TEXT, champ INT, team INT, 
 CREATE TABLE IF NOT EXISTS mseen(puuid TEXT PRIMARY KEY, ts INT);
 CREATE INDEX IF NOT EXISTS mpick_mode ON mpick(mode, champ);
 """
-K_AUG_GLOBAL, K_AUG_CHAMP, K_ITEM_CHAMP, K_DUO, K_CHAMP = 30, 12, 12, 20, 25
+K_AUG_CHAMP, K_ITEM_CHAMP, K_DUO, K_CHAMP = 12, 12, 20, 25
 
 
 class ModeDB(StatsDB):
@@ -736,5 +743,8 @@ def collect_modes(report, stop, key, platform, riot_id, install_dir, modes, targ
         report(error=str(e))
     except (urllib.error.URLError, OSError, ValueError) as e:
         report(error=f"Erro de conexão com a Riot: {e}")
+    except Exception:
+        core.log_error("coleta dos modos")
+        report(error="Algo deu errado na coleta. O erro foi salvo no log.")
     finally:
         db.close()

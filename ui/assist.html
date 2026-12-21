@@ -178,7 +178,7 @@ function renderBoard(){
 async function tabPoll(){
   let down=false; try{ down=await api("tab_down"); }catch(e){}
   if(down!==S.tab){ S.tab=down; render(); }
-  setTimeout(tabPoll, down?250:180);
+  setTimeout(tabPoll, !(S.st&&S.st.ok) ? 1000 : down ? 250 : 180);  // sem partida: pergunta menos
 }
 async function poll(){
   try{ const st=await api("assist_state"); S.st=st; S.at=Date.now();

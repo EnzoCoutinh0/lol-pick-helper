@@ -3,24 +3,47 @@
 document.querySelectorAll(".nav").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
 // só desenha a tela que está aberta (deixa o programa leve)
 let histKey="";
+S.histQ="";
 async function renderHistory(force){
   const key=String(S.state.stats.event_id)+"|"+JSON.stringify(S.state.lastGame);
   if(!force && key===histKey) return; histKey=key;
   let h; try{ h=await api("get_history"); }catch(e){ return; }
+  S.histData=h;
   const pctH=a=>a.games?`${Math.round(a.wins/a.games*100)}%`:"–";
-  const face=c=>c?`<div class="who"><div class="face">${pic(c.name,"icon",c.alias)}</div><span>${esc(c.name)}</span></div>`:`<span style="color:var(--muted)">–</span>`;
-  const when=t=>t?new Date(t*1000).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
-  const rows=h.rows.map(r=>`<div class="hrow"><span>${when(r.ts)}</span><span>${esc(r.posLabel||"")}</span>${face(r.recommended)}${face(r.picked)}${face(r.lane)}
-    <span class="res ${r.result||"none"}">${r.result==="win"?"Vitória":r.result==="loss"?"Derrota":r.result==="remake"?"Remake (não conta)":"sem resultado"}</span></div>`).join("");
-  $("histOut").innerHTML = `<div class="hsum">
+  const st=h.streak||{}, ms=h.milestones||[], done=ms.filter(m=>m.done);
+  // três derrotas seguidas: um aviso gentil de pausa (nada de bloquear)
+  const tilt = st.kind==="loss" && st.n>=3 ? `<div class="h-alert"><b>${st.n} derrotas seguidas.</b> Uma pausa de 15 minutos costuma valer mais que a próxima fila. Beba água, levante e volte com a cabeça fresca.</div>`
+    : st.kind==="win" && st.n>=3 ? `<div class="h-alert good"><b>${st.n} vitórias seguidas.</b> Bom momento para continuar jogando com os mesmos campeões.</div>` : "";
+  const nem=(h.nemesis||[]).map(n=>`<div class="h-nem"><div class="face">${pic(n.name,"icon",n.alias)}</div><div><b>${esc(n.name)}</b><small>${n.wins} vitória${n.wins===1?"":"s"} em ${n.games}</small></div></div>`).join("");
+  $("histOut").innerHTML = `${tilt}<div class="hsum">
       <div><b class="${h.followed.games&&h.followed.wins*2>=h.followed.games?"good-t":""}">${pctH(h.followed)}</b><span>de vitória seguindo a recomendação (${h.followed.games} partidas)</span></div>
       <div><b>${pctH(h.other)}</b><span>de vitória escolhendo outro campeão (${h.other.games} partidas)</span></div>
+      <div><b>${h.bestWinStreak||0}</b><span>vitórias seguidas, o seu recorde</span></div>
     </div>
-    ${h.rows.length?`<div class="hrow head"><span>Quando</span><span>Rota</span><span>Recomendado</span><span>Você jogou</span><span>Adversário</span><span>Resultado</span></div>${rows}
-      <div class="btns"><button class="btn" onclick="clearHistory()">Apagar histórico</button></div>`
+    ${nem?`<section class="panel h-side"><h2>Quem mais te vence na rota</h2><p class="rp-sub">Adversários com 3 ou mais partidas e menos da metade de vitórias. Abra a página do campeão para ver os counters.</p><div class="h-nems">${nem}</div></section>`:""}
+    ${ms.length?`<details class="h-marks"><summary>Marcos: ${done.length} de ${ms.length}</summary><div class="h-mk">${ms.map(m=>`<span class="${m.done?"on":""}">${esc(m.label)}</span>`).join("")}</div></details>`:""}
+    ${h.rows.length?`<div class="h-tools"><input class="inp" id="histQ" type="search" placeholder="Procurar campeão ou adversário" aria-label="Procurar no histórico" value="${esc(S.histQ)}">
+        <button class="btn" onclick="exportHistory()">Exportar planilha</button><button class="btn" onclick="clearHistory()">Apagar histórico</button></div>
+      <div class="hrow head"><span>Quando</span><span>Rota</span><span>Recomendado</span><span>Você jogou</span><span>Adversário</span><span>Resultado</span></div><div id="histRows"></div>`
       :`<p class="cmp-empty">Nenhuma partida registrada ainda. Deixe o programa aberto durante a seleção de campeões e a partida: o resultado aparece aqui quando o jogo termina.</p>`}`;
+  renderHistRows();
 }
-async function clearHistory(){ if(!confirm("Apagar o histórico de partidas?")) return; await api("clear_history"); renderHistory(true); }
+function renderHistRows(){
+  const box=$("histRows"), h=S.histData; if(!box||!h) return;
+  const face=c=>c?`<div class="who"><div class="face">${pic(c.name,"icon",c.alias)}</div><span>${esc(c.name)}</span></div>`:`<span style="color:var(--muted)">–</span>`;
+  const when=t=>t?new Date(t*1000).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+  const q=norm(S.histQ), hit=r=>!q||[r.recommended,r.picked,r.lane].some(c=>c&&norm(c.name).includes(q));
+  const rows=h.rows.filter(hit);
+  box.innerHTML = rows.length ? rows.map(r=>`<div class="hrow"><span>${when(r.ts)}</span><span>${esc(r.posLabel||"")}</span>${face(r.recommended)}${face(r.picked)}${face(r.lane)}
+    <span class="res ${r.result||"none"}">${r.result==="win"?"Vitória":r.result==="loss"?"Derrota":r.result==="remake"?"Remake (não conta)":"sem resultado"}</span></div>`).join("")
+    : `<p class="cmp-empty">Nenhuma partida com “${esc(S.histQ)}”.</p>`;
+}
+document.addEventListener("input", e=>{ if(e.target.id==="histQ"){ S.histQ=e.target.value; renderHistRows(); } });
+async function exportHistory(){
+  const r=await api("export_history_csv"); if(r.cancel) return;
+  toast(r.ok?`Planilha salva com ${r.rows} partidas.`:r.msg, !r.ok);
+}
+async function clearHistory(){ if(!await askConfirm("Apagar o histórico?","Apaga o histórico de seleções e resultados.","Apagar")) return; await api("clear_history"); renderHistory(true); }
 function renderView(){
   if(!S.state) return;
   if(S.view==="history") renderHistory();
@@ -313,11 +336,18 @@ function sfx(kind){
   else if(kind==="dodge"){ tone(220,0,.5,"sawtooth",.5,70); tone(160,.05,.6,"square",.25,60); }
   else { tone(988,0,.18,"sine",.5); }
 }
+/* atalhos de tela: Ctrl+1 a Ctrl+9 seguem a ordem da barra lateral (a dica de cada ícone mostra o atalho) */
+const NAV_VIEWS=()=>[...document.querySelectorAll(".rail .nav[data-view]")].map(n=>n.dataset.view);
+document.querySelectorAll(".rail .nav[data-view]").forEach((n,i)=>{ if(i<9) n.setAttribute("aria-keyshortcuts", "Control+"+(i+1));
+  const t=n.querySelector(".tip"); if(t && i<9) t.dataset.key=`Ctrl ${i+1}`; });
 document.addEventListener("keydown", e=>{
   if(e.key==="Escape" && document.body.classList.contains("touch") && !document.querySelector(".prof-dlg,#cbDlg,[role=dialog]:not([hidden])")){ setCompact(false); return; }
   if(!e.ctrlKey || e.altKey) return;
   const k=e.key.toLowerCase();
   if(k==="r"){ e.preventDefault(); const b=[...document.querySelectorAll(".view.on .btn")].find(x=>x.textContent.includes("Aplicar runas")); if(b) b.click(); else toast("Nenhuma página de runas na tela agora.", true); }
+  else if(/^[1-9]$/.test(k) && !e.shiftKey){ const n=NAV_VIEWS()[+k-1]; if(n){ e.preventDefault(); show(n); } }
+  else if(k===","){ e.preventDefault(); show("settings"); }
+  else if(k==="/"){ e.preventDefault(); toast("Atalhos: Ctrl+1 a Ctrl+9 trocam de tela, Ctrl+, abre as configurações, Ctrl+R aplica as runas, Ctrl+T abre o TFT, Ctrl+M liga a tela de toque."); }
   else if(k==="t"){ e.preventDefault(); api("open_tft_overlay"); }
   else if(k==="m"){ e.preventDefault(); setCompact(!document.body.classList.contains("touch")); }
 });

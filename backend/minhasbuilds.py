@@ -112,6 +112,7 @@ class MinhasBuildsMixin:
     def set_game_build(self, bid):
         """Troca a build mostrada na partida atual ("" volta para a escolha automática; "opgg" usa a do OP.GG)."""
         self._game_build = bid or None
+        self._assist_last = None  # a próxima leitura já mostra a build nova
         return True
 
     def _game_build_for(self, champ, opp, enemies, opgg_build=None):

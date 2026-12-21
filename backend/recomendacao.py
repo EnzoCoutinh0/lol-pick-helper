@@ -58,6 +58,8 @@ class RecomendacaoMixin:
                 cls = next((t for t in tags if t in self.COUNTER_ITEMS[heavy]), "Fighter")
                 names = self._items_info()
                 ids = [i for i in self.COUNTER_ITEMS[heavy][cls] if not names or i in names]
+                if names and len(ids) < 2:  # itens da lista saíram do jogo: completa pelo atributo do item
+                    ids += self._defense_items("mr" if heavy == "AP" else "armor", exclude=ids)[:3 - len(ids)]
                 items = {"heavy": heavy, "count": e_ap if heavy == "AP" else e_ad, "of": len(enemy), "cls": cls,
                          "items": [{"id": i, "name": names.get(i, str(i))} for i in ids]}
         prof = self._profiles()
@@ -67,10 +69,18 @@ class RecomendacaoMixin:
                      "enemy": profiles.team_analysis([prof.get(i) for i in enemy_ids if i is not None])}
         return {"warnings": warn, "suggest": suggest, "items": items, "teams": teams}
 
+    def _defense_items(self, stat, exclude=()):
+        """Itens completos do Summoner's Rift que dão `stat` (mr ou armor), do mais caro para o mais barato."""
+        tree = self._item_tree() or {}
+        rows = [(it.get("total", 0), i) for i, it in tree.items()
+                if i not in exclude and not it.get("into") and (it.get("stats") or {}).get(stat)
+                and it.get("total", 0) >= 2200 and it.get("buy", True)]
+        return [i for _t, i in sorted(rows, reverse=True)]
+
     # quem inicia lutas de forma confiável (complementa o perfil lido dos textos do jogo)
     ENGAGE_ALIASES = set("""Leona Nautilus Malphite Amumu Sejuani Zac Rell Alistar Rakan JarvanIV Vi Hecarim Ornn Sion
         Gragas Maokai MonkeyKing Diana Kennen Galio Lissandra Sett Gnar Shen Rammus Skarner Volibear Thresh Blitzcrank
-        Kled Annie Seraphine Orianna Nocturne Wukong Poppy Ksante KSante Braum TahmKench Pyke Nunu Warwick XinZhao Rengar
+        Kled Annie Seraphine Orianna Nocturne Poppy KSante Braum TahmKench Pyke Nunu Warwick XinZhao Rengar
         Kayn Briar Belveth Aurora Ambessa Mel Yasuo Yone Lillia Neeko Fiddlesticks Zyra Camille Irelia Renekton""".split())
 
     NEED_LABEL = {'engage': 'inicia as lutas que o seu time não tem quem comece', 'front': 'vira a linha de frente do time', 'ap': 'traz o dano mágico que falta', 'ad': 'traz o dano físico que falta', 'cc': 'soma controle de grupo', 'antidive': 'aguenta e trava quem mergulha', 'antipoke': 'entra rápido e pune o poke', 'burst': 'explode os carregadores sem proteção', 'tankshred': 'tem dano sustentado contra os tanques', 'pick': 'pega alvos que não conseguem fugir', 'disengage': 'afasta ou pune o engage inimigo', 'armor': 'aguenta bem o dano físico'}
@@ -96,7 +106,7 @@ class RecomendacaoMixin:
             cid = self._id(c["champ"])
             if not why or cid is None:
                 continue
-            sim = self.similar_champs(cid, position, exclude=out_ids | ({cid} if True else set()),
+            sim = self.similar_champs(cid, position, exclude=out_ids | {cid},
                                       prefer=pool_ids)
             sim = [i for i in sim if not owned or i in owned] or sim
             out.append({**self._champ_obj(self._champs[cid]["name"]), "why": why,
@@ -116,7 +126,10 @@ class RecomendacaoMixin:
         bt = set(base.get("tags") or [])
         rows = []
         for k, p in prof.items():
-            i = int(k)
+            try:
+                i = int(k)
+            except (TypeError, ValueError):
+                continue
             if i == cid or i in exclude or i not in self._champs:
                 continue
             if op:
@@ -187,18 +200,19 @@ class RecomendacaoMixin:
         if cache is None:
             cache = self._synx = {}
         key = (pid, ppos, pos)
-        hit = cache.get(key)
-        if hit is not None:
-            return hit or None
-        cache[key] = {}
+        hit = cache.get(key)  # (quando, dados): vale 12 h; uma falha tenta de novo em 5 min
+        if hit is not None and time.time() - hit[0] < (12 * 3600 if hit[1] else 300):
+            return hit[1] or None
+        cache[key] = (time.time(), {})
 
         def run():
             try:
                 rows = self._opgg.synergy_list(pid, ppos, pos)
-                cache[key] = {r["id"]: (float(r["win_rate"] or 0), int(r["play"] or 0)) for r in rows if r.get("win_rate")}
+                cache[key] = (time.time(), {r["id"]: (float(r["win_rate"] or 0), int(r["play"] or 0))
+                                            for r in rows if r.get("win_rate")})
             except Exception:
-                cache[key] = {}
-                core.log_error("sinergia do duo")
+                cache[key] = (time.time(), {})
+                core.log_swallowed()
             with self._lock:
                 self._stats_rev += 1
         if pos in opgg.POS_OPGG and ppos in opgg.POS_OPGG:
@@ -373,7 +387,10 @@ class RecomendacaoMixin:
             return self._pm_val
         self._pm_key, self._pm_val = key, None
         if data.get("patches"):
-            last = self.patch_history()["patches"][0]
+            hist = self.patch_history().get("patches") or []
+            if not hist:
+                return None
+            last = hist[0]
             mine = [{"name": c["name"], "alias": c.get("alias"), "verdict": c["verdict"]} for c in last["champs"] if c["mine"]]
             if mine and self._cfg.get("patch_alert_seen") != last["v"]:
                 self._pm_val = {"v": last["v"], "champs": mine}
@@ -399,14 +416,16 @@ class RecomendacaoMixin:
     def _me_summary(self):
         """Sequência de vitórias/derrotas, quem está ganhando hoje, desafio da semana e campeões para aprender."""
         import datetime as _dt
-        games = sorted(self._opgg.my_games(self._riot_key()), key=lambda g: g.get("ts", ""), reverse=True)
-        if not games:
-            return None
         def when(g):
             try:
                 return _dt.datetime.fromisoformat(str(g.get("ts", "")).replace("Z", "+00:00")).astimezone()
             except ValueError:
                 return None
+        epoch = _dt.datetime.fromtimestamp(0).astimezone()
+        # ordem pela data de verdade (texto em formatos diferentes ordenava errado)
+        games = sorted(self._opgg.my_games(self._riot_key()), key=lambda g: when(g) or epoch, reverse=True)
+        if not games:
+            return None
         now = _dt.datetime.now().astimezone()
         streak_kind, streak = None, 0
         for g in games:
@@ -430,7 +449,7 @@ class RecomendacaoMixin:
             counts[g["champ"]] = counts.get(g["champ"], 0) + 1
         main = max(counts, key=counts.get)
         monday = (now - _dt.timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
-        wk = [g for g in games if g["champ"] == main and (when(g) or now) >= monday]
+        wk = [g for g in games if g["champ"] == main and (when(g) or epoch) >= monday]
         challenge = None
         if main in self._champs:
             wins = sum(1 for g in wk if g.get("win"))
@@ -750,13 +769,10 @@ class RecomendacaoMixin:
     def _compute_arena(self, s, cfg, allies, ally_ids, banned):
         """Arena: o OP.GG não tem estatística de campeão; usa a sua lista e o equilíbrio com o seu duo."""
         comfort = self._pool_comfort(cfg)
-        taken = {self._id(n) for n in allies + banned}
+        taken = {self._id(n) for n in allies + banned}  # banned aqui já inclui o que as outras duplas escolheram
+        owned = {self._id(n) for n in s.get("owned") or []} - {None}
         duo = ally_ids[:1]
-        try:
-            meta = self._opgg.arena_meta()
-        except Exception:
-            core.log_swallowed()
-            meta = {"rows": [], "url": None, "patch": None}
+        meta = self._opgg.mode_meta_nowait("arena")  # nunca espera a rede: esta conta roda com a trava geral
         meta_by_id = {}
         for i, r in enumerate(meta["rows"]):
             mid = self._id(r["name"])
@@ -768,7 +784,7 @@ class RecomendacaoMixin:
             cands.setdefault(mid, 0.0)
         results = []
         for cid, cmf in sorted(cands.items(), key=lambda kv: -kv[1]):
-            if cid in taken:
+            if cid in taken or (owned and cid not in owned):
                 continue
             name = self._champs.get(cid, {}).get("name") or str(cid)
             if cmf:
@@ -795,7 +811,8 @@ class RecomendacaoMixin:
                        "pick_rate": r["pick_rate"], "url": r["url"]} for r in meta["rows"]]
         return {
             "mode": "arena", "modeLabel": "Arena", "position": "", "posLabel": "Arena", "posHasPool": True,
-            "enemies": [], "allies": [self._champ_obj(n) for n in allies], "banned": [self._champ_obj(n) for n in banned],
+            "enemies": [], "allies": [self._champ_obj(n) for n in allies],
+            "banned": [self._champ_obj(n) for n in s.get("banned") or []],
             "notOwned": [], "lane": None, "hasStats": False, "bans": [], "phase": s.get("phase", ""),
             "myAction": s.get("my_action"), "source": "own", "statsLoading": False, "results": results[:8],
             "duo": self._champ_obj(allies[0]) if allies else None,

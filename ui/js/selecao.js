@@ -36,7 +36,7 @@ async function poll(){
     if(S.startApplied === undefined){ S.startApplied = true; const v = st.startView;
       if(v && v!=="live" && st.phase!=="ChampSelect" && document.querySelector(`.nav[data-view="${v}"]`)) show(v); }
     if(S.lang === undefined){ S.lang = st.lang||"pt"; document.querySelectorAll("#langSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===S.lang)));
-      if(S.lang!=="pt"){ const names = await api("i18n_names", S.lang); I18N.start(S.lang, names); } }
+      if(S.lang!=="pt") api("i18n_names", S.lang).then(names=>I18N.start(S.lang, names)).catch(()=>I18N.start(S.lang, {})); }  // não segura a tela
     if(st.fx !== S.fx){ S.fx = st.fx; setFxLevel(st.fx); document.querySelectorAll("#fxSeg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.fx===st.fx))); }
     if(started && S.view!=="live") show("live");   // seleção começou: vai para a tela certa
     renderStatus(); fillForms(); renderView();
@@ -70,7 +70,7 @@ function renderLive(){
   const key = JSON.stringify([L, S.focus, S.state.status.text, S.state.pool, S.state.lastGame, L?null:S.state.me, L?null:S.state.patchMine]);
   if(key===S.lastLiveKey) return;
   // dados do OP.GG chegando aos poucos: redesenha no máximo a cada 2 s; picks e bans aparecem na hora
-  const sessKey = JSON.stringify(L && [L.enemies, L.allies, L.teamPicks, L.banned, L.phase, L.myAction, L.mode, L.position, L.lane, L.inGame,
+  const sessKey = JSON.stringify(L && [L.enemies, L.allies, L.teamPicks, L.banned, L.phase, L.myAction, L.mode, L.position, L.lane, L.inGame, L.teamBanHover,
     L.arenaPicked && L.arenaPicked.name, (L.results||[]).slice(0,1).map(r=>r.champ), S.focus]);
   const now = performance.now();
   if(sessKey === S.lastSessKey && now - (S.lastLiveAt||0) < 2000) return;
@@ -119,6 +119,7 @@ function renderLive(){
   const myBan = L.myAction==="ban";
   if((L.bans||[]).length && (myBan || !L.enemies.length)){
     html += `<div class="bans${myBan?" turn":""}"><div class="bl"><span>${myBan?"<b>Sua vez de banir.</b> ":""}${(L.bansFor||[]).length?`Sugestões de ban contra os picks marcados: ${L.bansFor.map(b=>`<b>${esc(b.name)}</b>${b.me?" (você)":""} no ${esc(b.posLabel)}`).join(", ")}`:`Sugestões de ban: quem mais atrapalha a sua lista no ${esc(L.posLabel)}, pelo meta e pelo seu histórico`}</span><span>OP.GG</span></div>
+      ${(L.teamBanHover||[]).length?`<p class="ban-team">Seu time já está marcando para banir: ${L.teamBanHover.map(c=>`<b>${esc(c.name)}</b>`).join(", ")}. Ficou fora das sugestões.</p>`:""}
       ${L.bans.map(b=>`<div class="ban" title="Clique para ver o confronto" onclick="openCompare(${esc(JSON.stringify(shownName||""))},${esc(JSON.stringify(b.name))},'${L.position}')">
         <div class="face">${pic(b.name,"icon",b.alias)}</div><div><b>${esc(b.name)}</b><small>${b.personal?`<span class="bad-t">${esc(b.personal)}</span>${b.reason?"; ":""}`:""}${b.reason?`difícil para ${esc(b.reason)}`:b.personal?"":"forte contra a sua lista"}</small></div></div>`).join("")}</div>`;
   }
@@ -146,6 +147,7 @@ function renderLive(){
       <div>
         <div class="kicker">${isBest?"Melhor escolha para você agora":`Comparando com ${esc(best.champ)} <button onclick="focusOn(null)">Voltar para a melhor</button>`}</div>
         <h2 class="champ-name">${esc(shown.champ)} <button class="prof-btn" onclick="openProfile(${esc(JSON.stringify(shown.champ))})" title="História, relações e vídeos">Perfil do campeão</button></h2>
+        ${pickWarnings(L, shown)}
         <div class="verdict"><div class="adv ${tone(shown.score)}">${fmt(shown.score)}</div>
           <div class="adv-label">Vantagem estimada, em pontos de chance de vitória</div>${stars(shown.comfort)}</div>
         <div class="breakdown" aria-label="De onde vem a nota">${rows}</div>
@@ -154,7 +156,7 @@ function renderLive(){
         ${L.source==="opgg" && L.position && L.enemies.length ? `<div class="game-rune" id="gameRune" data-key="${esc([shown.champ,L.position,L.lane||"",L.enemies.map(e=>e.name).join(","),L.allies.map(a=>a.name).join(",")].join("|"))}"></div>`:""}
         ${L.position && L.enemies.length && !(L.myChampion && L.myChampion.name===shown.champ) ? gameBuildBox(shown.champ, L.position, L.enemies.map(e=>e.name), L.allies.map(a=>a.name)) : ""}
         ${L.lane && L.lane!==shown.champ && L.source==="opgg" ? `<div class="hero-build" id="heroBuild" data-key="${esc([shown.champ,L.lane,L.position].join("|"))}"></div><div class="insights" id="insights" data-key="${esc([shown.champ,L.lane,L.position].join("|"))}"></div>`:""}
-        ${L.hasStats ? `<ul class="reasons">${shown.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${L.source==="opgg"?`<p class="credit">Estatísticas: OP.GG${L.statsLoading?" (baixando…)":""}</p>`:""}`
+        ${L.hasStats ? `<ul class="reasons">${shown.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${L.source==="opgg"?`<p class="credit">Estatísticas: OP.GG${L.statsLoading?" (baixando…)":ago(S.state.opgg&&S.state.opgg.updated)}</p>`:""}`
           : `<p class="no-stats">Ainda sem estatísticas: a nota usa só o seu domínio e os seus ajustes. <button onclick="show('stats')">Baixar partidas</button> para comparar matchups de verdade.</p>`}
       </div></div>`;
     html += laneCountersHtml(L);
@@ -230,7 +232,7 @@ function friendsHtml(L){
       : `<p class="rp-sub">${f.loading?`<span class="spin"></span> Lendo as últimas partidas de ${esc(f.name)}…`:"Sem partidas recentes nessa rota: a sugestão aparece quando o inimigo começar a escolher."}</p>`;
     return `<div class="fr-card">
       <div class="fr-h"><span class="face">${chosen?pic(f.champ.name,"icon",f.champ.alias):`<i class="fr-q">?</i>`}</span>
-        <div><b>${esc(f.name)}</b><small>${esc(f.posLabel)}${chosen?` · ${f.champ.locked?"travou":"marcou"} ${esc(chosen)}`:" · ainda escolhendo"}</small></div></div>
+        <div><b class="pii">${esc(f.name)}</b><small>${esc(f.posLabel)}${chosen?` · ${f.champ.locked?"travou":"marcou"} ${esc(chosen)}`:" · ainda escolhendo"}</small></div></div>
       ${chosen?"":`<h5>Melhor para ${esc(f.name)}</h5>${sug}`}
       ${runeFor&&f.position?`<div class="fr-build" data-champ="${esc(runeFor)}" data-pos="${esc(f.position)}"><div class="fr-rh"><b>${chosen?"Build":"Build se escolher"} ${esc(runeFor)}</b></div><div class="fr-bb"><p class="rp-sub"><span class="spin"></span> Buscando runas, feitiços e habilidades…</p></div></div>`:""}
     </div>`;
@@ -243,4 +245,22 @@ async function copyFriendRunes(b){
   const t=b.dataset.text;
   try{ await navigator.clipboard.writeText(t); }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand("copy");}catch(_){} a.remove(); }
   toast("Copiado: cole no chat do jogo para o seu amigo.");
+}
+
+/* avisos antes de travar: aliado com o mouse no mesmo campeão e poucas partidas suas numa ranqueada */
+function pickWarnings(L, shown){
+  const out=[];
+  const hov=(L.teamPicks||[]).find(t=>!t.me && !t.locked && norm(t.name)===norm(shown.champ));
+  if(hov) out.push(`Um aliado${hov.position?` (${esc(POS.find(p=>p[0]===hov.position)?.[1]||hov.position)})`:""} está com o mouse em ${esc(shown.champ)}, mas ainda não travou. Combine no chat antes de escolher.`);
+  if(L.queueKind==="ranked" && (shown.myGames||0)<3 && !(L.myChampion&&L.myChampion.locked))
+    out.push(shown.myGames ? `Você tem só ${shown.myGames} partida${shown.myGames===1?"":"s"} de ${esc(shown.champ)}. Numa ranqueada, um campeão que você domina costuma render mais.`
+      : `Nenhuma partida sua de ${esc(shown.champ)} encontrada. Numa ranqueada, considere um campeão que você já joga.`);
+  return out.map(t=>`<p class="pick-warn">${t}</p>`).join("");
+}
+
+/* "atualizado há 3 h": quando os números do OP.GG foram baixados */
+function ago(ts){
+  if(!ts) return "";
+  const m=Math.max(0, Math.round((Date.now()/1000-ts)/60));
+  return `, atualizadas ${m<1?"agora":m<60?`há ${m} min`:m<48*60?`há ${Math.round(m/60)} h`:`há ${Math.round(m/1440)} dias`}`;
 }

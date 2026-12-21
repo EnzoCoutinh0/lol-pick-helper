@@ -1,6 +1,6 @@
 {
   "install_dir": "",
-  "always_on_top": true,
+  "always_on_top": false,
   "weights": {
     "comfort": 1.0,
     "matchup": 1.0

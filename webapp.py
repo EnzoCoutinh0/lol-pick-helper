@@ -187,7 +187,7 @@ def run():
         core.APP_NAME, url=core.resource_path(os.path.join("ui", "index.html")), js_api=backend,
         width=420 if backend._cfg.get("compact") else 1080, height=680 if backend._cfg.get("compact") else 760,
         min_size=(380, 520), background_color="#010A13",
-        on_top=bool(backend._cfg.get("always_on_top", True)),
+        on_top=bool(backend._cfg.get("always_on_top", False)),
         # aberto junto com o Windows (ou com a opção ligada): começa minimizado e vem para a frente na seleção
         minimized=start_min,
     )

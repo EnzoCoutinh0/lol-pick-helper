@@ -19,14 +19,18 @@ function liveGameShell(g){
 
 function startLiveGame(){
   if(LG.timer) return;
+  const run = LG.timer = {};  // cada leitura espera a anterior terminar (nada se acumula se o jogo demorar)
   const tick = async () => {
+    if(LG.timer!==run) return;
     if(!(S.state && S.state.live && S.state.live.ingameSR) || S.view!=="live"){ stopLiveGame(); return; }
     try{ LG.st = await api("assist_state"); }catch(e){ LG.st = {ok:false, msg:String(e)}; }
+    if(LG.timer!==run) return;
     drawLiveGame();
+    run.t = setTimeout(tick, document.hidden ? 5000 : 2000);
   };
-  tick(); LG.timer = setInterval(tick, 2000);
+  tick();
 }
-function stopLiveGame(){ clearInterval(LG.timer); LG.timer = null; }
+function stopLiveGame(){ if(LG.timer) clearTimeout(LG.timer.t); LG.timer = null; }
 
 async function loadMatchup(opp){
   const key = LG.champ+"|"+opp+"|"+LG.pos;

@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 import urllib.parse
@@ -17,6 +18,16 @@ from backend.comum import palette_from_image
 class PaginasMixin:
     # ------------------------------------------------- métodos para o JS
     def get_state(self):
+        """Estado da tela (chamado a cada 1-2 s). Fica no log quando demora: a tela trava junto."""
+        t0 = time.perf_counter()
+        try:
+            return self._get_state()
+        finally:
+            ms = (time.perf_counter() - t0) * 1000
+            if ms > 200:
+                core.log.warning("get_state demorou %.0f ms", ms)
+
+    def _get_state(self):
         with self._lock:
             key = (json.dumps(self._session, sort_keys=True), self._cfg_rev, self._stats_rev, self._champs_rev,
                    json.dumps(self._arena_last, sort_keys=True), json.dumps(self._ingame, sort_keys=True))
@@ -25,10 +36,11 @@ class PaginasMixin:
                     self._memo = self._compute_live()
                     if self._session:
                         self._track_draft(self._memo)
-                except Exception as e:  # nunca derruba a interface
+                except Exception:  # nunca derruba a interface; o detalhe técnico fica só no log
                     core.log_error("cálculo da tela")
                     self._memo = None
-                    self._status = {"text": f"Erro ao calcular: {e}", "level": "bad"}
+                    self._status = {"text": "Não consegui montar a recomendação agora. O erro foi salvo no log.",
+                                    "level": "bad"}
                 self._memo_key = key
             summary = self._stats_summary()
             return {
@@ -64,7 +76,11 @@ class PaginasMixin:
                     "always_on_top": bool(self._cfg.get("always_on_top", True)),
                     "assist_auto": bool(self._cfg.get("assist_auto", True)),
                 },
-                "account": {k: self._cfg.get(k) for k in ("api_key", "region", "riot_id", "sample", "collect_target")},
+                # a chave da Riot nunca vai para a página: só se existe
+                "account": {**{k: self._cfg.get(k) for k in ("region", "riot_id", "sample", "collect_target")},
+                            "hasKey": bool(self._cfg.get("api_key")),
+                            "keyAgeH": round((time.time() - self._cfg["api_key_at"]) / 3600, 1)
+                            if self._cfg.get("api_key") and self._cfg.get("api_key_at") else None},
                 "stats": {**summary, **self._stats_state},
                 "source": self._source(),
                 "autoPool": bool(self._cfg.get("auto_pool", True)),
@@ -126,10 +142,10 @@ class PaginasMixin:
             removed = [c for c in self._cfg["pool"].get(pos, []) if core.norm(self._canon(c["champ"])) == target]
             self._cfg["pool"][pos] = [c for c in self._cfg["pool"].get(pos, [])
                                      if core.norm(self._canon(c["champ"])) != target]
-            if self._riot_key():  # não volta sozinho na próxima atualização
-                hidden = self._cfg.setdefault("hidden_auto", [])
-                if f"{target}|{pos}" not in hidden and removed:
-                    hidden.append(f"{target}|{pos}")
+            # não volta sozinho na próxima atualização (vale para a lista feita pelo Riot ID e pelo cliente)
+            hidden = self._cfg.setdefault("hidden_auto", [])
+            if f"{target}|{pos}" not in hidden and removed:
+                hidden.append(f"{target}|{pos}")
             self._save()
             return True
 
@@ -166,7 +182,11 @@ class PaginasMixin:
 
     def save_account(self, account):
         with self._lock:
-            self._cfg["api_key"] = str(account.get("api_key", "")).strip()
+            if account.get("api_key") is not None:  # None = o campo não foi mexido: mantém a chave salva
+                new_key = str(account.get("api_key") or "").strip()
+                if new_key != self._cfg.get("api_key"):
+                    self._cfg["api_key_at"] = time.time() if new_key else None  # chaves de desenvolvimento valem 24 h
+                self._cfg["api_key"] = new_key
             region = str(account.get("region", "br1")).lower()
             old_region = str(self._cfg.get("region", "br1")).lower()
             self._cfg["region"] = region if region in stats.REGIONAL else "br1"
@@ -372,10 +392,12 @@ class PaginasMixin:
             return cache[alias]
         path = os.path.join(core.data_dir(), "abilities.json")
         try:
-            disk = json.load(open(path, encoding="utf-8"))
+            with open(path, encoding="utf-8") as f:
+                disk = json.load(f)
         except (OSError, ValueError):
             disk = {}
         key = f"{self._dd_version}:{alias}"
+        disk = {k: v for k, v in disk.items() if k.startswith(f"{self._dd_version}:")}  # só o patch atual
         if key in disk:
             cache[alias] = disk[key]
             return disk[key]
@@ -390,12 +412,12 @@ class PaginasMixin:
                 out["P"] = {"name": pas.get("name"), "img": f"{core.DDRAGON}/cdn/{self._dd_version}/img/passive/{pas['image']['full']}"}
             disk[key] = out
             try:
-                json.dump(disk, open(path, "w", encoding="utf-8"))
+                core._write_json(path, disk)
             except OSError:
-                pass
+                core.log_swallowed()
+            cache[alias] = out
         except (urllib.error.URLError, OSError, ValueError, KeyError):
-            pass
-        cache[alias] = out
+            core.log_swallowed()  # sem internet: não guarda o vazio, tenta de novo na próxima vez
         return out
 
     def champion_page(self, champ, pos=None):

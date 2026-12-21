@@ -42,6 +42,10 @@ DEFAULT_INSTALL_DIRS = [
 ]
 
 
+# filas do Summoner's Rift que contam como partida "normal" do programa:
+# 400 escolha alternada, 420 solo/duo, 430 às cegas, 440 flex, 480 Escolha Rápida (Swiftplay), 490 Quickplay
+SR_QUEUES = frozenset({400, 420, 430, 440, 480, 490})
+
 MAX_CHAMPION_ID = 3000  # acima disso são versões especiais de modos de jogo (ex.: 60039 "Jade_Irelia")
 
 
@@ -55,15 +59,6 @@ def is_real_champion(cid):
 def norm(name):
     """'Kai'Sa' -> 'kaisa', 'Dr. Mundo' -> 'drmundo'"""
     return re.sub(r"[^a-z0-9]", "", str(name).lower())
-
-
-def canonical(name, known_names):
-    """Devolve o nome oficial do campeão, ou None se não reconhecer."""
-    n = norm(name)
-    for k in known_names:
-        if norm(k) == n:
-            return k
-    return None
 
 
 # --------------------------------------------------------------------------
@@ -152,6 +147,14 @@ def log_tail(max_chars=6000):
     home = os.path.expanduser("~")
     if home and home not in ("~", "/"):
         text = text.replace(home, "%USERPROFILE%")
+    text = re.sub(r"RGAPI-[0-9a-fA-F-]{8,}", "RGAPI-<chave>", text)  # chave da Riot, se aparecer
+    try:
+        with open(config_path(), encoding="utf-8") as f:
+            rid = str(json.load(f).get("riot_id") or "")
+        if rid:
+            text = text.replace(rid, "<riot id>").replace(rid.split("#")[0], "<riot id>")
+    except (OSError, ValueError, AttributeError):
+        pass
     return re.sub(r"(?i)([a-z]:\\users\\)[^\\\s]+", r"\1<usuario>", text)
 
 
@@ -164,11 +167,34 @@ def config_path():
     return os.path.join(data_dir(), "config.json")
 
 
-def _write_json(path, data):
+def _write_json(path, data, indent=None):
+    """Grava JSON sem risco de deixar o arquivo pela metade (escreve num .tmp e troca)."""
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        json.dump(data, f, ensure_ascii=False, indent=indent)
     os.replace(tmp, path)
+
+
+def switch_account(path, data, puuid, blank):
+    """Troca de conta sem apagar nada: guarda `data` num arquivo da conta antiga e devolve os dados
+    salvos da conta `puuid` (ou `blank`). Cada conta tem o seu arquivo ao lado de `path`."""
+    base, ext = os.path.splitext(path)
+    per = lambda p: f"{base}_{str(p)[:16]}{ext}"
+    old = (data or {}).get("puuid")
+    if old and data.get("games"):
+        try:
+            _write_json(per(old), data)
+        except OSError:
+            log_swallowed()
+    fresh = dict(blank, puuid=puuid)
+    try:
+        with open(per(puuid), encoding="utf-8") as f:
+            saved = json.load(f)
+        if isinstance(saved, dict) and saved.get("puuid") == puuid:
+            fresh.update(saved)
+    except (OSError, ValueError):
+        pass
+    return fresh
 
 
 def load_config():
@@ -180,20 +206,20 @@ def load_config():
             cfg = json.load(f)
     except (OSError, ValueError):
         # arquivo corrompido: guarda uma cópia e recomeça do padrão
-        shutil.copyfile(path, path + ".corrompido")
+        shutil.copyfile(path, path + ".corrompido-" + time.strftime("%Y%m%d-%H%M%S"))
         with open(resource_path("default_config.json"), encoding="utf-8") as f:
             cfg = json.load(f)
 
-    pool = {}
-    for pos, champs in (cfg.get("pool") or {}).items():
-        key = POS_ALIASES.get(str(pos).lower())
-        if key:
-            pool.setdefault(key, []).extend(c if isinstance(c, dict) else {"champ": c} for c in champs)
-    cfg["pool"] = pool
+    if not isinstance(cfg, dict):  # arquivo válido, mas não é um objeto: recomeça do padrão
+        with open(resource_path("default_config.json"), encoding="utf-8") as f:
+            cfg = json.load(f)
+    cfg["pool"] = normalize_pool(cfg.get("pool"))
+    for k in SECRET_KEYS:
+        cfg[k] = unprotect_secret(cfg.get(k) or "")
     cfg.setdefault("matchups", {})
     cfg.setdefault("weights", {"comfort": 1.0, "matchup": 1.0})
     cfg.setdefault("install_dir", "")
-    cfg.setdefault("always_on_top", True)
+    cfg.setdefault("always_on_top", False)
     cfg.setdefault("api_key", "")
     cfg.setdefault("region", "br1")
     cfg.setdefault("riot_id", "")
@@ -217,8 +243,73 @@ def load_config():
     return cfg
 
 
+def normalize_pool(raw):
+    """Lista de campeões por rota num formato seguro: {rota: [{"champ": nome, ...}]}.
+    Aceita nomes soltos e rotas com apelidos (mid, adc, sup...); ignora o que não reconhece."""
+    pool = {}
+    for pos, champs in (raw.items() if isinstance(raw, dict) else ()):
+        key = POS_ALIASES.get(str(pos).lower())
+        if not key or not isinstance(champs, list):
+            continue
+        for c in champs:
+            e = dict(c) if isinstance(c, dict) else {"champ": c}
+            if isinstance(e.get("champ"), str) and e["champ"].strip():
+                try:
+                    e["comfort"] = max(1, min(5, float(e.get("comfort", 3))))
+                except (TypeError, ValueError):
+                    e["comfort"] = 3
+                pool.setdefault(key, []).append(e)
+    return pool
+
+
+def _dpapi(data, encrypt):
+    """Protege bytes com a conta do Windows (DPAPI): só o mesmo usuário no mesmo PC consegue abrir."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Blob(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+    buf = ctypes.create_string_buffer(data, len(data))
+    src, out = Blob(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))), Blob()
+    fn = ctypes.windll.crypt32.CryptProtectData if encrypt else ctypes.windll.crypt32.CryptUnprotectData
+    if not fn(ctypes.byref(src), None, None, None, None, 0x1, ctypes.byref(out)):  # CRYPTPROTECT_UI_FORBIDDEN
+        raise OSError("DPAPI recusou")
+    try:
+        return ctypes.string_at(out.pbData, out.cbData)
+    finally:
+        ctypes.windll.kernel32.LocalFree(out.pbData)
+
+
+SECRET_KEYS = ("api_key",)
+
+
+def protect_secret(text):
+    """Texto -> 'dpapi:...' no Windows (fora dele fica como está)."""
+    if not text or os.name != "nt":
+        return text
+    try:
+        return "dpapi:" + base64.b64encode(_dpapi(text.encode("utf-8"), True)).decode()
+    except Exception:
+        log_swallowed()
+        return text
+
+
+def unprotect_secret(text):
+    if not isinstance(text, str) or not text.startswith("dpapi:"):
+        return text
+    try:
+        return _dpapi(base64.b64decode(text[6:]), False).decode("utf-8")
+    except Exception:
+        log_swallowed()
+        return ""
+
+
 def save_config(cfg):
-    _write_json(config_path(), cfg)
+    """Grava a configuração; a chave da Riot vai protegida pela conta do Windows."""
+    disk = dict(cfg)
+    for k in SECRET_KEYS:
+        disk[k] = protect_secret(disk.get(k) or "")
+    _write_json(config_path(), disk, indent=2)
 
 
 def load_champion_cache():
@@ -478,10 +569,45 @@ def _from_lockfile(install_dir):
     return None
 
 
+def process_running(exe):
+    """True se há um processo com esse nome (Windows, lista rápida sem abrir o PowerShell)."""
+    if os.name != "nt":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    class Entry(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("th32ProcessID", wintypes.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wintypes.DWORD),
+                    ("cntThreads", wintypes.DWORD), ("th32ParentProcessID", wintypes.DWORD),
+                    ("pcPriClassBase", ctypes.c_long), ("dwFlags", wintypes.DWORD), ("szExeFile", ctypes.c_wchar * 260)]
+    k32 = ctypes.windll.kernel32
+    k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    snap = k32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if not snap or snap == wintypes.HANDLE(-1).value:
+        return True  # não deu para listar: deixa o PowerShell decidir
+    try:
+        e = Entry()
+        e.dwSize = ctypes.sizeof(Entry)
+        ok = k32.Process32FirstW(snap, ctypes.byref(e))
+        while ok:
+            if e.szExeFile.lower() == exe.lower():
+                return True
+            ok = k32.Process32NextW(snap, ctypes.byref(e))
+        return False
+    finally:
+        k32.CloseHandle(snap)
+
+
 def _from_process():
     """Lê porta e senha da linha de comando do cliente (Windows)."""
     if os.name != "nt":
         return None
+    try:
+        if not process_running("LeagueClientUx.exe"):
+            return None  # cliente fechado: não abre o PowerShell à toa
+    except Exception:
+        log_swallowed()
     cmd = ["powershell", "-NoProfile", "-Command",
            "Get-CimInstance Win32_Process -Filter \"name='LeagueClientUx.exe'\" | "
            "Select-Object -ExpandProperty CommandLine"]
@@ -495,12 +621,22 @@ def _from_process():
     return (port.group(1), token.group(1)) if port and token else None
 
 
-def find_credentials(install_dir="", scan_process=True):
-    return _from_lockfile(install_dir) or (_from_process() if scan_process else None)
+def find_credentials(install_dir="", scan_process=True, stale=()):
+    """(porta, senha) do cliente. `stale`: credenciais que já falharam (lockfile velho de um cliente que
+    travou): nesse caso lê do processo em vez de insistir no arquivo."""
+    creds = _from_lockfile(install_dir)
+    if creds and creds not in stale:
+        return creds
+    return _from_process() if scan_process else None
+
+
+OTHER_GAME_MODES = {"URF", "ARURF", "ONEFORALL", "NEXUSBLITZ", "ULTBOOK", "STRAWBERRY", "TUTORIAL", "PRACTICETOOL",
+                    "DOOMBOTSTEEMO", "FIRSTBLOOD", "SNOWURF", "STARGUARDIAN", "ODYSSEY", "PROJECT"}
+OTHER_QUEUES = {900, 1010, 1020, 1300, 1400, 1900}
 
 
 def detect_mode(gameflow):
-    """'sr', 'aram', 'mayhem' (ARAM: Caos) ou 'arena', pela sessão do cliente."""
+    """'sr', 'aram', 'mayhem' (ARAM: Caos), 'arena', 'tft' ou 'other' (modos especiais), pela sessão do cliente."""
     gd = (gameflow or {}).get("gameData") or {}
     q = gd.get("queue") or {}
     mode = str(q.get("gameMode") or ((gameflow or {}).get("map") or {}).get("gameMode") or "").upper()
@@ -514,6 +650,8 @@ def detect_mode(gameflow):
         return "mayhem"
     if mode == "ARAM" or "aram" in desc:
         return "aram"
+    if mode in OTHER_GAME_MODES or qid in OTHER_QUEUES or (isinstance(qid, int) and 1810 <= qid <= 1840):
+        return "other"  # URF, Um por Todos, Nexus Blitz, Swarm...: sem recomendação nem assistente de SR
     return "sr"
 
 
@@ -543,11 +681,18 @@ def parse_session(s, id2name):
     banned_ids.update(b for b in (bans.get("myTeamBans") or []) + (bans.get("theirTeamBans") or []) if isinstance(b, int))
     for group in s.get("actions") or []:
         for a in group or []:
-            if a.get("type") == "ban" and a.get("completed") and (a.get("championId") or 0) > 0:
+            if isinstance(a, dict) and a.get("type") == "ban" and a.get("completed") and (a.get("championId") or 0) > 0:
                 banned_ids.add(a["championId"])
+    # aliados que já travaram (ação de pick concluída): só esses tiram o campeão de você
+    done_cells = {a.get("actorCellId") for group in s.get("actions") or [] for a in group or []
+                  if isinstance(a, dict) and a.get("type") == "pick" and a.get("completed")}
+    ally_locked = [name(cid_of(p)) for p in my_team if isinstance(p, dict) and p.get("cellId") != me
+                   and cid_of(p) > 0 and p.get("cellId") in done_cells]
     my_action, my_locked, action_champ = None, False, 0
     for group in s.get("actions") or []:
         for a in group or []:
+            if not isinstance(a, dict):
+                continue
             if a.get("actorCellId") == me and a.get("isInProgress") and not a.get("completed"):
                 my_action = a.get("type")
             if a.get("actorCellId") == me and a.get("type") == "pick":
@@ -568,9 +713,16 @@ def parse_session(s, id2name):
         "position": mine.get("assignedPosition") or "",
         "enemies": enemies,
         "allies": allies,
+        "ally_locked": ally_locked,
         "ally_positions": {name(cid_of(p)): p.get("assignedPosition") or "" for p in my_team
                            if p.get("cellId") != me and cid_of(p) > 0},
         "banned": sorted(name(c) for c in banned_ids if isinstance(c, int) and c > 0),
+        # aliados com o mouse num ban que ainda não confirmaram (para não sugerir o mesmo ban)
+        "ally_ban_hovers": [name(a["championId"]) for group in s.get("actions") or [] for a in group or []
+                            if isinstance(a, dict) and a.get("type") == "ban" and not a.get("completed")
+                            and a.get("actorCellId") in my_cells and a.get("actorCellId") != me
+                            and isinstance(a.get("championId"), int) and a["championId"] > 0
+                            and a["championId"] not in banned_ids],
         # campeões que o seu time marcou ou travou (inclusive na fase de bans), com a posição de cada um
         "team_picks": [{"champ": name(c), "position": p.get("assignedPosition") or "", "me": p.get("cellId") == me,
                         "locked": cid_of(p) > 0}
@@ -717,6 +869,12 @@ def ingame_info(gs, me, id2name, party=()):
             "allies": [a for a in allies if a], "position": pos, "friends": friends}
 
 
+def _me_key(lcu):
+    """(puuid, nome interno) da conta logada no cliente."""
+    me = lcu.get("/lol-summoner/v1/current-summoner") or {}
+    return me.get("puuid"), str(me.get("internalName") or me.get("gameName") or "").lower()
+
+
 def watch_client(q, get_install_dir, stop):
     """Roda numa thread: acompanha o cliente e manda mensagens para a janela."""
     lcu, id2name, owned, last, last_phase, game_mode = None, {}, None, None, None, None
@@ -725,13 +883,15 @@ def watch_client(q, get_install_dir, stop):
     mode_checked = 0.0
     ingame_sent, ingame_checked, my_puuid = None, 0.0, None
     party, party_checked = [], 0.0
+    stale, tried = set(), None  # credenciais de lockfile que não conectaram
     while not stop.is_set():
         try:
             if lcu is None:
                 scan = time.time() - last_process_scan > 10
                 if scan:
                     last_process_scan = time.time()
-                creds = find_credentials(get_install_dir(), scan)
+                creds = find_credentials(get_install_dir(), scan, stale)
+                tried = creds
                 if not creds:
                     q.put(("status", "Procurando o cliente do LoL… (abra o jogo)"))
                     stop.wait(3)
@@ -744,6 +904,8 @@ def watch_client(q, get_install_dir, stop):
                 id2name = {c["id"]: c["name"] for c in summary}
                 aliases = {c["id"]: c.get("alias") for c in summary if c.get("alias")}
                 lcu, owned, last = client, None, None
+                stale.discard(creds)
+                my_puuid, party, ingame_sent = None, [], None  # pode ser outra conta: lê de novo
                 q.put(("champions", id2name))
                 q.put(("aliases", aliases))
                 threading.Thread(target=fetch_icons, args=(client, list(id2name), q), daemon=True).start()
@@ -771,9 +933,10 @@ def watch_client(q, get_install_dir, stop):
                 if ingame_sent is None or time.time() - ingame_checked > 20:
                     ingame_checked = time.time()
                     if my_puuid is None:
-                        me = lcu.get("/lol-summoner/v1/current-summoner") or {}
-                        my_puuid = (me.get("puuid"), str(me.get("internalName") or me.get("gameName") or "").lower())
+                        my_puuid = _me_key(lcu)
                     info = ingame_info(lcu.get("/lol-gameflow/v1/session"), my_puuid, id2name, party)
+                    if my_puuid == (None, ""):
+                        my_puuid = None  # a conta não veio: pergunta de novo na próxima volta
                     if info and info != ingame_sent:
                         ingame_sent = info
                         q.put(("ingame", info))
@@ -786,11 +949,10 @@ def watch_client(q, get_install_dir, stop):
                 if time.time() - party_checked > (5 if phase == "ChampSelect" else 3):
                     party_checked = time.time()
                     if my_puuid is None:
-                        me = lcu.get("/lol-summoner/v1/current-summoner") or {}
-                        my_puuid = (me.get("puuid"), str(me.get("internalName") or me.get("gameName") or "").lower())
+                        my_puuid = _me_key(lcu)
                     lobby = lcu.get("/lol-lobby/v2/lobby")
                     if isinstance(lobby, dict) and lobby.get("members") is not None:
-                        got = party_members(lobby, my_puuid[0])
+                        got = party_members(lobby, (my_puuid or (None,))[0])
                         if len(got) != len(party):
                             log.info("grupo no lobby: %d amigo(s)", len(got))
                         party = merge_party(got, party) if phase == "ChampSelect" else got
@@ -829,7 +991,10 @@ def watch_client(q, get_install_dir, stop):
                     last = key
                     q.put(("session", data))
             stop.wait(1 if phase == "ChampSelect" else 2)
-        except (urllib.error.URLError, ConnectionError, OSError, ValueError, KeyError):
+        except (urllib.error.URLError, ConnectionError, OSError, ValueError, KeyError) as e:
+            if lcu is None and tried and isinstance(e, (urllib.error.URLError, ConnectionRefusedError)) \
+                    and not isinstance(e, urllib.error.HTTPError):
+                stale.add(tried)  # porta morta: o lockfile é de um cliente que já fechou
             if lcu is not None:
                 q.put(("session", None))
             lcu, last = None, None

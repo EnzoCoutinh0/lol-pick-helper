@@ -28,7 +28,7 @@ function renderAcct(){
   else if(o.error && !games) line=esc(o.error);
   else if(loadingHist) line=`<span class="spin"></span>Buscando a sua temporada e as suas últimas partidas no OP.GG…`;
   else line=`Lista montada pela sua temporada${o.profile?` (${o.profile.champions} campeões)`:""}, por ${games} partidas recentes do OP.GG e pelas partidas e maestria lidas do cliente do LoL. Atualizada ${agoText(h.updated)||"agora"}.${o.loading?` <span class="spin"></span>atualizando…`:""}`;
-  bar.innerHTML=`<div class="who"><b>${esc(rid)}</b><p class="${o.error&&!games?"err":""}">${line}</p></div>
+  bar.innerHTML=`<div class="who"><b class="pii">${esc(rid)}</b><p class="${o.error&&!games?"err":""}">${line}</p></div>
     <label class="toggle"><input type="checkbox" id="autoPool" ${S.state.autoPool?"checked":""}> Atualizar sozinho</label>
     <label class="toggle" title="Desligado: só partidas ranqueadas contam em Seus campeões e na comparação com amigos"><input type="checkbox" id="countNormals" ${S.state.countNormals?"checked":""}> Contar partidas normais</label>
     <button class="btn" id="syncNow">Atualizar agora</button>
@@ -198,8 +198,15 @@ S.builds = {};
 // guarda páginas/feitiços mostrados para os botões de aplicar
 S.reg = {}; let regN = 0;
 function reg(obj){ const k="r"+(++regN); S.reg[k]=obj; return k; }
-async function applyRunes(k, champ){
-  const r = await api("apply_runes", S.reg[k], champ||""); toast(r.msg, !r.ok);
+async function applyRunes(k, champ, replaceId){
+  const r = await api("apply_runes", S.reg[k], champ||"", replaceId??null);
+  if(r.choose){
+    const id = await askChoice("Páginas de runas cheias", "Escolha a página que vai virar a do LoL Pick Helper. Dá para desfazer logo depois.",
+      r.pages.map(p=>({label:p.name, value:p.id, note:p.current?"selecionada agora":""})));
+    if(id!=null) applyRunes(k, champ, id);
+    return;
+  }
+  toast(r.msg, !r.ok, r.undo ? {label:"Desfazer", run:async()=>{ const u=await api("undo_runes"); toast(u.msg, !u.ok); }} : null);
 }
 async function applySpells(k){
   const sp=S.reg[k]; const r = await api("apply_spells", sp.ids, sp.names); toast(r.msg, !r.ok);

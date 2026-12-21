@@ -60,7 +60,7 @@ main{position:relative;overflow:hidden;overflow:clip}  /* clip: nem scrollIntoVi
 .art .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 64px var(--display);color:var(--line)}
 .art::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,color-mix(in srgb,var(--abyss) 93%,transparent))}
 .art .art-tag{position:absolute;left:12px;right:12px;bottom:12px;z-index:1;font-size:12px;color:var(--gold)}
-.art.swap{animation:swap .5s ease}
+
 @keyframes swap{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 
 .kicker{color:var(--gold);font-size:13px;display:flex;gap:10px;align-items:center}
@@ -512,10 +512,7 @@ body.compact .waiting h2{font-size:26px}
 
 /* ---------- efeitos ---------- */
 @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
-main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index:0;opacity:.55;
-  background:radial-gradient(40% 35% at 20% 10%,#1A3A66 0%,transparent 70%),radial-gradient(35% 30% at 85% 90%,#3A2A12 0%,transparent 70%),radial-gradient(30% 25% at 70% 20%,#0F3B45 0%,transparent 70%);
-  animation:aurora 26s ease-in-out infinite alternate}
-@keyframes aurora{to{transform:translate(4%,-3%) rotate(4deg) scale(1.06)}}
+
 .view{z-index:1}
 .view.on{animation:viewIn .38s cubic-bezier(.2,.8,.2,1)}
 @keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -524,18 +521,15 @@ main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index
   background:conic-gradient(from var(--ang),transparent 0 60%,color-mix(in srgb,var(--gold) 70%,white) 75%,color-mix(in srgb,var(--gold) 25%,white) 80%,var(--gold) 85%,transparent 100%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spinb 4.5s linear infinite}
 @keyframes spinb{to{--ang:360deg}}
-.art.swap img{animation:artIn .7s cubic-bezier(.2,.8,.2,1)}
+
 @keyframes artIn{from{filter:brightness(2.2) saturate(.3);transform:scale(1.12)}to{filter:none;transform:none}}
-.art.swap .art-tag{animation:viewIn .6s .15s both}
+
 .card,.cand,.comp,.pick .face,.hex{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s}
 .card:hover{transform:translateY(-4px);border-color:var(--gold-dim);box-shadow:0 14px 34px #0009,0 0 0 1px color-mix(in srgb,var(--gold) 20%,transparent),0 0 26px color-mix(in srgb,var(--gold) 13%,transparent)}
 .card{clip-path:inset(0 round 10px);isolation:isolate}
 .card .pic img{transition:transform .6s cubic-bezier(.2,.8,.2,1),filter .4s;transform-origin:50% 30%;will-change:transform;backface-visibility:hidden}
 .card:hover .pic img{transform:scale(1.06);filter:brightness(1.08) saturate(1.1)}
-.card::after,.comp::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
-  background:linear-gradient(115deg,transparent 35%,#FFF3D622 48%,#FFF3D60a 52%,transparent 62%);background-size:250% 100%;background-position:150% 0}
-.card:hover::after,.comp:hover::after{animation:shine .9s ease}
-@keyframes shine{to{background-position:-60% 0}}
+
 .comp{position:relative;overflow:hidden}
 /* cards fora da tela não são desenhados até chegarem perto (deixa a rolagem leve) */
 #tftOut .comp,#expList .tcomp{content-visibility:auto;contain-intrinsic-size:auto 260px}
@@ -547,8 +541,7 @@ main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index
 .nav{transition:color .15s,background .15s}
 .nav[aria-current="page"] svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--gold) 53%,transparent))}
 .btn.primary{position:relative;overflow:hidden}
-.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#FFFFFF55 50%,transparent 70%);background-size:250% 100%;background-position:150% 0;pointer-events:none}
-.btn.primary:hover::after{animation:shine .8s ease}
+
 .cmp-loading{position:relative;overflow:hidden}
 .cmp-loading::before,.skel{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--line) 40%,transparent),transparent);background-size:200% 100%;animation:skel 1.3s linear infinite}
 .cmp-loading::before{content:"";position:absolute;inset:0}
@@ -611,23 +604,15 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
   animation:introOut .7s 2.1s cubic-bezier(.7,0,.3,1) forwards}
 /* espera o tema salvo chegar (no máximo 0,7 s) antes de animar */
 #intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
-#intro:not(.go) .emblem,#intro:not(.go) .intro-title{visibility:hidden}
+#intro:not(.go) .intro-title{visibility:hidden}
 #intro.skip{animation:introOut .35s cubic-bezier(.7,0,.3,1) forwards}
 @keyframes introOut{to{opacity:0;visibility:hidden;transform:scale(1.08);filter:blur(6px)}}
-.emblem{position:relative;width:220px;height:220px}
-.emblem svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.emblem .hexd{fill:none;stroke:url(#gGold);stroke-width:3;stroke-dasharray:700;stroke-dashoffset:700;animation:draw 1.1s .1s cubic-bezier(.6,0,.2,1) forwards;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--gold) 70%,white))}
-.emblem .ring1{transform-origin:110px 110px;animation:spin 6s linear infinite,fadeIn .6s .3s both}
-.emblem .ring2{transform-origin:110px 110px;animation:spinR 9s linear infinite,fadeIn .6s .5s both}
-.emblem .core{transform-origin:110px 110px;animation:coreIn .7s .8s cubic-bezier(.2,1.4,.4,1) both}
-.emblem .flash{position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--gold) 25%,white),color-mix(in srgb,var(--gold) 20%,transparent) 30%,transparent 60%);opacity:0;animation:flash 1s 1.05s ease-out both}
+
 .intro-title{position:absolute;top:calc(50% + 140px);left:0;right:0;text-align:center;font:700 34px var(--display);letter-spacing:6px;color:transparent;
   background:linear-gradient(90deg,var(--gold-dim),color-mix(in srgb,var(--gold) 25%,white) 45%,var(--gold) 55%,var(--gold-dim));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:titleIn .8s 1.1s both,sheen 2.2s 1.2s linear infinite}
 .intro-title small{display:block;font:500 13px var(--body);letter-spacing:4px;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-top:8px}
 @keyframes draw{to{stroke-dashoffset:0}}
-@keyframes spin{to{transform:rotate(360deg)}} @keyframes spinR{to{transform:rotate(-360deg)}}
-@keyframes fadeIn{from{opacity:0}}
-@keyframes coreIn{from{transform:scale(0);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}} @keyframes fadeIn{from{opacity:0}}
 @keyframes flash{30%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
 @keyframes titleIn{from{opacity:0;letter-spacing:22px;filter:blur(8px)}}
 @keyframes sheen{to{background-position:-200% 0}}
@@ -640,63 +625,29 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
 .nav{z-index:1}
 .nav[aria-current="page"]{background:none!important;box-shadow:none!important}
 .nav[aria-current="page"]::before{display:none}
-.nav:hover svg{transform:scale(1.15);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
-.nav[aria-current="page"] svg{animation:navPop .5s cubic-bezier(.3,1.6,.5,1)}
-@keyframes navPop{40%{transform:scale(1.3) rotate(-8deg)}}
 
 /* entradas escalonadas */
-.enter{animation:enterUp .55s cubic-bezier(.2,.9,.25,1.05) both;animation-delay:calc(var(--i,0) * 55ms)}
-@keyframes enterUp{from{opacity:0;transform:translateY(22px) scale(.96);filter:blur(4px)}}
 
 /* revelação do melhor campeão */
-.hero.reveal .art{animation:artRise .9s cubic-bezier(.2,.9,.2,1) both}
-.hero.reveal .art::after{content:"";position:absolute;inset:-40% 30%;z-index:3;pointer-events:none;
-  background:linear-gradient(90deg,transparent,#FFF6DDcc,transparent);filter:blur(8px);transform:translateX(-200%) rotate(18deg);animation:beam 1s .25s ease-out both}
-@keyframes artRise{from{opacity:0;transform:translateY(30px) scale(.9) rotateY(-25deg);filter:brightness(3) blur(4px)}}
-@keyframes beam{to{transform:translateX(260%) rotate(18deg)}}
-.hero .art-wrap{position:relative}
-.hero.reveal .art-wrap::before{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:2px solid color-mix(in srgb,var(--gold) 70%,white);z-index:4;pointer-events:none;animation:ring 1s .2s ease-out both}
-.hero.reveal .art-wrap::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:2px solid #2FD4C0;z-index:4;pointer-events:none;animation:ring 1.2s .35s ease-out both}
-@keyframes ring{0%{transform:scale(.2);opacity:1}100%{transform:scale(9);opacity:0}}
-.champ-name[data-split]{filter:drop-shadow(0 4px 18px color-mix(in srgb,var(--gold) 20%,transparent))}
-.champ-name .ch{background:linear-gradient(180deg,#FFFFFF,var(--parch) 45%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block;animation:chIn .6s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--c) * 45ms + .25s)}
-@keyframes chIn{from{opacity:0;transform:translateY(.6em) rotateX(80deg) scale(.6);filter:blur(6px)}}
-.hero.reveal .bar i{animation:barGrow .9s .5s cubic-bezier(.2,.9,.2,1) both}
+
 @keyframes barGrow{from{width:0!important}}
-.hero.reveal .verdict,.hero.reveal .breakdown,.hero.reveal .hero-build{animation:enterUp .6s both}
-.hero.reveal .breakdown{animation-delay:.35s}.hero.reveal .hero-build{animation-delay:.55s}
+
 .bar i.pos{background:linear-gradient(90deg,#1E9C8E,#2FD4C0 70%,#9FFFF2);box-shadow:0 0 10px #2FD4C077}
 .bar i.neg{background:linear-gradient(270deg,#A82B3F,#E84057 70%,#FF9AA9);box-shadow:0 0 10px #E8405777}
 .adv.good-t,.adv.good{animation:advGlow 2.6s ease-in-out infinite}
 @keyframes advGlow{50%{text-shadow:0 0 34px currentColor,0 0 8px currentColor}}
 
 /* inimigos chegando */
-.hex.new{animation:hexPop .7s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes hexPop{0%{transform:scale(.3) rotate(-30deg);opacity:0;filter:brightness(3)}60%{filter:brightness(1.6)}}
 
 /* cards 3D com reflexo */
-.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0px));transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s;transform-style:preserve-3d}
-.tilt.hov{--ty:-6px;transition:transform .08s linear,box-shadow .25s,border-color .25s}
-.tilt .glare{position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:inherit;opacity:0;transition:opacity .25s;
-  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#FFF6DD38,color-mix(in srgb,var(--gold) 8%,transparent) 25%,transparent 55%);mix-blend-mode:screen}
-.tilt.hov .glare{opacity:1}
-.card.tilt:hover{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,-6px))}
 
 /* botões: onda ao clicar */
 .btn{position:relative;overflow:hidden}
-.ripple{position:absolute;border-radius:50%;transform:scale(0);background:radial-gradient(circle,#FFFFFFaa,#FFFFFF00 70%);animation:ripple .65s ease-out forwards;pointer-events:none}
-@keyframes ripple{to{transform:scale(4);opacity:0}}
 
 /* tela de espera: núcleo hextech */
 .orb{position:relative;width:170px;height:170px;margin:4px 0 18px}
 .orb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.orb .r1{transform-origin:85px 85px;animation:spin 14s linear infinite}
-.orb .r2{transform-origin:85px 85px;animation:spinR 9s linear infinite}
-.orb .r3{transform-origin:85px 85px;animation:spin 5s linear infinite}
-.orb .heart{position:absolute;inset:52px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#E8FFFB,#2FD4C0 35%,#0B6F69 70%,#04302E);
-  box-shadow:0 0 30px #2FD4C0aa,0 0 80px #2FD4C055,inset 0 0 18px #ffffff66;animation:heart 2.4s ease-in-out infinite}
-@keyframes heart{50%{transform:scale(1.12);box-shadow:0 0 50px #2FD4C0cc,0 0 120px #2FD4C066,inset 0 0 18px #ffffff88}}
-.waiting .pulse{display:none}
+
 .waiting h2{background:linear-gradient(90deg,var(--parch) 30%,color-mix(in srgb,var(--gold) 25%,white) 45%,color-mix(in srgb,var(--gold) 70%,white) 50%,var(--parch) 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 4s linear infinite}
 .ready .who{transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}
 .ready .who:hover{transform:translateY(-4px) scale(1.12);box-shadow:0 0 0 2px var(--gold),0 8px 20px #000a,0 0 16px color-mix(in srgb,var(--gold) 40%,transparent)}
@@ -709,9 +660,7 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
 @keyframes badgeShine{to{background-position:-200% 0}}
 .fx-choice{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 #themeSeg button{flex:1 1 30%;min-width:120px}
-@media (prefers-reduced-motion:reduce){#fx,#intro{display:none}.tilt{transform:none!important}}
-body.fx-lite .tilt{transform:none!important}
-body.fx-lite .enter,body.fx-lite .hero.reveal *{animation:none!important}
+@media (prefers-reduced-motion:reduce){#fx,#intro{display:none}}
 
 /* counters do oponente de rota */
 .counters{margin:26px 0 8px;padding:18px 18px 20px;border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden;
@@ -752,21 +701,13 @@ body.fx-lite .enter,body.fx-lite .hero.reveal *{animation:none!important}
 .waiting h2{animation:none;background:none;color:var(--parch)}
 .ct-vs{animation:none;filter:none}
 .toast{backdrop-filter:none}
-main::before{will-change:transform;animation-duration:40s}
-.orb .heart{animation:heartT 2.4s ease-in-out infinite;box-shadow:0 0 34px #2FD4C0aa,0 0 90px #2FD4C055,inset 0 0 18px #ffffff66}
-@keyframes heartT{50%{transform:scale(1.1)}}
-.orb .r1,.orb .r2,.orb .r3,.emblem .ring1,.emblem .ring2{will-change:transform}
-.tilt{will-change:transform}
-.enter{will-change:transform,opacity}
-.hero.reveal .art::after{will-change:transform}
 
 /* ---------- página do campeão ---------- */
 .cp-top{display:flex;gap:10px;margin-bottom:12px}
 .cp-hero{position:relative;min-height:290px;border-radius:14px;overflow:hidden;border:1px solid var(--gold-dim);display:flex;align-items:flex-end;margin-bottom:18px;box-shadow:0 24px 60px #000a,0 0 40px color-mix(in srgb,var(--gold) 10%,transparent)}
 .cp-splash{position:absolute;inset:0}
 .cp-splash img{width:100%;height:100%;object-fit:cover;object-position:center 18%;transform:scale(1.04)}
-.cp-hero.reveal .cp-splash img{animation:cpZoom 1.4s cubic-bezier(.2,.8,.2,1) both}
-@keyframes cpZoom{from{transform:scale(1.18);filter:brightness(1.8) saturate(.4)}}
+
 .cp-splash::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--abyss) 95%,transparent) 0%,color-mix(in srgb,var(--abyss) 80%,transparent) 38%,color-mix(in srgb,var(--abyss) 20%,transparent) 70%,transparent),linear-gradient(0deg,var(--abyss) 0%,transparent 45%)}
 .cp-hero-body{position:relative;padding:26px 28px;max-width:640px}
 .cp-kicker{color:var(--gold);font-size:13px}
@@ -807,8 +748,7 @@ main::before{will-change:transform;animation-duration:40s}
 .sk-row{display:flex;gap:3px;align-items:center}
 .sk-cell{width:22px;height:22px;flex:none;border-radius:4px;background:var(--deep);border:1px solid #1A2E48;font:600 11px var(--display);display:grid;place-items:center;color:var(--abyss)}
 .sk-cell.on.k-Q{background:#5BA8FF}.sk-cell.on.k-W{background:#2FD4C0}.sk-cell.on.k-E{background:#C38BFF}.sk-cell.on.k-R{background:#F2C94C}
-.cp-hero.reveal ~ .cp-grid .sk-cell.on{animation:skIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--d) * 40ms + .5s)}
-@keyframes skIn{from{transform:scale(0)}}
+
 .cp-irow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #1A2E48}
 .cp-irow:last-child{border-bottom:0}
 .cp-ilabel{width:62px;color:var(--muted);font-size:12px;flex:none}
@@ -884,15 +824,55 @@ main::before{will-change:transform;animation-duration:40s}
 .nav.play .ic-compare .c-b{animation:alignB 1.2s cubic-bezier(.3,1.4,.5,1)}
 @keyframes alignA{35%,65%{transform:translateX(3.5px) rotate(-45deg)}}
 @keyframes alignB{35%,65%{transform:translateX(-3.5px) rotate(45deg)}}
+/* ícones novos: cada gesto conta o que a tela faz */
+.nav.play .ic-player .p-head{animation:pHead .7s cubic-bezier(.3,1.5,.5,1)}
+.nav.play .ic-player .p-body{animation:pBody .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pHead{30%{transform:translateY(-2.5px)}60%{transform:translateY(.5px)}}
+@keyframes pBody{30%{transform:scaleX(1.08)}60%{transform:scaleX(.97)}}
+.ic-sword .w-blade{transform-origin:0% 100%}
+.ic-sword .w-spark{opacity:0;fill:currentColor;stroke:none}
+.nav.play .ic-sword .w-blade{animation:slash .75s cubic-bezier(.3,0,.2,1)}
+.nav.play .ic-sword .w-spark{animation:spark .75s .18s ease-out}
+@keyframes slash{25%{transform:rotate(-22deg)}55%{transform:rotate(10deg)}80%{transform:rotate(-3deg)}}
+@keyframes spark{0%{opacity:0;transform:scale(.2)}40%{opacity:1;transform:scale(1.25) rotate(45deg)}100%{opacity:0;transform:scale(.6) rotate(90deg)}}
+.ic-team .tm-a,.ic-team .tm-b{transform-origin:50% 100%}
+.nav.play .ic-team .tm-b{animation:hop .5s cubic-bezier(.3,1.5,.5,1)}
+.nav.play .ic-team .tm-a{animation:hop .5s .14s cubic-bezier(.3,1.5,.5,1)}
+@keyframes hop{40%{transform:translateY(-3px) scaleY(1.04)}75%{transform:translateY(0) scaleY(.94)}}
+.nav.play .ic-star .x-star{animation:starTurn .8s cubic-bezier(.3,1.3,.5,1)}
+.nav.play .ic-star .x-plus{animation:twinkle .8s ease-in-out}
+@keyframes starTurn{0%{transform:none}60%{transform:rotate(144deg) scale(.82)}100%{transform:rotate(144deg)}}
+@keyframes twinkle{20%,60%{opacity:.15;transform:scale(.5)}40%,80%{opacity:1;transform:scale(1.3)}}
+.ic-hall .c-door{transform-origin:50% 100%}
+.nav.play .ic-hall .c-roof{animation:roofLift .7s cubic-bezier(.3,1.5,.5,1)}
+.nav.play .ic-hall .c-door{animation:doorOpen .7s ease}
+.nav.play .ic-hall .c-gem{animation:gemGlow .7s ease}
+@keyframes roofLift{35%{transform:translateY(-1.6px)}}
+@keyframes doorOpen{40%{transform:scaleY(.55)}}
+@keyframes gemGlow{40%{transform:scale(1.7);fill:currentColor}}
+.nav.play .ic-video .v-play{animation:playGo .6s cubic-bezier(.3,1.5,.5,1)}
+.nav.play .ic-video .v-frame{animation:frameBeat .6s ease}
+@keyframes playGo{35%{transform:translateX(2.2px) scale(1.15);fill:currentColor}}
+@keyframes frameBeat{35%{transform:scale(1.06)}}
+.nav.play .ic-rune .r-ring{animation:spin .9s cubic-bezier(.4,0,.2,1)}
+.nav.play .ic-rune .r-gem{animation:gemFlip .9s cubic-bezier(.4,0,.2,1)}
+@keyframes gemFlip{50%{transform:scaleX(-1) scale(1.12);fill:currentColor}}
+.ic-chat .f-l1,.ic-chat .f-l2{transform-origin:0% 50%}
+.nav.play .ic-chat .f-bub{animation:bubPop .6s cubic-bezier(.3,1.6,.5,1)}
+.nav.play .ic-chat .f-l1{animation:typeIn .5s .1s ease-out both}
+.nav.play .ic-chat .f-l2{animation:typeIn .4s .3s ease-out both}
+@keyframes bubPop{40%{transform:scale(1.1) rotate(-4deg)}}
+@keyframes typeIn{from{transform:scaleX(0)}}
+.ic-modes .md-cup,.ic-modes .md-spark{transform-box:fill-box;transform-origin:center}
+.nav.play .ic-modes .md-cup{animation:cupLift .7s cubic-bezier(.3,1.5,.5,1)}
+.nav.play .ic-modes .md-spark{animation:twinkle .7s ease}
+@keyframes cupLift{40%{transform:translateY(-2.5px) rotate(-8deg)}70%{transform:rotate(4deg)}}
 .nav[aria-current="page"] svg{animation:none}
 /* abertura leve: só opacidade e movimento, nada de desfoque */
 #intro{animation:introOutL .5s 2s ease forwards}
 #intro.skip{animation:introOutL .25s ease forwards}
 @keyframes introOutL{to{opacity:0;visibility:hidden}}
-.emblem .hexd{filter:none}
-.emblem .core circle{filter:none!important}
-.emblem .flash{inset:-25%;animation:flashL .8s 1.05s ease-out both}
-@keyframes flashL{30%{opacity:.9}100%{opacity:0}}
+
 .intro-title{animation:titleInL .6s 1.1s ease both}
 @keyframes titleInL{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){.nav.play *{animation:none!important}}
@@ -991,7 +971,6 @@ body.cmp-out .app{animation:cmpOpen .5s cubic-bezier(.2,.8,.2,1) both}
 
 /* ---------- temas ---------- */
 body[data-theme="hextech"]{--gold:#C8AA6E;--gold-dim:#785A28;--good:#2FD4C0;--bad:#E84057;--abyss:#050E1A;--deep:#0B1B2E;--deep2:#10243B;--line:#1F3350;--parch:#F0E6D2;--muted:#8D9AAF}
-body[data-theme="padrao"] .btn.primary,body[data-theme="padrao"] .btn.expand{background:linear-gradient(180deg,#A6F0E5,#4FD8C4 45%,#23907F);border-color:#A6F0E5;color:#04140F}
 body[data-theme="arcane"]{--gold:#E879C9;--gold-dim:#8E3C7E;--good:#7FD8FF;--abyss:#0B0716;--deep:#170F2B;--deep2:#1F1438;--line:#3A2A5C}
 body[data-theme="shadow"]{--gold:#5FE3A1;--gold-dim:#2C7A57;--good:#B6F36A;--abyss:#040D0B;--deep:#0B1D19;--deep2:#102722;--line:#1F4239}
 body[data-theme="arcane"] .btn.primary,body[data-theme="arcane"] .btn.expand{background:linear-gradient(180deg,#F7A8E2,#E879C9 45%,#A1488E);border-color:#F7A8E2;color:#1A0716}
@@ -1030,23 +1009,6 @@ svg.evo .ax{fill:var(--muted);font-size:11px}
 .vd{margin-left:auto;font-size:11.5px;padding:2px 8px;border-radius:10px;background:var(--line)}.vd.buff{background:#0E3A38;color:var(--good)}.vd.nerf{background:#3A1220;color:var(--bad)}
 .pc-r{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
 
-/* elementos com azul fixo passam a seguir o tema escolhido */
-body[data-theme]:not([data-theme="hextech"]) .seg button[aria-pressed="true"],
-body[data-theme]:not([data-theme="hextech"]) .seg button[aria-selected="true"]{background:var(--deep2);color:var(--parch);box-shadow:inset 0 0 0 1px var(--gold-dim)}
-body[data-theme]:not([data-theme="hextech"]) :is(.panel,.hero-build,.note-box,.comp,.cand,.lastgame,.acct,.card,.cp-box,.counters,.ct,.me-card,.mypick,.arena-pick,.picker,.cp-c,.cp-o,.cw-c,.ban,.alt,.btn:not(.primary):not(.expand),.inp,.seg,.cp-rtabs button,.aug,.slot,.hrow){
-  background-color:var(--deep);background-image:var(--corners),linear-gradient(160deg,var(--deep2),var(--deep) 65%);background-repeat:no-repeat;border-color:var(--line)}
-body[data-theme]:not([data-theme="hextech"]) :is(.btn:not(.primary):not(.expand),.inp,.seg,.cp-c,.cp-o,.cw-c,.ban,.slot,.aug,.cp-rtabs button){background-image:none}
-body[data-theme]:not([data-theme="hextech"]) .rail{background:linear-gradient(180deg,var(--deep2),var(--abyss) 70%)}
-body[data-theme]:not([data-theme="hextech"]) main{background-color:var(--abyss)}
-body[data-theme]:not([data-theme="hextech"]) .comp-box{background:linear-gradient(120deg,var(--deep2),var(--deep) 60%)}
-
-body[data-theme]:not([data-theme="hextech"]) main{background:radial-gradient(120% 80% at 70% -10%,var(--deep2),transparent 60%),radial-gradient(90% 70% at -10% 110%,var(--deep),transparent 60%),var(--abyss)}
-body[data-theme]:not([data-theme="hextech"]) main::before{opacity:.25;filter:hue-rotate(0deg)}
-body[data-theme]:not([data-theme="hextech"]) .rail .glider{background:radial-gradient(circle at 50% 40%,var(--deep2),var(--deep) 70%);box-shadow:inset 0 0 0 1px var(--gold-dim),0 0 22px var(--gold-dim)}
-
-body[data-theme]:not([data-theme="hextech"]) *{scrollbar-color:var(--gold-dim) transparent}
-body[data-theme]:not([data-theme="hextech"]) ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--gold),var(--gold-dim));background-clip:padding-box}
-
 .aug-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.aug-head h4{margin:0}
 .modes-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
 .modes-tools .seg{margin:0}.modes-tools .inp{width:200px}
@@ -1074,9 +1036,6 @@ body[data-theme]:not([data-theme="hextech"]) ::-webkit-scrollbar-thumb{backgroun
 .modes-load{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12.5px;padding:10px 0}
 .modes-load .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--gold);animation:spin .8s linear infinite;display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
-.nav:hover .ic-modes .md-cup{animation:cupLift .6s ease}.nav:hover .ic-modes .md-spark{animation:sparkle .6s ease}
-@keyframes cupLift{40%{transform:translateY(-2px) rotate(-6deg)}}@keyframes sparkle{0%,100%{opacity:1}50%{opacity:.2}}
-.ic-modes .md-cup,.ic-modes .md-spark{transform-box:fill-box;transform-origin:center}
 @media (prefers-reduced-motion:reduce){.mc,.mc-x{animation:none}}
 
 .mprog{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--deep)}
@@ -1652,7 +1611,6 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
   display:grid;place-items:center;font:700 11px var(--display);color:#08131F;min-width:0}
 .skx-cell.on{border-color:transparent;box-shadow:inset 0 -2px 0 #0003}
 .skx-cell.on.k-Q{background:#5BA8FF}.skx-cell.on.k-W{background:#2FD4C0}.skx-cell.on.k-E{background:#C38BFF}.skx-cell.on.k-R{background:#F2C94C}
-.cp-hero.reveal ~ .cp-grid .skx-cell.on{animation:skIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--d) * 30ms + .4s)}
 
 /* ---------- abertura e brasão (5.10): moldura dourada e cristal hextech ---------- */
 #intro{background:radial-gradient(55% 55% at 50% 45%,#0E1D2E,#010A13 75%)}
@@ -1689,7 +1647,7 @@ li::first-letter,.badge::first-letter,.tag::first-letter,.tagx::first-letter,.cp
 
 /* PC fraco: nada se mexe, sem arte de fundo, sem desfoque nem sombras grandes */
 body.fx-min *,body.fx-min *::before,body.fx-min *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;will-change:auto!important}
-body.fx-min #fx,body.fx-min #bgArt,body.fx-min #intro,body.fx-min main::before{display:none!important}
+body.fx-min #fx,body.fx-min #bgArt,body.fx-min #intro{display:none!important}
 body.fx-min .card,body.fx-min .panel,body.fx-min .cp-hero,body.fx-min .mc{box-shadow:none!important}
 
 /* ---------- partida ao vivo na janela grande (5.10) ---------- */
@@ -1796,7 +1754,7 @@ body{font-feature-settings:"tnum" 1}
 .btn:active{transform:translateY(1px)}
 .btn.primary{background:var(--gold);border-color:transparent;color:#0B0F14;box-shadow:0 6px 18px -8px color-mix(in srgb,var(--gold) 70%,transparent);font-weight:650}
 .btn.primary:hover{background:color-mix(in srgb,var(--gold) 88%,white);box-shadow:0 8px 22px -8px color-mix(in srgb,var(--gold) 80%,transparent)}
-.btn.primary::after{display:none}
+
 .btn:focus-visible,.inp:focus-visible,.nav:focus-visible,.chip-t:focus-visible,.seg button:focus-visible{outline:none;box-shadow:var(--ring)}
 .link{text-underline-offset:3px}
 
@@ -1824,34 +1782,6 @@ body{font-feature-settings:"tnum" 1}
 .nav[aria-current="page"]::before{left:-13px;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--gold);box-shadow:0 0 12px var(--gold)}
 .nav .tip{left:58px;border-radius:8px;padding:6px 10px;background:var(--deep2);border:1px solid var(--hair);font-weight:550;transform:translateX(-4px);transition:opacity .15s,transform .15s}
 .nav:hover .tip,.nav:focus-visible .tip{transform:none}
-.nav:hover svg{animation:navPop .45s cubic-bezier(.3,1.6,.5,1)}
-.nav[data-view="live"]:hover svg{animation:navSpin .7s cubic-bezier(.4,1.4,.5,1)}
-.nav[data-view="pool"]:hover svg{animation:navPulse .5s ease}
-.nav[data-view="player"]:hover svg{animation:navBob .5s ease}
-.nav[data-view="items"]:hover svg{animation:navSwing .55s ease}
-.nav[data-view="cbuilds"]:hover svg{animation:navBob .5s ease}
-.nav[data-view="exotic"]:hover svg{animation:navSpin .8s cubic-bezier(.4,1.4,.5,1)}
-.nav[data-view="champs"]:hover svg{animation:navWiggle .5s ease}
-.nav[data-view="provids"]:hover svg{animation:navPulse .5s ease}
-.nav[data-view="runes"]:hover svg{animation:navFlip .6s ease}
-.nav[data-view="compare"]:hover svg{animation:navSwing .55s ease}
-.nav[data-view="tft"]:hover svg{animation:navSpin .7s ease}
-.nav[data-view="modes"]:hover svg{animation:navBounce .55s ease}
-.nav[data-view="history"]:hover svg{animation:navSpinBack .7s ease}
-.nav[data-view="settings"]:hover svg{animation:navGear .7s ease}
-#feedbackBtn:hover svg{animation:navWiggle .5s ease}
-.nav[aria-current="page"] svg{animation:none}
-@keyframes navPop{40%{transform:scale(1.18)}}
-@keyframes navSpin{to{transform:rotate(360deg)}}
-@keyframes navSpinBack{to{transform:rotate(-360deg)}}
-@keyframes navGear{to{transform:rotate(120deg)}}
-@keyframes navPulse{35%{transform:scale(1.2)}70%{transform:scale(.95)}}
-@keyframes navBob{30%{transform:translateY(-3px)}60%{transform:translateY(1px)}}
-@keyframes navBounce{25%{transform:translateY(-4px)}50%{transform:translateY(0)}70%{transform:translateY(-2px)}}
-@keyframes navSwing{25%{transform:rotate(-18deg)}60%{transform:rotate(12deg)}}
-@keyframes navWiggle{20%{transform:rotate(-10deg)}40%{transform:rotate(9deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(3deg)}}
-@keyframes navFlip{50%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
-body.fx-min .nav svg{animation:none!important}
 #fx{left:72px;width:calc(100vw - 72px)}
 #bgArt{left:72px}
 
@@ -2015,7 +1945,6 @@ body:has(#cbDlg) .picker{z-index:95}body:has(#cbDlg) #scrim.on{z-index:90}
 .fg-comb{margin:4px 0 2px;padding:4px 10px;font-size:11.5px}
 .fg-fee{display:block;font-size:10px;color:var(--muted)}
 
-
 /* =====================================================================================
    ANIMAÇÕES 5.10 — Motion (interface) e Three.js (partículas e efeitos dos campeões).
    Regras: só transform e opacity; ease-out forte na entrada; interface abaixo de 300 ms;
@@ -2027,19 +1956,11 @@ body:has(#cbDlg) .picker{z-index:95}body:has(#cbDlg) #scrim.on{z-index:90}
   --ease-in-out:cubic-bezier(0.77,0,0.175,1);
   --ease-drawer:cubic-bezier(0.32,0.72,0,1);
 }
-.view.on,.enter,.mc,.mc-x,.picker.on,.toast.on,.hex.new,.skin-modal,.sg-big img,.ap-art img,.art.swap,.art.swap img,.art.swap .art-tag,
-.hero.reveal .art,.hero.reveal .art::after,.hero.reveal .art-wrap::before,.hero.reveal .art-wrap::after,.champ-name .ch,.hero.reveal .bar i,
-.hero.reveal .verdict,.hero.reveal .breakdown,.hero.reveal .hero-build,.cp-hero.reveal .cp-splash img,.cp-hero.reveal~.cp-grid .sk-cell.on,
-.cp-hero.reveal~.cp-grid .skx-cell.on,.ct-bar i,.me-bar i,.pw-bars i,.pulse,.art::before,.adv.good-t,.adv.good,.orb .r1,.orb .r2,.orb .r3,
-.orb .heart,.orb .cr-gem,.waiting h2,.mode-badge,.ct-vs,.fg-n.can>.it,main::before,.ripple,
-.card:hover::after,.comp:hover::after,.btn.primary:hover::after,
-.nav svg,.nav svg *,.nav:hover svg,.nav.play svg *,.nav:hover .ic-modes *,
-#intro,#intro *,body.cmp-in .app,body.cmp-out .app,body.compact .btn.expand{animation:none!important}
+.view.on,.mc,.mc-x,.picker.on,.toast.on,.skin-modal,.sg-big img,.ap-art img,.ct-bar i,.me-bar i,.pw-bars i,.pulse,.art::before,.adv.good-t,.adv.good,.orb .cr-gem,.waiting h2,.mode-badge,.ct-vs,.fg-n.can>.it,.nav svg,.nav:hover svg,#intro,#intro *,body.cmp-in .app,body.cmp-out .app,body.compact .btn.expand{animation:none!important}
 .waiting h2{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--parch)}
-main::before{transform:none!important}
-.tilt,.card,.comp,.at,.lastgame,.arena-pick,.ct{transform:none}
-.glare,.ripple{display:none!important}
-.hero.reveal .art,.cp-hero.reveal .cp-splash img{opacity:1}
+
+.card,.comp,.at,.lastgame,.arena-pick,.ct{transform:none}
+
 /* aperto: retorno imediato de que o clique pegou */
 .btn,.chip-t,.seg button,.ch-t,.mc,.alt,.it-c,.sg-t,.rb-r,.rb-tree,.rb-sh{transition:transform 160ms var(--ease-out),background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
 .btn:active,.chip-t:active,.seg button:active,.ch-t:active,.mc:active,.alt:active,.it-c:active,.sg-t:active,.rb-sh:active{transform:scale(.97)}
@@ -2061,13 +1982,13 @@ main::before{transform:none!important}
 @media (prefers-reduced-motion:reduce){
   .btn:active,.chip-t:active,.seg button:active,.ch-t:active,.mc:active,.alt:active{transform:none}
 }
-main::before{will-change:auto}
+
 /* abertura: fica invisível até a Motion começar a desenhar (js/animacoes.js) */
 #intro:not(.go) .intro-wrap{opacity:0}
 /* letras do título da abertura separadas pelo SplitText: cada uma leva o mesmo dourado */
 #intro .intro-name .in-c{background:linear-gradient(180deg,#F0E6D2,#C8AA6E 60%,#A07B38);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 .ch-l{will-change:transform}
-.champ-name .ch-l,.cp-name .ch-l{background:linear-gradient(180deg,#FFFFFF,var(--parch) 45%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.cp-name .ch-l{background:linear-gradient(180deg,#FFFFFF,var(--parch) 45%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 /* o dourado fica só no nome (o subtítulo some de verdade enquanto a abertura não chega nele) */
 #intro .intro-title{background:none;-webkit-text-fill-color:initial;color:inherit}
 #intro .intro-name{background:linear-gradient(180deg,#F0E6D2,#C8AA6E 60%,#A07B38);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
@@ -2118,3 +2039,174 @@ span.fr-p{cursor:default}.fr-p.on{border-color:var(--gold,#c8aa6e)}.fr-p .face{w
 .game-build .gb-name{margin:0 0 8px}.game-build .gb-name b{display:block;font-size:15px}.game-build .gb-name small{color:var(--muted);font-size:12px}
 .gb-other{margin-top:8px;font-size:12.5px;color:var(--muted)}.gb-other summary{cursor:pointer;color:var(--gold)}.gb-other .items.path{margin-top:6px}
 .gb-it{display:inline-flex}.gb-it.sw .it img{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+
+/* =====================================================================================
+   VISUAL 6.0 — "noite hextech": azul-tinta no lugar do grafite, o verde-água do cristal como cor de ação
+   e o latão do brasão como segundo tom. Superfícies de vidro com luz no topo, barra lateral que cabe em
+   qualquer altura de janela e ícones que contam o que cada tela faz. Tudo segue as variáveis dos temas.
+   ===================================================================================== */
+:root{
+  --abyss:#070B15; --deep:#0D1322; --deep2:#141C31; --line:#222C45;
+  --gold:#45DEC8; --gold-dim:#1B6A61; --parch:#E8EDF5; --muted:#8A96AF;
+  --good:#7EE2A8; --bad:#FF6B86; --warn:#F4C35A; --brass:#D9B46C;
+  --display-hero:"Bahnschrift SemiBold","Bahnschrift","Segoe UI Variable Display","Segoe UI",sans-serif;
+  --r-lg:18px; --r-md:13px; --r-sm:10px; --nav:46px;
+  --hair:color-mix(in srgb,var(--parch) 8%,transparent);
+  --glass:linear-gradient(180deg,color-mix(in srgb,var(--deep2) 80%,transparent),color-mix(in srgb,var(--deep) 90%,transparent));
+  --lift:inset 0 1px 0 color-mix(in srgb,var(--parch) 7%,transparent),0 18px 40px -26px #000;
+}
+html,body{background:var(--abyss)}
+
+/* fundo: brilho do cristal no alto, do latão embaixo e a grade hexagonal quase invisível */
+main{background:
+  radial-gradient(70% 55% at 88% -8%,color-mix(in srgb,var(--gold) 13%,transparent),transparent 62%),
+  radial-gradient(60% 50% at -6% 108%,color-mix(in srgb,var(--brass) 9%,transparent),transparent 60%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31z M28 63v34' fill='none' stroke='%23E8EDF5' stroke-opacity='.02' stroke-width='1'/%3E%3C/svg%3E"),
+  var(--abyss)}
+
+/* barra lateral */
+.rail{background:linear-gradient(180deg,color-mix(in srgb,var(--deep2) 65%,var(--abyss)),var(--abyss) 85%);box-shadow:inset -1px 0 0 var(--hair)}
+.rail::after{background:linear-gradient(transparent,color-mix(in srgb,var(--gold) 32%,transparent) 30%,color-mix(in srgb,var(--brass) 28%,transparent) 70%,transparent);opacity:1}
+body:not(.touch) .nav{width:var(--nav);height:var(--nav)}
+body:not(.touch) .rail .glider{width:var(--nav);height:var(--nav);left:calc((72px - var(--nav)) / 2)}
+.rail .glider{border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 24%,transparent),color-mix(in srgb,var(--gold) 6%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 42%,transparent),0 10px 26px -10px color-mix(in srgb,var(--gold) 65%,transparent)}
+.rail .glider::before{background:linear-gradient(var(--gold),var(--brass));box-shadow:0 0 12px color-mix(in srgb,var(--gold) 70%,transparent)}
+.nav[aria-current="page"]{color:color-mix(in srgb,var(--gold) 75%,white)}
+.nav .tip{background:color-mix(in srgb,var(--deep2) 96%,transparent);border:1px solid color-mix(in srgb,var(--gold) 22%,transparent);box-shadow:0 12px 30px -12px #000;color:var(--parch)}
+@media (max-height:900px){
+  :root{--nav:40px}
+  body:not(.touch) .rail{gap:2px;padding:10px 0}
+  body:not(.touch) .logo{width:40px;height:40px;margin-bottom:6px}
+  body:not(.touch) .logo svg{width:36px;height:36px}
+}
+@media (max-height:740px){
+  :root{--nav:35px}
+  body:not(.touch) .rail{gap:0;padding:8px 0}
+  body:not(.touch) .nav svg{width:19px;height:19px}
+  body:not(.touch) .logo{width:34px;height:34px;margin-bottom:4px}
+  body:not(.touch) .logo svg{width:30px;height:30px}
+}
+
+/* títulos: o Bahnschrift do jogo nos nomes grandes */
+.view-head h1{font:700 31px/1.05 var(--display-hero);letter-spacing:0}
+.champ-name,.cp-name,.waiting h2{font-family:var(--display-hero)}
+
+/* superfícies: vidro com luz no topo */
+.panel,.cp-box,.hero-build,.note-box,.comp,.cand,.lastgame,.acct,.card,.counters,.arena-pick,.ct,.friends,.mcol,.hsum>div,.bans,.picker,.comp-box{
+  background:var(--glass);border:1px solid var(--hair);border-radius:var(--r-lg);box-shadow:var(--lift)}
+.cand,.ct,.hsum>div,.bans,.mcol,.lastgame{border-radius:var(--r-md)}
+.card{clip-path:inset(0 round var(--r-lg))}
+.cand.best{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 16%,transparent),color-mix(in srgb,var(--deep) 90%,transparent) 60%);border-color:color-mix(in srgb,var(--gold) 40%,transparent)}
+.bans.turn{background:linear-gradient(90deg,color-mix(in srgb,var(--bad) 14%,transparent),color-mix(in srgb,var(--deep) 90%,transparent) 60%);border-color:color-mix(in srgb,var(--bad) 55%,transparent)}
+.ct.top{border-color:color-mix(in srgb,var(--good) 55%,transparent)}
+.cp-c,.cp-o,.cw-c,.ban,.alt,.aug,.slot,.me-card,.mypick,.cp-rtabs button,.mc,.ax{background:color-mix(in srgb,var(--deep) 88%,transparent);border-color:var(--hair)}
+.hrow{background:transparent;border-bottom-color:var(--hair)}
+@media (hover:hover) and (pointer:fine){
+  .card:hover,.comp:hover,.cand:hover,.ct:hover,.mc:hover,.alt:hover,.ban:hover{border-color:color-mix(in srgb,var(--gold) 38%,transparent);
+    box-shadow:inset 0 1px 0 color-mix(in srgb,var(--parch) 9%,transparent),0 22px 44px -26px #000,0 0 0 1px color-mix(in srgb,var(--gold) 10%,transparent)}
+  .ban:hover{border-color:color-mix(in srgb,var(--bad) 55%,transparent)}
+}
+
+/* botões e seletores */
+.btn.primary,.btn.expand{background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 80%,white),var(--gold) 70%);color:#03110E;border-color:transparent;
+  box-shadow:inset 0 1px 0 #ffffff70,0 10px 24px -12px color-mix(in srgb,var(--gold) 90%,transparent)}
+.btn.primary:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 70%,white),color-mix(in srgb,var(--gold) 92%,white) 70%)}
+.btn:not(.primary):not(.expand){background:color-mix(in srgb,var(--deep2) 85%,transparent);border-color:var(--hair)}
+.btn:not(.primary):not(.expand):hover{background:color-mix(in srgb,var(--gold) 9%,var(--deep2));border-color:color-mix(in srgb,var(--gold) 40%,transparent)}
+.seg{background:color-mix(in srgb,var(--abyss) 70%,transparent);border-color:var(--hair)}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:color-mix(in srgb,var(--gold) 15%,var(--deep2));color:var(--parch);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 42%,transparent)}
+.inp{background:color-mix(in srgb,var(--abyss) 75%,transparent);border-color:var(--hair)}
+
+/* barras de rolagem */
+*{scrollbar-color:color-mix(in srgb,var(--parch) 16%,transparent) transparent}
+::-webkit-scrollbar-thumb,.view::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--parch) 14%,transparent);background-clip:padding-box;border:3px solid transparent;border-radius:10px}
+::-webkit-scrollbar-thumb:hover,.view::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--gold) 45%,transparent);background-clip:padding-box}
+
+/* avisos: pílula de vidro com um ponto de cor e, quando há, o botão de desfazer */
+.toast{display:flex;align-items:center;gap:12px;border-radius:14px;padding:11px 12px 11px 16px;pointer-events:none;
+  background:color-mix(in srgb,var(--deep2) 94%,transparent);border:1px solid var(--hair);box-shadow:0 24px 50px -20px #000,0 0 0 1px #0007;backdrop-filter:blur(12px)}
+.toast::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.toast.err{border-color:color-mix(in srgb,var(--bad) 45%,transparent)}.toast.err::before{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.toast.on{pointer-events:auto}
+.toast-act{border:0;border-radius:8px;padding:5px 11px;background:color-mix(in srgb,var(--gold) 18%,transparent);color:color-mix(in srgb,var(--gold) 80%,white);font-weight:600;cursor:pointer}
+.toast-act:hover{background:color-mix(in srgb,var(--gold) 28%,transparent)}
+
+/* perguntas do app (no lugar do confirm do navegador) */
+dialog.ask{border:1px solid var(--hair);border-radius:var(--r-lg);padding:22px 22px 14px;width:min(440px,92vw);color:var(--parch);
+  background:linear-gradient(180deg,var(--deep2),var(--deep));box-shadow:0 40px 90px -30px #000,inset 0 1px 0 color-mix(in srgb,var(--parch) 8%,transparent)}
+dialog.ask::backdrop{background:color-mix(in srgb,var(--abyss) 72%,transparent);backdrop-filter:blur(3px)}
+dialog.ask[open]{animation:askIn .22s var(--ease-out)}
+@keyframes askIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+dialog.ask h3{margin:0 0 6px;font:650 18px/1.25 var(--display)}
+dialog.ask p{margin:0 0 16px;color:var(--muted);font-size:13.5px}
+.ask-opts{display:grid;gap:8px}
+.ask-opts .btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px}
+.ask-opts .btn small{font-weight:400;font-size:12px;color:var(--muted)}.ask-opts .btn.primary small{color:inherit;opacity:.7}
+.ask-x{display:block;margin:12px auto 0;background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px}
+.ask-x:hover{color:var(--parch)}
+/* barras que grudam no topo ao rolar: o mesmo fundo da tela, sumindo embaixo (sem faixa escura) */
+.set-nav,.ch-bar2{background:linear-gradient(180deg,var(--abyss) 72%,color-mix(in srgb,var(--abyss) 0%,transparent));backdrop-filter:none}
+
+/* histórico: aviso de sequência, quem mais te vence, marcos e busca */
+.h-alert{margin:0 0 14px;padding:12px 16px;border-radius:var(--r-md);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 9%,transparent);font-size:13.5px;color:var(--parch);max-width:760px}
+.h-alert.good{border-color:color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 8%,transparent)}
+.h-side{margin:0 0 16px;padding:14px 16px}.h-side h2{margin:0 0 2px}
+.h-nems{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.h-nem{display:flex;gap:10px;align-items:center;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid color-mix(in srgb,var(--bad) 30%,transparent);background:color-mix(in srgb,var(--bad) 6%,transparent)}
+.h-nem .face{width:32px;height:32px;border-radius:50%}.h-nem b{display:block;font-size:13px}.h-nem small{font-size:11.5px;color:var(--muted)}
+.h-marks{margin:0 0 16px}.h-marks summary{cursor:pointer;color:var(--muted);font-size:13px}
+.h-mk{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.h-mk span{font-size:12px;padding:4px 10px;border-radius:999px;border:1px dashed var(--hair);color:var(--muted)}
+.h-mk span.on{border-style:solid;border-color:color-mix(in srgb,var(--brass) 55%,transparent);color:var(--parch);background:color-mix(in srgb,var(--brass) 10%,transparent)}
+.h-mk span.on::before{content:"✓ ";color:var(--brass)}
+.h-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.h-tools .inp{flex:1 1 240px;max-width:320px}
+/* diagnóstico */
+.diag{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.diag li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;font-size:13px}
+.diag li.ok::before,.diag li.bad::before{content:"";width:8px;height:8px;border-radius:50%;grid-row:span 2;align-self:center;background:var(--good);box-shadow:0 0 8px var(--good)}
+.diag li.bad::before{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.diag li span{grid-column:2;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.diag li.rp-sub{display:block;margin-top:4px}
+/* atalho de teclado na dica de cada ícone */
+.nav .tip[data-key]::after{content:attr(data-key);margin-left:10px;padding:1px 6px;border-radius:5px;font-size:10.5px;color:var(--muted);border:1px solid var(--hair);background:color-mix(in srgb,var(--abyss) 60%,transparent)}
+body.touch .nav .tip[data-key]::after{display:none}
+.set-nav{align-items:center}.set-q{margin-left:auto;width:220px;padding:7px 12px}
+@media (max-width:900px){.set-q{margin-left:0;width:100%}}
+#v-settings [hidden]{display:none!important}
+/* avisos antes de travar o campeão */
+.pick-warn{margin:0 0 10px;padding:8px 12px;border-radius:var(--r-sm);font-size:12.5px;max-width:520px;color:var(--parch);
+  border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.ban-team{width:100%;margin:0;font-size:12.5px;color:var(--muted)}.ban-team b{color:var(--parch)}
+
+/* simulador de draft */
+body:has(#simDlg) .picker{z-index:95}body:has(#simDlg) #scrim.on{z-index:90}
+.sim-card{width:min(760px,96vw);max-height:92vh;overflow:auto;border-radius:var(--r-lg);border:1px solid var(--hair);background:linear-gradient(180deg,var(--deep2),var(--deep));box-shadow:0 40px 90px -30px #000}
+.sim-card .vid-h{position:sticky;top:0;z-index:2;background:var(--deep2)}
+.sim-body{padding:4px 20px 20px}
+.sim-pos{margin:10px 0 14px}
+.sim-row{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--hair)}
+.sim-l{font-size:12.5px;color:var(--muted)}
+.sim-slots{display:flex;gap:8px;flex-wrap:wrap}
+.sim-s{display:flex;flex-direction:column;align-items:center;align-self:flex-start;gap:3px;width:62px;padding:4px 2px;border:0;background:none;color:inherit;cursor:pointer;border-radius:10px}
+.sim-s .face{width:42px;height:42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--deep2);box-shadow:0 0 0 1px var(--hair)}
+.sim-s small{font-size:10.5px;color:var(--muted);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sim-s:not(.sim-add):hover .face{box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 70%,transparent)}
+.sim-s.sim-add .face{font-size:20px;color:var(--gold);border:1px dashed color-mix(in srgb,var(--gold) 50%,transparent);background:none;box-shadow:none}
+.sim-s.sim-add:hover .face{background:color-mix(in srgb,var(--gold) 10%,transparent)}
+#simOut{margin-top:14px}#simOut .cands{max-width:none}
+#simOut .cand .face{width:40px;height:40px;border-radius:50%;overflow:hidden}
+.sim-why{display:block;color:var(--muted);font-size:11.5px}.sim-sc{font:700 18px var(--display)}
+@media (max-width:640px){.sim-row{grid-template-columns:1fr}}
+.sim-slots{align-items:flex-start}.sim-s .face{flex:none}
+/* análise: resumo da semana e melhor rota */
+.wk-h,.wk-r{display:grid;grid-template-columns:1fr 90px 70px;gap:8px;align-items:baseline;font-size:13px;padding:4px 0}
+.wk-h small,.wk-r small{color:var(--muted);text-align:right}.wk-r b{text-align:right}.wk-r em{font-style:normal;font-size:11px}
+.wk-r{border-top:1px solid var(--hair)}
+.ev-big{margin:4px 0}.ev-big b{font:700 24px var(--display-hero);margin-right:8px}
+.evo-f{flex-wrap:wrap}
+.ev-big b{color:var(--parch)}
+.key-age{margin:8px 0 0;font-size:12.5px;color:var(--warn)}
+/* modo streamer: Riot IDs e nomes de outros jogadores borrados (passe o mouse para ver) */
+body.streamer :is(.pii,#riotId,#poolRiot,#friendId,.fr-h b,.lg-fr-h b){filter:blur(6px);transition:filter .15s}
+body.streamer :is(.pii,#riotId,#poolRiot,#friendId,.fr-h b,.lg-fr-h b):hover{filter:none}

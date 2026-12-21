@@ -108,7 +108,7 @@ class _Parser:
         if c == '"':
             return self._string()
         if c == "[":
-            return self._list("[", "]")
+            return self._list("]")
         if c == "-" or c.isdigit():
             m = re.compile(r"-?\d+(\.\d+)?([eE][-+]?\d+)?").match(self.s, self.i)
             self.i = m.end()
@@ -120,7 +120,7 @@ class _Parser:
         self.i = m.end()
         self._ws()
         if self.i < len(self.s) and self.s[self.i] == "(":
-            args = self._list("(", ")")
+            args = self._list(")")
             fields = self.classes.get(name, [])
             obj = {f: v for f, v in zip(fields, args)}
             for k, v in enumerate(args[len(fields):], start=len(fields)):
@@ -145,7 +145,7 @@ class _Parser:
         except ValueError:
             return raw[1:-1]
 
-    def _list(self, open_, close):
+    def _list(self, close):
         self.i += 1
         items = []
         self._ws()
@@ -250,25 +250,6 @@ class Client:
         except urllib.error.HTTPError:
             pass
 
-    def tool_schema(self, tool):
-        """Parâmetros aceitos por uma ferramenta (para usar recursos novos só quando existem)."""
-        with self._lock:
-            for attempt in range(2):
-                try:
-                    if not self.session_id:
-                        self._initialize()
-                    resp = self._rpc("tools/list", {})
-                except urllib.error.HTTPError as e:
-                    if e.code in (400, 404) and attempt == 0:
-                        self.session_id = None
-                        continue
-                    raise OPGGError(f"O OP.GG respondeu com erro {e.code}.")
-                for t in ((resp or {}).get("result") or {}).get("tools") or []:
-                    if t.get("name") == tool:
-                        return t.get("inputSchema") or {}
-                return None
-        return None
-
     def call(self, tool, arguments):
         """Chama uma ferramenta e devolve os dados já convertidos."""
         args = dict(arguments, client_app=CLIENT_APP) if self.send_client_app else dict(arguments)
@@ -320,7 +301,7 @@ class Provider:
         self.loading = False
         self.rev = 0
         self.cache = self._load()
-        if "meta_stats" not in self.cache and isinstance(self.cache.get("meta"), dict):
+        if not self.cache["meta_stats"].get("data") and self.cache["meta"].get("data"):
             self.cache["meta"]["t"] = 0  # versão antiga sem tier/vitória do meta: busca de novo
         self._compare_cache = {}
         self._compare_client = None
@@ -339,6 +320,7 @@ class Provider:
         c.setdefault("games", {"t": 0, "key": "", "items": {}})
         c.setdefault("synergy", {})
         c.setdefault("aram", {})
+        c.setdefault("meta_stats", {"t": 0, "data": {}})
         return c
 
     def _save(self):
@@ -352,14 +334,6 @@ class Provider:
 
     def _fresh(self, entry, ttl):
         return entry and time.time() - entry.get("t", 0) < ttl
-
-    def clear(self):
-        with self._lock:
-            self.cache = {"champions": {"t": 0, "data": {}}, "meta": {"t": 0, "data": {}},
-                          "matchups": {}, "profile": {"t": 0, "key": "", "data": {}},
-                          "games": {"t": 0, "key": "", "items": {}}}
-            self._save()
-            self.rev += 1
 
     def expire(self):
         """Força baixar tudo de novo na próxima vez."""
@@ -435,13 +409,19 @@ class Provider:
                 self.error = None
             except OPGGError as e:
                 self.error = str(e)
-            except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError, IndexError) as e:
+            except (urllib.error.URLError, OSError) as e:
                 self.error = f"Sem conexão com o OP.GG ({e.__class__.__name__})."
+            except (ValueError, KeyError, TypeError, IndexError):
+                core.log_swallowed()
+                self.error = "O OP.GG mandou dados num formato inesperado. Tento de novo mais tarde."
             with self._lock:
                 if self._tasks and self._tasks[0] == task:
                     self._tasks.pop(0)
                 self.rev += 1
-                self._save()
+                # o cache inteiro vai para o disco no máximo a cada 5 s (e sempre no fim da fila)
+                if not self._tasks or time.time() - getattr(self, "_saved_at", 0) > 5:
+                    self._save()
+                    self._saved_at = time.time()
             if self.on_update:
                 try:
                     self.on_update()
@@ -582,7 +562,8 @@ class Provider:
             result = str((me.get("stats") or {}).get("result", "")).upper()
             if not pos or any(x in gtype for x in SKIP_GAME_TYPES) or me.get("champion_id") is None \
                     or result not in ("WIN", "LOSE", "LOSS"):  # remake ou resultado desconhecido: fora da conta
-                items[gid] = {"skip": True, "ts": g.get("created_at", "")}
+                with self._lock:
+                    items[gid] = {"skip": True, "ts": g.get("created_at", "")}
                 continue
             entry = {"ts": g.get("created_at", ""), "type": gtype, "champ": int(me["champion_id"]), "pos": pos,
                      "win": str((me.get("stats") or {}).get("result", "")).upper() == "WIN", "opp": None,
@@ -620,10 +601,12 @@ class Provider:
                     opp = next((p for p in players if p.get("team_key") != target.get("team_key")
                                 and str(p.get("position", "")).upper() == str(target.get("position", "")).upper()), None)
                     if opp and opp.get("champion_id") is not None:
-                        entry["opp"] = int(opp["champion_id"])
+                        with self._lock:
+                            entry["opp"] = int(opp["champion_id"])
             except OPGGError:
                 pass  # sem o adversário, a partida ainda conta para o campeão
-            entry.pop("need_opp", None)
+            with self._lock:
+                entry.pop("need_opp", None)
             time.sleep(0.15)
         with self._lock:
             if self.cache["games"].get("key") == key and any(v.get("need_opp") for v in self.cache["games"]["items"].values()):
@@ -743,7 +726,7 @@ class Provider:
         if not self.cache["champions"]["data"]:
             self._fetch_champions()
         with self._lock:
-            stats = dict(self.cache["meta_stats"]["data"])
+            stats = dict((self.cache.get("meta_stats") or {}).get("data") or {})
             names = dict(self.cache["champions"]["data"])
         cands = sorted(((v.get(op) or {}).get("play") or 0, int(k)) for k, v in stats.items() if (v.get(op) or {}).get("play"))
         cands = [cid for _p, cid in reversed(cands)][:top]
@@ -1392,6 +1375,33 @@ class Provider:
 
     def arena_meta(self):
         return self.mode_meta("arena")
+
+    EMPTY_MODE_META = {"rows": [], "url": None, "patch": None}
+
+    def mode_meta_nowait(self, mode):
+        """Como mode_meta, mas nunca espera a rede: devolve o que já tem e busca em segundo plano.
+        Uma falha fica guardada por 10 minutos para não tentar de novo a cada segundo."""
+        hit = self._compare_cache.get((mode,))
+        if hit and time.time() - hit[0] < 6 * 3600:
+            return hit[1]
+        fails = self.__dict__.setdefault("_mode_fail", {})
+        busy = self.__dict__.setdefault("_mode_busy", set())
+        if mode not in busy and time.time() - fails.get(mode, 0) > 600:
+            busy.add(mode)
+
+            def run():
+                try:
+                    self.mode_meta(mode)
+                    self.rev += 1
+                    if self.on_update:
+                        self.on_update()
+                except Exception:
+                    fails[mode] = time.time()
+                    core.log_swallowed()
+                finally:
+                    busy.discard(mode)
+            threading.Thread(target=run, daemon=True).start()
+        return hit[1] if hit else dict(self.EMPTY_MODE_META)
 
     ARAM_TIER = {1: "S+", 2: "S", 3: "A", 4: "B", 5: "C"}
 

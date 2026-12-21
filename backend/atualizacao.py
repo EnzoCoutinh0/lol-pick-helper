@@ -41,7 +41,7 @@ class AtualizacaoMixin:
                                 "name": asset.get("name", ""), "sums_url": (sums or {}).get("browser_download_url"),
                                 "notes": (rel.get("body") or "")[:600], "size": asset.get("size", 0), "state": "available"}
         except (urllib.error.URLError, OSError, ValueError, KeyError):
-            pass
+            core.log_swallowed()  # sem internet ou GitHub fora: fica no log para explicar a falta do aviso
 
     @staticmethod
     def _update_url_ok(url):
@@ -61,6 +61,15 @@ class AtualizacaoMixin:
 
     def install_update(self):
         """Baixa o instalador da versão nova, abre e fecha o programa para ele atualizar."""
+        lock = self.__dict__.setdefault("_update_lock", threading.Lock())
+        if not lock.acquire(blocking=False):  # dois cliques: o segundo não baixa de novo
+            return {"ok": False, "msg": "A atualização já está sendo baixada."}
+        try:
+            return self._install_update()
+        finally:
+            lock.release()
+
+    def _install_update(self):
         up = self._update
         if not up:
             return {"ok": False, "msg": "Nenhuma atualização disponível."}
@@ -98,8 +107,15 @@ class AtualizacaoMixin:
             up["state"] = "available"
             log.warning("Atualização %s: falha no download: %r", up.get("version"), e)
             return {"ok": False, "msg": f"Não consegui baixar a atualização ({e.__class__.__name__})."}
+        try:
+            if os.name == "nt":
+                subprocess.Popen([path, "/SILENT", "/SP-", "/NORESTART", "/CLOSEAPPLICATIONS"], close_fds=True)
+        except OSError:
+            # antivírus ou permissão bloquearam o instalador baixado
+            up["state"] = "available"
+            core.log_swallowed()
+            return {"ok": False, "msg": "O Windows ou o antivírus não deixou abrir o instalador. "
+                                        f"Abra o arquivo {os.path.basename(path)} na pasta Temp, ou {manual[0].lower()}{manual[1:]}"}
         up["state"] = "installing"
-        if os.name == "nt":
-            subprocess.Popen([path, "/SILENT", "/SP-", "/NORESTART", "/CLOSEAPPLICATIONS"], close_fds=True)
-            threading.Timer(1.5, lambda: self._window and self._window.destroy()).start()
+        threading.Timer(1.5, lambda: self._window and self._window.destroy()).start()
         return {"ok": True, "msg": f"Instalando a versão {up['version']}…"}
