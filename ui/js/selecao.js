@@ -232,7 +232,7 @@ function friendsHtml(L){
       : `<p class="rp-sub">${f.loading?`<span class="spin"></span> Lendo as últimas partidas de ${esc(f.name)}…`:"Sem partidas recentes nessa rota: a sugestão aparece quando o inimigo começar a escolher."}</p>`;
     return `<div class="fr-card">
       <div class="fr-h"><span class="face">${chosen?pic(f.champ.name,"icon",f.champ.alias):`<i class="fr-q">?</i>`}</span>
-        <div><b>${esc(f.name)}</b><small>${esc(f.posLabel)}${chosen?` · ${f.champ.locked?"travou":"marcou"} ${esc(chosen)}`:" · ainda escolhendo"}</small></div></div>
+        <div><b class="pii">${esc(f.name)}</b><small>${esc(f.posLabel)}${chosen?` · ${f.champ.locked?"travou":"marcou"} ${esc(chosen)}`:" · ainda escolhendo"}</small></div></div>
       ${chosen?"":`<h5>Melhor para ${esc(f.name)}</h5>${sug}`}
       ${runeFor&&f.position?`<div class="fr-build" data-champ="${esc(runeFor)}" data-pos="${esc(f.position)}"><div class="fr-rh"><b>${chosen?"Build":"Build se escolher"} ${esc(runeFor)}</b></div><div class="fr-bb"><p class="rp-sub"><span class="spin"></span> Buscando runas, feitiços e habilidades…</p></div></div>`:""}
     </div>`;

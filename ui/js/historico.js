@@ -56,7 +56,7 @@ function myEvoHtml(m){
     ${weekCard(m.week, num)}
     ${m.hours&&m.hours.length?card("Quando você joga melhor", m.hours.map(h=>`<div class="ev-role"><span>${esc(h.label)}</span><i style="--w:${h.wr}%" class="${h.wr>=50?"good":"bad"}"></i><b>${h.wr}%</b><small>${h.games} jogos</small></div>`).join("")
       + (m.hours.length>1?`<p class="rp-sub">${(()=>{ const ok=m.hours.filter(h=>h.games>=5); if(ok.length<2) return "Jogue mais em horários diferentes para comparar."; const b=[...ok].sort((a,c)=>c.wr-a.wr)[0]; return `Você rende mais de ${b.label.toLowerCase()}.`; })()}</p>`:"")):""}
-    ${m.duo?card("Com e sem o seu duo", `<div class="ev-role"><span>Com ${esc(m.duo.names.join(", ")||"duo")}</span><i style="--w:${m.duo.with.wr||0}%" class="${(m.duo.with.wr||0)>=50?"good":"bad"}"></i><b>${m.duo.with.wr??"–"}%</b><small>${m.duo.with.games} jogos</small></div>
+    ${m.duo?card("Com e sem o seu duo", `<div class="ev-role"><span>Com <span class="pii">${esc(m.duo.names.join(", ")||"duo")}</span></span><i style="--w:${m.duo.with.wr||0}%" class="${(m.duo.with.wr||0)>=50?"good":"bad"}"></i><b>${m.duo.with.wr??"–"}%</b><small>${m.duo.with.games} jogos</small></div>
       <div class="ev-role"><span>Sem duo</span><i style="--w:${m.duo.solo.wr||0}%" class="${(m.duo.solo.wr||0)>=50?"good":"bad"}"></i><b>${m.duo.solo.wr??"–"}%</b><small>${m.duo.solo.games} jogos</small></div>
       <p class="rp-sub">Duo é quem esteve no seu time em 3 ou mais partidas.</p>`):""}
     ${m.bestRole?card("Sua melhor rota", `<p class="ev-big"><b>${esc(m.bestRole.label)}</b> ${m.bestRole.wr}% em ${m.bestRole.games} jogos</p><p class="rp-sub">Pelos seus números, não pela rota que você mais joga.</p>`):""}
@@ -85,7 +85,7 @@ async function renderPlayer(){
   const spark=v=>{ if(!v||v.length<2) return ""; const W=120,H=28,mx=Math.max(...v),mn=Math.min(...v),rg=(mx-mn)||1;
     return `<svg class="gspark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${v.map((x,i)=>`${(i*(W-4)/(v.length-1)+2).toFixed(1)},${(H-2-(x-mn)/rg*(H-4)).toFixed(1)}`).join(" ")}"/></svg>`; };
   box.innerHTML=`<section class="panel pl-cal" id="plCal"><h2>Dias em que você jogou</h2><p class="rp-sub"><span class="spin"></span> Montando o calendário…</p></section><div class="pl-grid">
-    <div class="panel pl-id"><h2>${esc(r.riotId||"Seu perfil")}</h2>
+    <div class="panel pl-id"><h2 class="pii">${esc(r.riotId||"Seu perfil")}</h2>
       <p class="rp-sub">${r.games?`${r.games} partidas de Summoner's Rift guardadas · ${r.wr}% de vitória`:"Abra o cliente do LoL para o programa ler as suas partidas."}</p>
       ${r.form.length?`<div class="form" aria-label="Últimas partidas">${r.form.map(w=>`<i class="${w?"w":"l"}" title="${w?"Vitória":"Derrota"}"></i>`).join("")}</div><p class="rp-sub">Últimas ${r.form.length}, da mais recente para a mais antiga.</p>`:""}
       ${r.avg&&r.avg.kda!=null?`<div class="pl-avg"><div><b>${nf(r.avg.kda)}</b><small>KDA</small></div><div><b>${nf(r.avg.cs)}</b><small>CS/min</small></div><div><b>${nf(r.avg.kp)}%</b><small>Participação</small></div><div><b>${nf(r.avg.vision)}</b><small>Visão/min</small></div></div>`:""}

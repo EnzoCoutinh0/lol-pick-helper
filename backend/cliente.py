@@ -3,6 +3,7 @@ import csv
 import io
 import json
 import time
+import uuid
 from datetime import datetime
 import urllib.error
 import urllib.request
@@ -133,6 +134,36 @@ class ClienteMixin:
         except (urllib.error.URLError, OSError, ValueError):
             return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
         return {"ok": True, "msg": "Feitiços aplicados" + (f": {' e '.join(names)}." if names else ".")}
+
+    def export_item_set(self, champ, pos=None):
+        """Cria (ou atualiza) um conjunto de itens no cliente do LoL com a build do OP.GG: aparece na loja do jogo."""
+        page = self.champion_page(champ, pos)
+        if not page.get("ok"):
+            return page
+        blocks = item_set_blocks(page)
+        if not blocks:
+            return {"ok": False, "msg": "O OP.GG não mandou itens para montar o conjunto."}
+        lcu = self._lcu()
+        if not lcu:
+            return {"ok": False, "msg": "Abra o cliente do LoL para salvar o conjunto de itens."}
+        name = page["champ"]["name"]
+        title = f"LoL Pick Helper: {name} {page.get('posLabel') or ''}".strip()
+        try:
+            me = lcu.get("/lol-summoner/v1/current-summoner") or {}
+            sid = me.get("summonerId")
+            if not sid:
+                return {"ok": False, "msg": "Entre na sua conta no cliente do LoL antes."}
+            cur = lcu.get(f"/lol-item-sets/v1/item-sets/{sid}/sets") or {}
+            sets = [x for x in cur.get("itemSets") or [] if not str(x.get("title", "")).startswith(f"LoL Pick Helper: {name} ")]
+            sets.append({"title": title, "associatedChampions": [self._id(name)], "associatedMaps": [11], "blocks": blocks,
+                         "map": "any", "mode": "any", "preferredItemSlots": [], "sortrank": 0, "startedFrom": "blank",
+                         "type": "custom", "uid": str(uuid.uuid4())})
+            lcu.request("PUT", f"/lol-item-sets/v1/item-sets/{sid}/sets", {**cur, "itemSets": sets})
+        except urllib.error.HTTPError as e:
+            return {"ok": False, "msg": f"O cliente recusou o conjunto de itens (erro {e.code})."}
+        except (urllib.error.URLError, OSError, ValueError):
+            return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
+        return {"ok": True, "msg": f"Conjunto \"{title}\" salvo. Ele aparece na loja durante a partida."}
 
     def _history_row(self, d):
         row = {"ts": d.get("ts"), "position": d.get("position", ""),
@@ -333,3 +364,26 @@ def history_csv(rows):
                     "sim" if r.get("followed") else "não", RESULT_LABEL.get(r.get("result"), "sem resultado"), kda,
                     r.get("cs", ""), round(r["length"] / 60) if r.get("length") else ""])
     return out.getvalue()
+
+
+ITEM_SET_BLOCKS = (("starter_list", "Itens iniciais"), ("core_list", "Itens principais"), ("boots_list", "Botas"),
+                   ("fourth_list", "Quarto item"), ("fifth_list", "Quinto item"), ("sixth_list", "Sexto item"))
+
+
+def item_set_blocks(page):
+    """Blocos do conjunto de itens do cliente: a opção mais jogada de cada etapa da build (sem repetir item)."""
+    blocks, seen = [], set()
+    for key, label in ITEM_SET_BLOCKS:
+        opts = page.get(key) or []
+        first = opts[0] if opts else None
+        if key in ("fourth_list", "fifth_list", "sixth_list"):
+            first = {"items": [it for o in opts[:3] for it in (o.get("items") or [o])]}  # as 3 opções mais jogadas
+        ids = []
+        for it in (first or {}).get("items") or []:
+            iid = it.get("id") if isinstance(it, dict) else it
+            if isinstance(iid, int) and (iid not in seen or key == "starter_list"):
+                seen.add(iid)
+                ids.append(iid)
+        if ids:
+            blocks.append({"type": label, "items": [{"id": str(i), "count": 1} for i in ids]})
+    return blocks

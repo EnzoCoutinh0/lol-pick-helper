@@ -1,5 +1,6 @@
 """Patch novo, Data Dragon e eventos vindos do cliente do LoL."""
 import queue
+import os
 import threading
 import time
 
@@ -123,6 +124,8 @@ class EventosMixin:
                     threading.Thread(target=self._bring_front, daemon=True).start()  # fora da trava geral
                 if data in ("GameStart", "InProgress"):
                     self._commit_draft()
+                if data == "ReadyCheck" and self._phase != "ReadyCheck" and self._cfg.get("notify_ready", True):
+                    threading.Thread(target=self._notify_ready, daemon=True).start()
                 self._phase = data
             elif kind == "dodge":
                 self._draft_pending = None  # seleção que não virou partida: fora do histórico
@@ -187,6 +190,32 @@ class EventosMixin:
         if self._cfg.get("focus_on_select", True):
             self._bring_front()
         return True
+
+    def _notify_ready(self):
+        """Partida encontrada: a barra de tarefas pisca e o app toca um aviso (para quem foi fazer outra coisa)."""
+        win = self._window
+        if win is None:
+            return
+        try:
+            win.evaluate_js("window.onReadyCheck && window.onReadyCheck()")
+        except Exception:  # noqa: BLE001 - janela fechando
+            core.log_swallowed()
+        if os.name != "nt":
+            return
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class FLASHWINFO(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.UINT), ("hwnd", wintypes.HWND), ("dwFlags", wintypes.DWORD),
+                            ("uCount", wintypes.UINT), ("dwTimeout", wintypes.DWORD)]
+            hwnd = ctypes.windll.user32.FindWindowW(None, core.APP_NAME)
+            if hwnd and ctypes.windll.user32.GetForegroundWindow() != hwnd:
+                # FLASHW_ALL | FLASHW_TIMERNOFG: pisca até você clicar na janela
+                fi = FLASHWINFO(ctypes.sizeof(FLASHWINFO), hwnd, 0x3 | 0xC, 0, 0)
+                ctypes.windll.user32.FlashWindowEx(ctypes.byref(fi))
+        except Exception:  # noqa: BLE001 - aviso é extra: nunca atrapalha a fila
+            core.log_swallowed()
 
     def _bring_front(self):
         """Mostra a janela se ela estiver minimizada. Não mexe no tamanho: janela maximizada continua maximizada."""

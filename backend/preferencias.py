@@ -67,7 +67,7 @@ class PreferenciasMixin:
 
     # ---- opções extras das Configurações ------------------------------------
     RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-    PREF_KEYS = {"focus_on_select": bool, "start_view": str, "update_notify": bool, "start_minimized": bool}
+    PREF_KEYS = {"focus_on_select": bool, "notify_ready": bool, "streamer": bool, "start_view": str, "update_notify": bool, "start_minimized": bool}
 
     def _startup_cmd(self):
         """Comando para abrir o programa com o Windows (só na versão instalada)."""
@@ -85,7 +85,7 @@ class PreferenciasMixin:
             except OSError:
                 on = False
         return {"startWithWindows": on, "startAvailable": bool(self._startup_cmd()) and os.name == "nt",
-                "focusOnSelect": self._cfg.get("focus_on_select", True), "startView": self._cfg.get("start_view", "live"),
+                "focusOnSelect": self._cfg.get("focus_on_select", True), "notifyReady": self._cfg.get("notify_ready", True), "streamer": bool(self._cfg.get("streamer")), "startView": self._cfg.get("start_view", "live"),
                 "updateNotify": self._cfg.get("update_notify", True), "startMinimized": self._cfg.get("start_minimized", False),
                 "hotkey": self._cfg.get("hotkey", "Ctrl+Shift+L"), "hotkeyOn": self._cfg.get("hotkey_on", True),
                 "hotkeyError": getattr(self, "_hk_error", None),
@@ -140,7 +140,7 @@ class PreferenciasMixin:
 
     BACKUP_KEYS = ("pool", "matchups", "weights", "riot_id", "region", "theme", "fx", "sound_vol", "bg_champ", "bg_skin",
                    "bg_skin_name", "skin_palette", "tft_saved", "hidden_auto", "auto_pool", "count_normals", "always_on_top",
-                   "assist_auto", "focus_on_select", "start_view", "update_notify", "hotkey", "hotkey_on", "lang",
+                   "assist_auto", "focus_on_select", "notify_ready", "streamer", "start_view", "update_notify", "hotkey", "hotkey_on", "lang",
                    "tft_deck", "start_minimized", "assist_sections", "assist_compact", "arena_auto_build",
                    "tft_shop_reader", "tft_auto_overlay", "tft_mark_game", "compact")
 

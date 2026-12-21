@@ -28,7 +28,7 @@ function renderAcct(){
   else if(o.error && !games) line=esc(o.error);
   else if(loadingHist) line=`<span class="spin"></span>Buscando a sua temporada e as suas últimas partidas no OP.GG…`;
   else line=`Lista montada pela sua temporada${o.profile?` (${o.profile.champions} campeões)`:""}, por ${games} partidas recentes do OP.GG e pelas partidas e maestria lidas do cliente do LoL. Atualizada ${agoText(h.updated)||"agora"}.${o.loading?` <span class="spin"></span>atualizando…`:""}`;
-  bar.innerHTML=`<div class="who"><b>${esc(rid)}</b><p class="${o.error&&!games?"err":""}">${line}</p></div>
+  bar.innerHTML=`<div class="who"><b class="pii">${esc(rid)}</b><p class="${o.error&&!games?"err":""}">${line}</p></div>
     <label class="toggle"><input type="checkbox" id="autoPool" ${S.state.autoPool?"checked":""}> Atualizar sozinho</label>
     <label class="toggle" title="Desligado: só partidas ranqueadas contam em Seus campeões e na comparação com amigos"><input type="checkbox" id="countNormals" ${S.state.countNormals?"checked":""}> Contar partidas normais</label>
     <button class="btn" id="syncNow">Atualizar agora</button>

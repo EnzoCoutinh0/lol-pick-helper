@@ -4,7 +4,7 @@ async function renderPrefs(){
   const P=await api("prefs_get");
   $("pStartWin").checked=P.startWithWindows; $("pStartWin").disabled=!P.startAvailable;
   $("pStartWinNote").textContent=P.startAvailable?"Ele abre minimizado e aparece sozinho quando a seleção de campeões começa.":"Só funciona na versão instalada do programa.";
-  $("pStartMin").checked=P.startMinimized; $("pFocus").checked=P.focusOnSelect; $("pUpdNotify").checked=P.updateNotify;
+  $("pStartMin").checked=P.startMinimized; $("pFocus").checked=P.focusOnSelect; $("pReady").checked=P.notifyReady; $("pStreamer").checked=P.streamer; setStreamer(P.streamer); $("pUpdNotify").checked=P.updateNotify;
   const views=[...document.querySelectorAll(".nav[data-view]")].map(b=>[b.dataset.view,(b.querySelector(".tip")||{}).textContent||b.dataset.view]);
   $("pStartView").innerHTML=views.map(([k,l])=>`<option value="${k}" ${k===P.startView?"selected":""}>${esc(l)}</option>`).join("");
   $("pCache").textContent=P.cacheMB.toLocaleString("pt-BR")+" MB";
@@ -14,6 +14,8 @@ async function renderPrefs(){
 $("pStartWin").addEventListener("change",async e=>{ const r=await api("set_start_with_windows",e.target.checked); if(!r.ok){ e.target.checked=!e.target.checked; toast(r.msg,true); } });
 $("pStartMin").addEventListener("change",e=>api("set_pref","start_minimized",e.target.checked));
 $("pFocus").addEventListener("change",e=>api("set_pref","focus_on_select",e.target.checked));
+$("pReady").addEventListener("change",e=>api("set_pref","notify_ready",e.target.checked));
+$("pStreamer").addEventListener("change",e=>{ setStreamer(e.target.checked); api("set_pref","streamer",e.target.checked); });
 $("pUpdNotify").addEventListener("change",e=>api("set_pref","update_notify",e.target.checked));
 $("pStartView").addEventListener("change",e=>api("set_pref","start_view",e.target.value));
 $("pUpdCheck").addEventListener("click",async e=>{ e.target.disabled=true; $("pUpdMsg").innerHTML=`<span class="spin"></span> Procurando…`;
@@ -103,3 +105,9 @@ $("setQ").addEventListener("input", e=>{
   let none=$("setNone"); if(!none){ none=document.createElement("p"); none.id="setNone"; none.className="cmp-empty"; v.querySelector(".set-nav").after(none); }
   none.hidden = !q || !!v.querySelector(".panel:not([hidden])"); none.textContent = `Nenhuma opção com “${e.target.value}”.`;
 });
+
+
+/* modo streamer: borra Riot IDs e nomes de outros jogadores na tela (a captura da live não mostra) */
+function setStreamer(on){ document.body.classList.toggle("streamer", !!on); }
+/* fila encontrou partida: som e aviso (a barra de tarefas pisca pelo lado do Python) */
+window.onReadyCheck = () => { sfx("best"); toast("Partida encontrada! Aceite no cliente do LoL."); };

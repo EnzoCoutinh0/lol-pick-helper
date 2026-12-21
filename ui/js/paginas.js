@@ -143,6 +143,7 @@ function champHtml(d){
       ${(d.boots_list||[]).slice(0,2).map((s,i)=>itemRow(s, i?"":"Botas")).join("")}
       ${swift ? itemsBlock((d.core_list||[])[0], d.last_list, d.fourth_list, null, null)
               : itemsBlock((d.core_list||[])[0], d.last_list, d.fourth_list, d.fifth_list, d.sixth_list)}
+      <div class="btns"><button class="btn" onclick="exportItemSet(${esc(JSON.stringify(d.champ.name))},'${d.pos}')" title="A build aparece na loja durante a partida">Salvar na loja do jogo</button></div>
     </section>
     <section class="cp-box"><h3>Fortes contra</h3><p class="rp-sub">Campeões contra quem ${esc(c.name)} mais vence nessa rota.</p>${counterList(d.strong,true)}
       <h3 style="margin-top:18px">Fracos contra</h3><p class="rp-sub">Os confrontos mais difíceis.</p>${counterList(d.weak,false)}</section>
@@ -339,5 +340,9 @@ $("compactBtn").addEventListener("click", () => setCompact(!document.body.classL
 $("expandBtn").addEventListener("click", () => setCompact(false));
 
 /* ---------------- início ---------------- */
-function boot(){ poll(); }
+function boot(){ poll(); api("prefs_get").then(P=>setStreamer(P.streamer)).catch(()=>{}); }
 if(window.pywebview && window.pywebview.api) boot(); else window.addEventListener("pywebviewready", boot);
+
+async function exportItemSet(champ, pos){
+  const r=await api("export_item_set", champ, pos); toast(r.msg, !r.ok);
+}

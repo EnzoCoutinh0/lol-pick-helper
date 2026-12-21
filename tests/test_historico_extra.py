@@ -55,3 +55,12 @@ def test_resumo_da_semana():
     jogos = [_jogo(agora - 3600, True), _jogo(agora - 7 * 86400, False)]
     w = mymatches.week_summary(jogos, now=agora)
     assert w["this"]["games"] == 1 and w["this"]["wr"] == 100 and w["last"]["games"] == 1 and w["last"]["wr"] == 0
+
+
+def test_blocos_do_conjunto_de_itens():
+    from backend.cliente import item_set_blocks
+    page = {"starter_list": [{"items": [{"id": 1056}, {"id": 2003}]}], "core_list": [{"items": [{"id": 6655}, {"id": 3020}]}],
+            "boots_list": [{"items": [{"id": 3020}]}], "fourth_list": [{"id": 3089}, {"id": 3135}]}
+    b = item_set_blocks(page)
+    assert [x["type"] for x in b] == ["Itens iniciais", "Itens principais", "Quarto item"]  # bota repetida não vira bloco
+    assert b[2]["items"] == [{"id": "3089", "count": 1}, {"id": "3135", "count": 1}]
