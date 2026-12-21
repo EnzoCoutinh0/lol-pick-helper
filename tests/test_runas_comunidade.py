@@ -97,3 +97,15 @@ def test_escolha_da_build_salva_para_a_partida():
     assert pick_build(todas, "Yone", "Zed", ["Garen"], dmg)["id"] == "g"  # nada especial: a geral
     assert pick_build([bola], "Yone", "Zed", ["Garen"], dmg) is None  # "acelerar o jogo" só se o jogador escolher
     assert pick_build(todas, "Ahri", "Zed", [], dmg) is None
+
+
+def test_login_da_comunidade_exige_state(monkeypatch):
+    import community
+    import pytest
+    monkeypatch.setattr(community, "_settings", lambda: ("https://exemplo.supabase.co", "chave"))
+    c = community.Community.__new__(community.Community)
+    c._pending = None
+    url = c.login_url(next(iter(community.PROVIDERS)), "http://127.0.0.1:5000/auth/callback")
+    assert "state%3D" in url
+    with pytest.raises(community.CommunityError):
+        c.finish_login("codigo", "outro-state")

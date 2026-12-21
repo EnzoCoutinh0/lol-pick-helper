@@ -1,9 +1,14 @@
 """Ações no cliente (sempre por clique seu) e histórico de partidas."""
+import csv
+import io
 import json
 import time
+from datetime import datetime
 import urllib.error
 import urllib.request
 import urllib.parse
+
+import webview
 
 import core
 import mymatches
@@ -144,11 +149,28 @@ class ClienteMixin:
 
     def get_history(self):
         with self._lock:
-            rows = [self._history_row(d) for d in reversed(self._drafts)][:60]
-            done = [r for r in (self._history_row(d) for d in self._drafts) if r["result"] in ("win", "loss") and r["recommended"]]
-            agg = lambda rs: {"games": len(rs), "wins": sum(1 for r in rs if r["result"] == "win")}
-            return {"rows": rows, "followed": agg([r for r in done if r["followed"]]),
-                    "other": agg([r for r in done if not r["followed"]])}
+            every = [self._history_row(d) for d in self._drafts]
+        rows = list(reversed(every))[:60]
+        done = [r for r in every if r["result"] in ("win", "loss") and r["recommended"]]
+        agg = lambda rs: {"games": len(rs), "wins": sum(1 for r in rs if r["result"] == "win")}
+        return {"rows": rows, "total": len(every), "followed": agg([r for r in done if r["followed"]]),
+                "other": agg([r for r in done if not r["followed"]]), **history_insights(every)}
+
+    def export_history_csv(self):
+        """Salva o histórico de seleções e resultados numa planilha (CSV, abre no Excel)."""
+        res = self._window.create_file_dialog(webview.SAVE_DIALOG, save_filename="lol-pick-helper-historico.csv",
+                                              file_types=("Planilha CSV (*.csv)",))
+        if not res:
+            return {"ok": False, "cancel": True}
+        path = res if isinstance(res, str) else res[0]
+        with self._lock:
+            every = [self._history_row(d) for d in self._drafts]
+        try:
+            with open(path, "w", encoding="utf-8-sig", newline="") as f:
+                f.write(history_csv(every))
+        except OSError as e:
+            return {"ok": False, "msg": f"Não consegui salvar o arquivo ({e.__class__.__name__})."}
+        return {"ok": True, "path": path, "rows": len(every)}
 
     def my_evolution(self, champ=None, pos=None, refresh=False):
         """Análise individual das suas partidas (lidas do cliente do LoL)."""
@@ -260,3 +282,53 @@ class ClienteMixin:
                 "kda": [r["k"], r["d"], r["a"]], "cs": r["cs"], "posLabel": r["posLabel"],
                 "decisive": {"text": decisive["text"], "time": decisive.get("time")} if decisive else None,
                 "train": train, "good": good}
+
+
+RESULT_LABEL = {"win": "Vitória", "loss": "Derrota", "remake": "Remake"}
+
+
+def history_insights(rows):
+    """Sequência atual, maior sequência de vitórias, quem mais te vence na rota e os marcos alcançados.
+    rows: linhas do histórico da mais antiga para a mais nova."""
+    played = [r for r in rows if r.get("result") in ("win", "loss")]
+    streak = {"kind": None, "n": 0}
+    for r in reversed(played):
+        if streak["kind"] in (None, r["result"]):
+            streak = {"kind": r["result"], "n": streak["n"] + 1}
+        else:
+            break
+    best = cur = 0
+    for r in played:
+        cur = cur + 1 if r["result"] == "win" else 0
+        best = max(best, cur)
+    foes = {}
+    for r in played:
+        if r.get("lane"):
+            f = foes.setdefault(r["lane"]["name"], {"name": r["lane"]["name"], "alias": r["lane"].get("alias", ""), "games": 0, "wins": 0})
+            f["games"] += 1
+            f["wins"] += r["result"] == "win"
+    nemesis = sorted((f for f in foes.values() if f["games"] >= 3 and f["wins"] * 2 < f["games"]),
+                     key=lambda f: (f["wins"] / f["games"], -f["games"]))[:5]
+    wins = sum(1 for r in played if r["result"] == "win")
+    marks = [(len(played) >= n, f"{n} partidas registradas") for n in (10, 50, 100, 250, 500)]
+    marks += [(wins >= n, f"{n} vitórias") for n in (10, 50, 100, 250)]
+    marks += [(best >= n, f"{n} vitórias seguidas") for n in (3, 5, 10)]
+    marks.append((sum(1 for r in played if r.get("followed") and r["result"] == "win") >= 10, "10 vitórias seguindo a recomendação"))
+    return {"streak": streak, "bestWinStreak": best, "nemesis": nemesis,
+            "milestones": [{"label": lbl, "done": ok} for ok, lbl in marks]}
+
+
+def history_csv(rows):
+    """O histórico em CSV com ponto e vírgula (o Excel em português abre direto em colunas)."""
+    out = io.StringIO()
+    w = csv.writer(out, delimiter=";")
+    w.writerow(["Data", "Rota", "Recomendado", "Você jogou", "Adversário", "Seguiu a recomendação", "Resultado",
+                "Abates/Mortes/Assistências", "Farm", "Duração (min)"])
+    name = lambda c: (c or {}).get("name", "")
+    for r in rows:
+        when = datetime.fromtimestamp(r["ts"]).strftime("%d/%m/%Y %H:%M") if r.get("ts") else ""
+        kda = "/".join(str(x) for x in r["kda"]) if isinstance(r.get("kda"), (list, tuple)) else ""
+        w.writerow([when, r.get("posLabel", ""), name(r.get("recommended")), name(r.get("picked")), name(r.get("lane")),
+                    "sim" if r.get("followed") else "não", RESULT_LABEL.get(r.get("result"), "sem resultado"), kda,
+                    r.get("cs", ""), round(r["length"] / 60) if r.get("length") else ""])
+    return out.getvalue()

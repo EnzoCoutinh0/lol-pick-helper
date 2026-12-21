@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 import urllib.parse
@@ -17,6 +18,16 @@ from backend.comum import palette_from_image
 class PaginasMixin:
     # ------------------------------------------------- métodos para o JS
     def get_state(self):
+        """Estado da tela (chamado a cada 1-2 s). Fica no log quando demora: a tela trava junto."""
+        t0 = time.perf_counter()
+        try:
+            return self._get_state()
+        finally:
+            ms = (time.perf_counter() - t0) * 1000
+            if ms > 200:
+                core.log.warning("get_state demorou %.0f ms", ms)
+
+    def _get_state(self):
         with self._lock:
             key = (json.dumps(self._session, sort_keys=True), self._cfg_rev, self._stats_rev, self._champs_rev,
                    json.dumps(self._arena_last, sort_keys=True), json.dumps(self._ingame, sort_keys=True))

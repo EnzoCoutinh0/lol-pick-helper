@@ -196,15 +196,19 @@ class Community:
             raise CommunityError("A comunidade ainda não está configurada.")
         verifier = secrets.token_urlsafe(64)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-        self._pending = (verifier, provider, time.time())
+        state = secrets.token_urlsafe(24)  # volta no endereço de retorno: só o login que este app abriu é aceito
+        self._pending = (verifier, provider, time.time(), state)
+        redirect += ("&" if "?" in redirect else "?") + "state=" + state
         q = urllib.parse.urlencode({"provider": provider, "redirect_to": redirect,
                                     "code_challenge": challenge, "code_challenge_method": "s256"})
         return f"{url}/auth/v1/authorize?{q}"
 
-    def finish_login(self, code):
+    def finish_login(self, code, state=""):
         p = self._pending
         if not p or time.time() - p[2] > 900:
             raise CommunityError("O login demorou demais. Tente de novo.")
+        if not secrets.compare_digest(str(state or ""), p[3]):
+            raise CommunityError("Esse retorno de login não foi aberto por este programa. Tente entrar de novo.")
         self._pending = None
         self._grant("pkce", {"auth_code": code, "code_verifier": p[0]})
         return self.user()

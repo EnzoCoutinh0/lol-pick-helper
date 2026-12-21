@@ -187,7 +187,7 @@
     <!-- AJUSTES -->
     <section class="view" id="v-settings" aria-label="Configurações">
       <div class="view-head"><div><h1>Configurações</h1><p>As mudanças são salvas na hora.</p></div></div>
-      <nav class="set-nav" aria-label="Partes das configurações"><a href="#set-conta">Conta e estatísticas</a><a href="#set-visual">Aparência</a><a href="#set-rec">Recomendação</a><a href="#set-prog">Programa e jogo</a><a href="#set-dados">Dados</a></nav>
+      <nav class="set-nav" aria-label="Partes das configurações"><a href="#set-conta">Conta e estatísticas</a><a href="#set-visual">Aparência</a><a href="#set-rec">Recomendação</a><a href="#set-prog">Programa e jogo</a><a href="#set-dados">Dados</a><input class="inp set-q" id="setQ" type="search" placeholder="Procurar opção" aria-label="Procurar nas configurações"></nav>
       <h2 class="set-h" id="set-conta">Conta e estatísticas</h2>
       <p class="set-d">De onde vêm os números que decidem a recomendação.</p>
       <div class="panels">
@@ -330,6 +330,12 @@
           <h2>Espaço em disco</h2>
           <p>Imagens guardadas de campeões, itens e skins: <b id="pCache">–</b>. Elas voltam a ser baixadas quando aparecerem.</p>
           <div class="btns"><button class="btn" id="pClearCache">Limpar imagens</button><button class="btn" id="openData">Abrir pasta de dados</button></div>
+        </div>
+        <div class="panel">
+          <h2>Diagnóstico</h2>
+          <p>Confere o cliente do LoL, a internet, o OP.GG e a pasta de dados. Use quando algo não aparecer.</p>
+          <div class="btns"><button class="btn" id="pDiag">Rodar diagnóstico</button><button class="btn" id="pDiagCopy" hidden>Copiar resultado</button></div>
+          <ul class="diag" id="pDiagOut" aria-live="polite"></ul>
         </div>
       </div>
       <p class="hint" id="versionLine"></p>

@@ -227,13 +227,41 @@ class PartidaMixin:
         except Exception:
             core.log_swallowed()
             sw = 1920
+        # abre onde você deixou da última vez (se ainda couber na tela)
+        g = self._cfg.get("assist_geom") or {}
+        x, y = g.get("x", sw - 490), g.get("y", 60)
+        x = x if isinstance(x, int) and 0 <= x < sw - 80 else max(0, sw - 490)
+        y = y if isinstance(y, int) and 0 <= y < 2000 else 60
+        h = g.get("h") if isinstance(g.get("h"), int) and 110 <= g.get("h") <= 2000 else 760
         win = webview.create_window("LoL Pick Helper - Partida", url=core.resource_path(os.path.join("ui", "assist.html")), js_api=self,
-                                    width=460, height=760, x=max(0, sw - 490), y=60, on_top=True, frameless=True, easy_drag=True,
+                                    width=460, height=h, x=x, y=y, on_top=True, frameless=True, easy_drag=True,
                                     min_size=(260, 110), background_color="#050E1A")
-        self._assist_w, self._assist_h = (300 if self._cfg.get("assist_compact") else 460), 760
+        self._assist_w, self._assist_h = (300 if self._cfg.get("assist_compact") else 460), h
         win.events.closed += lambda: setattr(self, "_assist_win", None)
+        try:
+            win.events.moved += lambda *a: self._assist_geom(a, "move")
+            win.events.resized += lambda *a: self._assist_geom(a, "size")
+        except AttributeError:  # pywebview antigo, sem esses eventos
+            pass
         self._assist_win = win
         return True
+
+    def _assist_geom(self, args, kind):
+        """Guarda posição e altura da janelinha (gravado no máximo a cada 2 s, não a cada pixel)."""
+        if len(args) < 2 or not all(isinstance(v, (int, float)) for v in args[:2]):
+            return
+        g = dict(self._cfg.get("assist_geom") or {})
+        if kind == "move":
+            g["x"], g["y"] = int(args[0]), int(args[1])
+        else:
+            g["h"] = int(args[1])
+        self._cfg["assist_geom"] = g
+        t = getattr(self, "_geom_timer", None)
+        if t:
+            t.cancel()
+        self._geom_timer = threading.Timer(2.0, lambda: core.save_config(self._cfg))
+        self._geom_timer.daemon = True
+        self._geom_timer.start()
 
     def close_assist(self):
         win = getattr(self, "_assist_win", None)

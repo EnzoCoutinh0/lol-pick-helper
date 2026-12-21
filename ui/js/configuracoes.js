@@ -77,3 +77,29 @@ $("pHk").addEventListener("keydown",e=>{
   const text=[e.ctrlKey&&"Ctrl",e.altKey&&"Alt",e.shiftKey&&"Shift",k].filter(Boolean).join("+");
   $("pHk").value=text; $("pHk").dataset.old=text; $("pHk").blur(); saveHotkey(text);
 });
+
+/* diagnóstico com um clique */
+$("pDiag").addEventListener("click", async ()=>{
+  const out=$("pDiagOut"), b=$("pDiag"); b.disabled=true; out.innerHTML=`<li class="rp-sub"><span class="spin"></span> Conferindo…</li>`;
+  let r; try{ r=await api("diagnose"); }catch(e){ r={checks:[{name:"Diagnóstico",ok:false,detail:String(e)}]}; }
+  b.disabled=false;
+  const wv=(navigator.userAgent.match(/Edg\/([\d.]+)/)||[])[1];
+  const rows=[...r.checks, {name:"WebView2", ok:!!wv, detail:wv?`versão ${wv}`:"não identificado"}];
+  out.innerHTML=rows.map(c=>`<li class="${c.ok?"ok":"bad"}"><b>${esc(c.name)}</b><span>${esc(c.detail)}</span></li>`).join("")
+    + `<li class="rp-sub">LoL Pick Helper ${esc(r.version||"")} · ${esc(r.system||"")}</li>`;
+  S.diagText=[`LoL Pick Helper ${r.version||""} (${r.system||""})`, ...rows.map(c=>`${c.ok?"OK ":"ERRO"} ${c.name}: ${c.detail}`)].join("\n");
+  $("pDiagCopy").hidden=false;
+});
+$("pDiagCopy").addEventListener("click", async ()=>{ const ok=await api("copy_text", S.diagText||""); toast(ok?"Resultado copiado.":"Não consegui copiar.", !ok); });
+
+/* busca nas configurações: mostra só os quadros com o texto procurado */
+$("setQ").addEventListener("input", e=>{
+  const q=norm(e.target.value), v=$("v-settings");
+  v.querySelectorAll(".panel").forEach(p=>{ p.hidden = !!q && !norm(p.textContent).includes(q) && ![...p.querySelectorAll("input,select")].some(i=>norm(i.value||"").includes(q)); });
+  v.querySelectorAll(".set-h").forEach(h=>{ const part=[h]; let n=h.nextElementSibling;
+    while(n && !n.classList.contains("set-h") && !n.classList.contains("hint")){ part.push(n); n=n.nextElementSibling; }
+    const any=part.some(el=>el.matches(".panel:not([hidden])") || el.querySelector(".panel:not([hidden])"));
+    part.forEach(el=>{ el.hidden = !!q && !any; }); });
+  let none=$("setNone"); if(!none){ none=document.createElement("p"); none.id="setNone"; none.className="cmp-empty"; v.querySelector(".set-nav").after(none); }
+  none.hidden = !q || !!v.querySelector(".panel:not([hidden])"); none.textContent = `Nenhuma opção com “${e.target.value}”.`;
+});

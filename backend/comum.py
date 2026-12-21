@@ -55,7 +55,7 @@ class ImageCache:
                     ok, msg = False, err or "O login não voltou com um código."
                     if code:
                         try:
-                            u = cache.backend._community.finish_login(code)
+                            u = cache.backend._community.finish_login(code, (q.get("state") or [""])[0])
                             ok, msg = True, f"Você entrou como {u['name']}."
                         except community.CommunityError as e:
                             msg = str(e)

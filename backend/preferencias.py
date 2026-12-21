@@ -1,17 +1,70 @@
 """Opções extras das Configurações, backup e encerramento."""
 import json
 import os
+import platform
 import subprocess
 import sys
+import tempfile
 import threading
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 import webview
 
 import core
+import opgg
 import shop
 
 
+def _reach(url, method="GET"):
+    """True se o servidor respondeu (qualquer código HTTP conta: o que importa é a rede chegar lá)."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method=method, headers={"User-Agent": "LoLPickHelper"}), timeout=6):
+            return True, ""
+    except urllib.error.HTTPError:
+        return True, ""
+    except (urllib.error.URLError, OSError) as e:
+        return False, getattr(e, "reason", e).__class__.__name__
+
+
 class PreferenciasMixin:
+    def diagnose(self):
+        """Diagnóstico com um clique: cliente do LoL, internet, OP.GG, Data Dragon e a pasta de dados."""
+        def client():
+            creds = core.find_credentials(self._cfg.get("install_dir", ""))
+            return (True, "conectado") if creds else (False, "não encontrado: abra o cliente do LoL ou confira a pasta de instalação")
+
+        def net(url, label):
+            def run():
+                ok, why = _reach(url)
+                return (True, "respondendo") if ok else (False, f"sem resposta ({why}). {label}")
+            return run
+
+        def folder():
+            try:
+                with tempfile.NamedTemporaryFile(dir=core.data_dir(), prefix=".teste-", delete=True):
+                    pass
+                return True, core.data_dir()
+            except OSError as e:
+                return False, f"sem permissão para gravar ({e.__class__.__name__})"
+
+        checks = [("Cliente do LoL", client),
+                  ("Internet (Data Dragon da Riot)", net("https://ddragon.leagueoflegends.com/api/versions.json",
+                                                         "Confira a internet, o firewall ou o antivírus.")),
+                  ("OP.GG", net(opgg.ENDPOINT, "Sem ele, as estatísticas usam o que já está guardado.")),
+                  ("Pasta de dados", folder)]
+        with ThreadPoolExecutor(len(checks)) as ex:
+            futs = [(name, ex.submit(fn)) for name, fn in checks]
+            out = []
+            for name, f in futs:
+                try:
+                    ok, detail = f.result(timeout=10)
+                except Exception as e:  # noqa: BLE001 - diagnóstico nunca pode quebrar
+                    ok, detail = False, e.__class__.__name__
+                out.append({"name": name, "ok": ok, "detail": detail})
+        return {"checks": out, "version": core.APP_VERSION, "system": platform.platform(), "python": platform.python_version()}
+
     # ---- opções extras das Configurações ------------------------------------
     RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
     PREF_KEYS = {"focus_on_select": bool, "start_view": str, "update_notify": bool, "start_minimized": bool}
