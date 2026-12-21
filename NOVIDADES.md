@@ -1,3 +1,7 @@
+## Novidades da versão 6.1.1
+
+- Corrigida a lista para trocar a build da partida (Automática, suas builds ou Build do OP.GG): ela fechava sozinha a cada 2 segundos e não dava para escolher. Vale na janelinha por cima do jogo e na tela da partida.
+
 ## Novidades da versão 6.1.0
 
 - **Build para este jogo:** para campeões com caminhos de build bem diferentes, o programa escolhe o caminho pelo time inimigo e diz por quê. Exemplo: Kayn vermelho (Rhaast, lutador) contra Illaoi, Sion e Darius, e Kayn azul (Assassino das Sombras) contra um time de atiradores e magos frágeis. Vale também para outros campeões com mais de um estilo forte (lutador ou tanque, AP ou AD, letalidade).

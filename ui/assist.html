@@ -107,8 +107,10 @@ function fit(){ const need=document.querySelector("header").offsetHeight+($("cfg
   S.fitBusy=true; Promise.resolve(api("fit_assist",need,inner)).catch(()=>{}).finally(()=>{ setTimeout(()=>{ S.fitBusy=false; },700); }); }
 function champImg(alias){ const b=S.st&&S.st.imgBase; return b?`${b}/img/icon/${alias}`:""; }
 function itemImg(id){ const b=S.st&&S.st.imgBase; return b?`${b}/img/item/${id}`:""; }
+// a lista de builds aberta não pode ser redesenhada (fechava sozinha a cada 2 s e não dava para escolher)
+const selOpen=id=>{ const a=document.activeElement; return !!(a && a.id===id && Date.now()-(S.selAt||0)<10000); };
 function render(){
-  const st=S.st; if(!st) return;
+  const st=S.st; if(!st || selOpen("bsel")) return;
   if(!st.ok){ $("main").innerHTML=`<p class="wait">${esc(st.msg)}</p>`; return; }
   const live=st.t+(Date.now()-S.at)/1000;
   $("clock").textContent=fmt(live); $("title").textContent=`${st.champ} · ${({TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"ADC",UTILITY:"Suporte"})[st.position]||""}`;
@@ -198,7 +200,9 @@ function saveCfg(secs, compact){ if(S.st){ S.st.sections=secs; S.st.compact=comp
 $("cfg").addEventListener("click",()=>{ $("cfgp").hidden=!$("cfgp").hidden; drawCfg(); fit(); });
 $("cfgp").addEventListener("change",()=>{ const secs=[...document.querySelectorAll("#cfgL input:checked")].map(i=>i.dataset.s); saveCfg(secs.length?secs:["items"], $("cfgCompact").checked); });
 $("cfgp").addEventListener("click",e=>{ const b=e.target.closest("[data-pre]"); if(!b) return; saveCfg(PRE[b.dataset.pre], b.dataset.pre==="items"); });
-$("main").addEventListener("change",e=>{ if(e.target.id==="bsel"){ S.pick=e.target.value; api("set_game_build",S.pick).then(()=>api("assist_state")).then(st=>{ S.st=st; render(); }); } });
+$("main").addEventListener("pointerdown",e=>{ if(e.target.id==="bsel") S.selAt=Date.now(); });
+$("main").addEventListener("focusin",e=>{ if(e.target.id==="bsel") S.selAt=Date.now(); });
+$("main").addEventListener("change",e=>{ if(e.target.id==="bsel"){ S.pick=e.target.value; e.target.blur(); api("set_game_build",S.pick).then(()=>api("assist_state")).then(st=>{ S.st=st; render(); }); } });
 $("close").addEventListener("click",()=>api("close_assist"));
 $("min").addEventListener("click",()=>api("minimize_assist"));
 $("auto").addEventListener("change",e=>api("set_assist_auto",e.target.checked));
