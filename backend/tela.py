@@ -52,6 +52,24 @@ class TelaMixin:
                     "arenaPicked": self._arena_picked(a["champ"], a["allies"]), "arenaMeta": [], "inGame": True}
         if not s:
             return None
+        return self._compute_session(s)
+
+    def simulate_draft(self, position, allies=(), enemies=(), banned=()):
+        """Simulador de draft: a mesma recomendação da seleção, com os times montados à mão (fora da fila)."""
+        known = lambda names: [n for n in (self._canon(x) for x in (names or [])[:5]) if self._id(n) is not None]
+        allies, enemies, banned = known(allies), known(enemies), known(list(banned or [])[:10])
+        s = {"phase": "SIMULADOR", "my_champion": "", "bench": [], "my_locked": False, "my_action": None,
+             "position": position if position in core.POS_LABEL else "", "enemies": enemies, "allies": allies,
+             "ally_locked": allies, "ally_positions": {}, "banned": banned, "ally_ban_hovers": [], "mode": "sr", "queue": None,
+             "team_picks": [{"champ": a, "position": "", "me": False, "locked": True} for a in allies]}
+        try:
+            r = self._compute_session(s)
+        except Exception as e:  # noqa: BLE001 - o simulador mostra o erro em vez de quebrar a tela
+            core.log_swallowed()
+            return {"ok": False, "msg": f"Não consegui calcular ({e.__class__.__name__})."}
+        return {"ok": True, **r}
+
+    def _compute_session(self, s):
         source = self._source()
         summary = self._stats_summary()
         has_stats = source == "opgg" or summary["total"] > 0 or summary["mine"] > 0
@@ -199,7 +217,10 @@ class TelaMixin:
                     ename = self._canon(names.get(e, self._champs.get(e, {}).get("name", str(e))))
                     bans.append({**self._champ_obj(ename), "threat": round(pl * 2.5, 1), "reason": "",
                                  "personal": f"Você perdeu {pl} de {pg} contra ele"})
-            bans = sorted(bans, key=lambda b: -b["threat"])[:3]
+            # o que um aliado já está marcando para banir não precisa aparecer de novo
+            hovered = {core.norm(n) for n in s.get("ally_ban_hovers") or []}
+            bans = sorted((b for b in bans if core.norm(b["name"]) not in hovered), key=lambda b: -b["threat"])[:3]
+        my_games = self._my_champ_games()
         return {
             "position": position,
             "posLabel": core.POS_LABEL.get(position, "Posição não definida"),
@@ -239,5 +260,23 @@ class TelaMixin:
                 "champ": champ, "alias": self._alias(champ), "score": round(score, 2),
                 "comfort": comfort, "reasons": reasons,
                 "parts": {k: round(v, 2) for k, v in parts.items() if k != "lane_id"},
+                "myGames": my_games.get(self._id(champ), 0),
             } for score, champ, comfort, reasons, parts in results],
+            "teamBanHover": [self._champ_obj(self._canon(n)) for n in s.get("ally_ban_hovers") or []],
         }
+
+    def _my_champ_games(self):
+        """Quantas partidas suas com cada campeão (OP.GG + partidas guardadas pelo cliente). Guardado por 1 min."""
+        c = getattr(self, "_mcg_cache", None)
+        if c and time.time() - c[0] < 60:
+            return c[1]
+        out = {}
+        try:
+            for g in list(self._opgg.my_games(self._riot_key())) + list(self._mm.games()):
+                cid = g.get("champ")
+                if isinstance(cid, int):
+                    out[cid] = out.get(cid, 0) + 1
+        except Exception:  # noqa: BLE001 - contagem é só um aviso; nunca derruba a seleção
+            core.log_swallowed()
+        self._mcg_cache = (time.time(), out)
+        return out

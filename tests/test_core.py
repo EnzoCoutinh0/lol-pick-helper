@@ -74,6 +74,16 @@ def test_parse_session():
     assert r["enemies"] == ["Galio", "TwistedFate"]  # o segundo só aparece na ação concluída
     assert r["allies"] == ["Olaf"] and r["ally_positions"] == {"Olaf": "top"}
     assert r["banned"] == ["Xin Zhao"]
+    assert r["ally_ban_hovers"] == []
+
+
+def test_ban_que_o_aliado_esta_marcando():
+    names = {1: "Annie", 2: "Olaf", 3: "Galio"}
+    s = {"localPlayerCellId": 0, "myTeam": [{"cellId": 0}, {"cellId": 1}], "theirTeam": [{"cellId": 5}],
+         "actions": [[{"actorCellId": 1, "type": "ban", "completed": False, "isInProgress": True, "championId": 3},
+                      {"actorCellId": 5, "type": "ban", "completed": False, "championId": 2},
+                      {"actorCellId": 0, "type": "ban", "completed": False, "championId": 1}]]}
+    assert core.parse_session(s, names)["ally_ban_hovers"] == ["Galio"]  # nem o inimigo nem você contam
 
 
 def test_bota_contra_o_time_inimigo():

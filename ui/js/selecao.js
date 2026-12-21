@@ -70,7 +70,7 @@ function renderLive(){
   const key = JSON.stringify([L, S.focus, S.state.status.text, S.state.pool, S.state.lastGame, L?null:S.state.me, L?null:S.state.patchMine]);
   if(key===S.lastLiveKey) return;
   // dados do OP.GG chegando aos poucos: redesenha no máximo a cada 2 s; picks e bans aparecem na hora
-  const sessKey = JSON.stringify(L && [L.enemies, L.allies, L.teamPicks, L.banned, L.phase, L.myAction, L.mode, L.position, L.lane, L.inGame,
+  const sessKey = JSON.stringify(L && [L.enemies, L.allies, L.teamPicks, L.banned, L.phase, L.myAction, L.mode, L.position, L.lane, L.inGame, L.teamBanHover,
     L.arenaPicked && L.arenaPicked.name, (L.results||[]).slice(0,1).map(r=>r.champ), S.focus]);
   const now = performance.now();
   if(sessKey === S.lastSessKey && now - (S.lastLiveAt||0) < 2000) return;
@@ -119,6 +119,7 @@ function renderLive(){
   const myBan = L.myAction==="ban";
   if((L.bans||[]).length && (myBan || !L.enemies.length)){
     html += `<div class="bans${myBan?" turn":""}"><div class="bl"><span>${myBan?"<b>Sua vez de banir.</b> ":""}${(L.bansFor||[]).length?`Sugestões de ban contra os picks marcados: ${L.bansFor.map(b=>`<b>${esc(b.name)}</b>${b.me?" (você)":""} no ${esc(b.posLabel)}`).join(", ")}`:`Sugestões de ban: quem mais atrapalha a sua lista no ${esc(L.posLabel)}, pelo meta e pelo seu histórico`}</span><span>OP.GG</span></div>
+      ${(L.teamBanHover||[]).length?`<p class="ban-team">Seu time já está marcando para banir: ${L.teamBanHover.map(c=>`<b>${esc(c.name)}</b>`).join(", ")}. Ficou fora das sugestões.</p>`:""}
       ${L.bans.map(b=>`<div class="ban" title="Clique para ver o confronto" onclick="openCompare(${esc(JSON.stringify(shownName||""))},${esc(JSON.stringify(b.name))},'${L.position}')">
         <div class="face">${pic(b.name,"icon",b.alias)}</div><div><b>${esc(b.name)}</b><small>${b.personal?`<span class="bad-t">${esc(b.personal)}</span>${b.reason?"; ":""}`:""}${b.reason?`difícil para ${esc(b.reason)}`:b.personal?"":"forte contra a sua lista"}</small></div></div>`).join("")}</div>`;
   }
@@ -146,6 +147,7 @@ function renderLive(){
       <div>
         <div class="kicker">${isBest?"Melhor escolha para você agora":`Comparando com ${esc(best.champ)} <button onclick="focusOn(null)">Voltar para a melhor</button>`}</div>
         <h2 class="champ-name">${esc(shown.champ)} <button class="prof-btn" onclick="openProfile(${esc(JSON.stringify(shown.champ))})" title="História, relações e vídeos">Perfil do campeão</button></h2>
+        ${pickWarnings(L, shown)}
         <div class="verdict"><div class="adv ${tone(shown.score)}">${fmt(shown.score)}</div>
           <div class="adv-label">Vantagem estimada, em pontos de chance de vitória</div>${stars(shown.comfort)}</div>
         <div class="breakdown" aria-label="De onde vem a nota">${rows}</div>
@@ -243,4 +245,15 @@ async function copyFriendRunes(b){
   const t=b.dataset.text;
   try{ await navigator.clipboard.writeText(t); }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand("copy");}catch(_){} a.remove(); }
   toast("Copiado: cole no chat do jogo para o seu amigo.");
+}
+
+/* avisos antes de travar: aliado com o mouse no mesmo campeão e poucas partidas suas numa ranqueada */
+function pickWarnings(L, shown){
+  const out=[];
+  const hov=(L.teamPicks||[]).find(t=>!t.me && !t.locked && norm(t.name)===norm(shown.champ));
+  if(hov) out.push(`Um aliado${hov.position?` (${esc(POS.find(p=>p[0]===hov.position)?.[1]||hov.position)})`:""} está com o mouse em ${esc(shown.champ)}, mas ainda não travou. Combine no chat antes de escolher.`);
+  if(L.queueKind==="ranked" && (shown.myGames||0)<3 && !(L.myChampion&&L.myChampion.locked))
+    out.push(shown.myGames ? `Você tem só ${shown.myGames} partida${shown.myGames===1?"":"s"} de ${esc(shown.champ)}. Numa ranqueada, um campeão que você domina costuma render mais.`
+      : `Nenhuma partida sua de ${esc(shown.champ)} encontrada. Numa ranqueada, considere um campeão que você já joga.`);
+  return out.map(t=>`<p class="pick-warn">${t}</p>`).join("");
 }

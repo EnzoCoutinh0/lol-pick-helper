@@ -717,6 +717,12 @@ def parse_session(s, id2name):
         "ally_positions": {name(cid_of(p)): p.get("assignedPosition") or "" for p in my_team
                            if p.get("cellId") != me and cid_of(p) > 0},
         "banned": sorted(name(c) for c in banned_ids if isinstance(c, int) and c > 0),
+        # aliados com o mouse num ban que ainda não confirmaram (para não sugerir o mesmo ban)
+        "ally_ban_hovers": [name(a["championId"]) for group in s.get("actions") or [] for a in group or []
+                            if isinstance(a, dict) and a.get("type") == "ban" and not a.get("completed")
+                            and a.get("actorCellId") in my_cells and a.get("actorCellId") != me
+                            and isinstance(a.get("championId"), int) and a["championId"] > 0
+                            and a["championId"] not in banned_ids],
         # campeões que o seu time marcou ou travou (inclusive na fase de bans), com a posição de cada um
         "team_picks": [{"champ": name(c), "position": p.get("assignedPosition") or "", "me": p.get("cellId") == me,
                         "locked": cid_of(p) > 0}

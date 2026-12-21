@@ -300,5 +300,54 @@ function waitingHtml(){
   return `<div class="view-head"><div></div><div class="status-line">${esc(S.state?S.state.status.text:"")}</div></div>
     <div class="waiting">${last}<div class="orb" aria-hidden="true">${crestSvg("cw")}</div>${meHtml()}<h2>Esperando a seleção de campeões</h2>
     <p>Deixe esta janela aberta. Quando a seleção começar, ela vem para a frente e mostra o melhor campeão da sua lista contra o time inimigo. Enquanto isso, clique num campeão para ver a história, a região, as relações e quem joga com ele.</p>
+    <div class="btns"><button class="btn primary" onclick="openDraftSim()">Simular uma seleção</button></div>
     ${groups || `<p>Sua lista está vazia.</p><button class="btn primary" onclick="show('pool')">Adicionar campeões</button>`}</div>`;
+}
+
+/* ---------- simulador de draft: monte os dois times e veja a recomendação fora da fila ---------- */
+S.sim = {pos:"", allies:[], enemies:[], banned:[]};
+function openDraftSim(){
+  if(!S.sim.pos) S.sim.pos = S.poolPos || "middle";
+  let d=$("simDlg"); if(d) d.remove();
+  d=document.createElement("div"); d.id="simDlg"; d.className="prof-dlg"; d.setAttribute("role","dialog"); d.setAttribute("aria-modal","true"); d.setAttribute("aria-label","Simular uma seleção");
+  d.innerHTML=`<div class="sim-card"><div class="vid-h"><b>Simular uma seleção</b><button class="btn" data-close aria-label="Fechar">×</button></div><div class="sim-body" id="simBody"></div></div>`;
+  d.addEventListener("click", e=>{ if(e.target===d||e.target.closest("[data-close]")) return d.remove(); simClick(e); });
+  d.addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("picker").classList.contains("on")) d.remove(); });
+  document.body.appendChild(d); renderSim();
+}
+function simTaken(){ return [...S.sim.allies, ...S.sim.enemies, ...S.sim.banned]; }
+function simSlots(kind, max, label){
+  const list=S.sim[kind];
+  return `<div class="sim-row"><span class="sim-l">${label}</span><div class="sim-slots">${list.map((n,i)=>`<button class="sim-s" data-rm="${kind}:${i}" title="Tirar ${esc(n)}"><span class="face">${pic(n,"icon")}</span><small>${esc(n)}</small></button>`).join("")}
+    ${list.length<max?`<button class="sim-s sim-add" data-add="${kind}" aria-label="Adicionar em ${label}"><span class="face">+</span><small>adicionar</small></button>`:""}</div></div>`;
+}
+function renderSim(){
+  const b=$("simBody"); if(!b) return;
+  b.innerHTML=`<p class="rp-sub">Escolha a sua rota e monte os times. A nota usa as mesmas regras da seleção de verdade: sua lista, os confrontos, a composição e o seu histórico.</p>
+    <div class="seg sim-pos">${POS.map(([k,l])=>`<button aria-pressed="${k===S.sim.pos}" data-pos="${k}">${l}</button>`).join("")}</div>
+    ${simSlots("allies",4,"Seu time")}${simSlots("enemies",5,"Time inimigo")}${simSlots("banned",10,"Banidos")}
+    <div class="btns"><button class="btn" data-clear>Limpar</button></div>
+    <div id="simOut"><p class="rp-sub"><span class="spin"></span> Calculando…</p></div>`;
+  runSim();
+}
+async function runSim(){
+  const seq=(S.sim.seq=(S.sim.seq||0)+1);
+  let r; try{ r=await api("simulate_draft", S.sim.pos, S.sim.allies, S.sim.enemies, S.sim.banned); }catch(e){ r={ok:false,msg:String(e)}; }
+  const out=$("simOut"); if(!out||seq!==S.sim.seq) return;
+  if(!r.ok){ out.innerHTML=`<p class="cmp-empty">${esc(r.msg)}</p>`; return; }
+  const res=(r.results||[]).slice(0,6);
+  if(!res.length){ out.innerHTML=`<p class="cmp-empty">Nenhum campeão da sua lista de ${esc(r.posLabel||"")} está livre. Adicione mais em Seus campeões.</p>`; return; }
+  out.innerHTML=`<div class="cands">${res.map((c,i)=>`<div class="cand${i===0?" best":""}"><div class="face">${pic(c.champ,"icon",c.alias)}</div>
+      <div><b>${esc(c.champ)}</b><small class="sim-why">${esc((c.reasons||[]).slice(0,2).join(" · "))}</small></div>
+      <span class="${tone(c.score)}-t sim-sc">${fmt(c.score)}</span>
+      <button class="link" onclick="document.getElementById('simDlg').remove();openChamp(${esc(JSON.stringify(c.champ))},'${S.sim.pos}')">Ver build</button></div>`).join("")}</div>
+    ${r.lane?`<p class="rp-sub">Provável adversário de rota: <b>${esc(r.lane)}</b>.</p>`:""}`;
+}
+function simClick(e){
+  const pb=e.target.closest("[data-pos]"); if(pb){ S.sim.pos=pb.dataset.pos; return renderSim(); }
+  const rm=e.target.closest("[data-rm]"); if(rm){ const [k,i]=rm.dataset.rm.split(":"); S.sim[k].splice(+i,1); return renderSim(); }
+  if(e.target.closest("[data-clear]")){ S.sim.allies=[]; S.sim.enemies=[]; S.sim.banned=[]; return renderSim(); }
+  const add=e.target.closest("[data-add]");
+  if(add){ const k=add.dataset.add, title={allies:"Campeão do seu time",enemies:"Campeão inimigo",banned:"Campeão banido"}[k];
+    openPicker(title, c=>{ if(!simTaken().some(n=>norm(n)===norm(c))){ S.sim[k].push(c); renderSim(); } }, simTaken()); }
 }
