@@ -1,3 +1,16 @@
+## Novidades da versão 6.2.0
+
+- **Visual novo "noite hextech":** fundo azul-tinta com verde-água e latão, painéis de vidro e uma animação própria para cada ícone do menu. A barra lateral agora cabe em janelas baixas.
+- **Runas sem perder páginas:** o programa edita a página dele ou pergunta qual trocar quando as suas estão cheias, com botão Desfazer.
+- **Seleção de campeões:** simulador de seleção fora da fila (botão "Simular uma seleção"), aviso quando um aliado está com o mouse no campeão sugerido e o ban que um aliado já marcou sai das sugestões.
+- **Histórico:** busca, exportação em planilha, sequência de vitórias e derrotas, quem mais te vence na rota, marcos, filtro por fila, com e sem o seu duo, horários em que você rende mais, melhor rota e resumo da semana.
+- **Partida:** farm esperado pelo tempo de jogo e botão que salva a build como conjunto de itens na loja do jogo.
+- **Avisos:** som e barra de tarefas piscando quando a fila encontrar partida.
+- **Configurações:** busca, diagnóstico com um clique, modo streamer que esconde os Riot IDs e botão "Restaurar padrão".
+- Atalhos: Ctrl+1 a Ctrl+9 trocam de tela.
+- Cerca de 400 textos novos traduzidos para inglês e espanhol.
+- A chave da Riot fica protegida pelo Windows, o log não guarda chaves nem Riot ID e o atualizador confere o instalador antes de rodar.
+
 ## Novidades da versão 6.1.1
 
 - Corrigida a lista para trocar a build da partida (Automática, suas builds ou Build do OP.GG): ela fechava sozinha a cada 2 segundos e não dava para escolher. Vale na janelinha por cima do jogo e na tela da partida.
