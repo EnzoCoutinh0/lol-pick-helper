@@ -108,7 +108,7 @@ class _Parser:
         if c == '"':
             return self._string()
         if c == "[":
-            return self._list("[", "]")
+            return self._list("]")
         if c == "-" or c.isdigit():
             m = re.compile(r"-?\d+(\.\d+)?([eE][-+]?\d+)?").match(self.s, self.i)
             self.i = m.end()
@@ -120,7 +120,7 @@ class _Parser:
         self.i = m.end()
         self._ws()
         if self.i < len(self.s) and self.s[self.i] == "(":
-            args = self._list("(", ")")
+            args = self._list(")")
             fields = self.classes.get(name, [])
             obj = {f: v for f, v in zip(fields, args)}
             for k, v in enumerate(args[len(fields):], start=len(fields)):
@@ -145,7 +145,7 @@ class _Parser:
         except ValueError:
             return raw[1:-1]
 
-    def _list(self, open_, close):
+    def _list(self, close):
         self.i += 1
         items = []
         self._ws()
@@ -249,25 +249,6 @@ class Client:
             self._rpc("notifications/initialized", notify=True)
         except urllib.error.HTTPError:
             pass
-
-    def tool_schema(self, tool):
-        """Parâmetros aceitos por uma ferramenta (para usar recursos novos só quando existem)."""
-        with self._lock:
-            for attempt in range(2):
-                try:
-                    if not self.session_id:
-                        self._initialize()
-                    resp = self._rpc("tools/list", {})
-                except urllib.error.HTTPError as e:
-                    if e.code in (400, 404) and attempt == 0:
-                        self.session_id = None
-                        continue
-                    raise OPGGError(f"O OP.GG respondeu com erro {e.code}.")
-                for t in ((resp or {}).get("result") or {}).get("tools") or []:
-                    if t.get("name") == tool:
-                        return t.get("inputSchema") or {}
-                return None
-        return None
 
     def call(self, tool, arguments):
         """Chama uma ferramenta e devolve os dados já convertidos."""

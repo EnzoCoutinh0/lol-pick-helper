@@ -7,9 +7,6 @@ e a virada do ouro. E o detector de padrões que se repetem nas suas derrotas.
 """
 import math
 
-MAP = 14870
-LANES = {"top", "middle", "bottom", "utility"}
-
 
 def lane_of_point(x, y):
     """Em que rota um ponto do mapa está ('top', 'middle', 'bottom') ou None (selva/rio)."""

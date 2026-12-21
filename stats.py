@@ -502,7 +502,7 @@ CREATE TABLE IF NOT EXISTS mpick(match_id TEXT, mode TEXT, champ INT, team INT, 
 CREATE TABLE IF NOT EXISTS mseen(puuid TEXT PRIMARY KEY, ts INT);
 CREATE INDEX IF NOT EXISTS mpick_mode ON mpick(mode, champ);
 """
-K_AUG_GLOBAL, K_AUG_CHAMP, K_ITEM_CHAMP, K_DUO, K_CHAMP = 30, 12, 12, 20, 25
+K_AUG_CHAMP, K_ITEM_CHAMP, K_DUO, K_CHAMP = 12, 12, 20, 25
 
 
 class ModeDB(StatsDB):

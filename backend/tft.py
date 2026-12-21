@@ -86,8 +86,6 @@ class TftMixin:
             rows.sort(key=lambda r: (r["pos"] != pos, not r["main"], -r["games"]))
         return {"ok": True, "rows": rows, "updated": d.get("updated"), "patch": d.get("patch")}
 
-    AP_STYLES, AD_STYLES = {"AP"}, {"AD", "Crítico", "Letalidade", "On-hit"}
-
     @staticmethod
     def exotic_kind(style, dmg, tags):
         """Por que a build é exótica (ex.: "AP num campeão de dano físico"), ou None se é a forma normal."""

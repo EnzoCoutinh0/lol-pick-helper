@@ -2,11 +2,9 @@
 import core
 
 
-def test_norm_e_canonical():
+def test_norm():
     assert core.norm("Kai'Sa") == "kaisa"
     assert core.norm("Dr. Mundo") == "drmundo"
-    assert core.canonical("kaisa", ["Ahri", "Kai'Sa"]) == "Kai'Sa"
-    assert core.canonical("ninguem", ["Ahri"]) is None
 
 
 def test_guess_alias():

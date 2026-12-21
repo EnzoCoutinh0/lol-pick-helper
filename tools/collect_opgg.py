@@ -133,7 +133,6 @@ def item_table(version):
     return out
 
 
-STYLE_ORDER = ["AP", "AD", "Letalidade", "Crítico", "On-hit", "Tanque", "Híbrida", "Suporte"]
 
 
 def style_of(items, table):

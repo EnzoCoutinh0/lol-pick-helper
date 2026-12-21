@@ -61,15 +61,6 @@ def norm(name):
     return re.sub(r"[^a-z0-9]", "", str(name).lower())
 
 
-def canonical(name, known_names):
-    """Devolve o nome oficial do campeão, ou None se não reconhecer."""
-    n = norm(name)
-    for k in known_names:
-        if norm(k) == n:
-            return k
-    return None
-
-
 # --------------------------------------------------------------------------
 # Arquivos do usuário (ficam em %APPDATA%\LoLPickHelper, não na pasta do programa)
 # --------------------------------------------------------------------------

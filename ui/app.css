@@ -60,7 +60,7 @@ main{position:relative;overflow:hidden;overflow:clip}  /* clip: nem scrollIntoVi
 .art .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 64px var(--display);color:var(--line)}
 .art::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,color-mix(in srgb,var(--abyss) 93%,transparent))}
 .art .art-tag{position:absolute;left:12px;right:12px;bottom:12px;z-index:1;font-size:12px;color:var(--gold)}
-.art.swap{animation:swap .5s ease}
+
 @keyframes swap{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 
 .kicker{color:var(--gold);font-size:13px;display:flex;gap:10px;align-items:center}
@@ -512,10 +512,7 @@ body.compact .waiting h2{font-size:26px}
 
 /* ---------- efeitos ---------- */
 @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
-main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index:0;opacity:.55;
-  background:radial-gradient(40% 35% at 20% 10%,#1A3A66 0%,transparent 70%),radial-gradient(35% 30% at 85% 90%,#3A2A12 0%,transparent 70%),radial-gradient(30% 25% at 70% 20%,#0F3B45 0%,transparent 70%);
-  animation:aurora 26s ease-in-out infinite alternate}
-@keyframes aurora{to{transform:translate(4%,-3%) rotate(4deg) scale(1.06)}}
+
 .view{z-index:1}
 .view.on{animation:viewIn .38s cubic-bezier(.2,.8,.2,1)}
 @keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -524,18 +521,15 @@ main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index
   background:conic-gradient(from var(--ang),transparent 0 60%,color-mix(in srgb,var(--gold) 70%,white) 75%,color-mix(in srgb,var(--gold) 25%,white) 80%,var(--gold) 85%,transparent 100%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spinb 4.5s linear infinite}
 @keyframes spinb{to{--ang:360deg}}
-.art.swap img{animation:artIn .7s cubic-bezier(.2,.8,.2,1)}
+
 @keyframes artIn{from{filter:brightness(2.2) saturate(.3);transform:scale(1.12)}to{filter:none;transform:none}}
-.art.swap .art-tag{animation:viewIn .6s .15s both}
+
 .card,.cand,.comp,.pick .face,.hex{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s}
 .card:hover{transform:translateY(-4px);border-color:var(--gold-dim);box-shadow:0 14px 34px #0009,0 0 0 1px color-mix(in srgb,var(--gold) 20%,transparent),0 0 26px color-mix(in srgb,var(--gold) 13%,transparent)}
 .card{clip-path:inset(0 round 10px);isolation:isolate}
 .card .pic img{transition:transform .6s cubic-bezier(.2,.8,.2,1),filter .4s;transform-origin:50% 30%;will-change:transform;backface-visibility:hidden}
 .card:hover .pic img{transform:scale(1.06);filter:brightness(1.08) saturate(1.1)}
-.card::after,.comp::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
-  background:linear-gradient(115deg,transparent 35%,#FFF3D622 48%,#FFF3D60a 52%,transparent 62%);background-size:250% 100%;background-position:150% 0}
-.card:hover::after,.comp:hover::after{animation:shine .9s ease}
-@keyframes shine{to{background-position:-60% 0}}
+
 .comp{position:relative;overflow:hidden}
 /* cards fora da tela não são desenhados até chegarem perto (deixa a rolagem leve) */
 #tftOut .comp,#expList .tcomp{content-visibility:auto;contain-intrinsic-size:auto 260px}
@@ -547,8 +541,7 @@ main::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index
 .nav{transition:color .15s,background .15s}
 .nav[aria-current="page"] svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--gold) 53%,transparent))}
 .btn.primary{position:relative;overflow:hidden}
-.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#FFFFFF55 50%,transparent 70%);background-size:250% 100%;background-position:150% 0;pointer-events:none}
-.btn.primary:hover::after{animation:shine .8s ease}
+
 .cmp-loading{position:relative;overflow:hidden}
 .cmp-loading::before,.skel{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--line) 40%,transparent),transparent);background-size:200% 100%;animation:skel 1.3s linear infinite}
 .cmp-loading::before{content:"";position:absolute;inset:0}
@@ -611,23 +604,15 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
   animation:introOut .7s 2.1s cubic-bezier(.7,0,.3,1) forwards}
 /* espera o tema salvo chegar (no máximo 0,7 s) antes de animar */
 #intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
-#intro:not(.go) .emblem,#intro:not(.go) .intro-title{visibility:hidden}
+#intro:not(.go) .intro-title{visibility:hidden}
 #intro.skip{animation:introOut .35s cubic-bezier(.7,0,.3,1) forwards}
 @keyframes introOut{to{opacity:0;visibility:hidden;transform:scale(1.08);filter:blur(6px)}}
-.emblem{position:relative;width:220px;height:220px}
-.emblem svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.emblem .hexd{fill:none;stroke:url(#gGold);stroke-width:3;stroke-dasharray:700;stroke-dashoffset:700;animation:draw 1.1s .1s cubic-bezier(.6,0,.2,1) forwards;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--gold) 70%,white))}
-.emblem .ring1{transform-origin:110px 110px;animation:spin 6s linear infinite,fadeIn .6s .3s both}
-.emblem .ring2{transform-origin:110px 110px;animation:spinR 9s linear infinite,fadeIn .6s .5s both}
-.emblem .core{transform-origin:110px 110px;animation:coreIn .7s .8s cubic-bezier(.2,1.4,.4,1) both}
-.emblem .flash{position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--gold) 25%,white),color-mix(in srgb,var(--gold) 20%,transparent) 30%,transparent 60%);opacity:0;animation:flash 1s 1.05s ease-out both}
+
 .intro-title{position:absolute;top:calc(50% + 140px);left:0;right:0;text-align:center;font:700 34px var(--display);letter-spacing:6px;color:transparent;
   background:linear-gradient(90deg,var(--gold-dim),color-mix(in srgb,var(--gold) 25%,white) 45%,var(--gold) 55%,var(--gold-dim));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:titleIn .8s 1.1s both,sheen 2.2s 1.2s linear infinite}
 .intro-title small{display:block;font:500 13px var(--body);letter-spacing:4px;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-top:8px}
 @keyframes draw{to{stroke-dashoffset:0}}
-@keyframes spin{to{transform:rotate(360deg)}} @keyframes spinR{to{transform:rotate(-360deg)}}
-@keyframes fadeIn{from{opacity:0}}
-@keyframes coreIn{from{transform:scale(0);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}} @keyframes fadeIn{from{opacity:0}}
 @keyframes flash{30%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
 @keyframes titleIn{from{opacity:0;letter-spacing:22px;filter:blur(8px)}}
 @keyframes sheen{to{background-position:-200% 0}}
@@ -642,58 +627,27 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
 .nav[aria-current="page"]::before{display:none}
 
 /* entradas escalonadas */
-.enter{animation:enterUp .55s cubic-bezier(.2,.9,.25,1.05) both;animation-delay:calc(var(--i,0) * 55ms)}
-@keyframes enterUp{from{opacity:0;transform:translateY(22px) scale(.96);filter:blur(4px)}}
 
 /* revelação do melhor campeão */
-.hero.reveal .art{animation:artRise .9s cubic-bezier(.2,.9,.2,1) both}
-.hero.reveal .art::after{content:"";position:absolute;inset:-40% 30%;z-index:3;pointer-events:none;
-  background:linear-gradient(90deg,transparent,#FFF6DDcc,transparent);filter:blur(8px);transform:translateX(-200%) rotate(18deg);animation:beam 1s .25s ease-out both}
-@keyframes artRise{from{opacity:0;transform:translateY(30px) scale(.9) rotateY(-25deg);filter:brightness(3) blur(4px)}}
-@keyframes beam{to{transform:translateX(260%) rotate(18deg)}}
-.hero .art-wrap{position:relative}
-.hero.reveal .art-wrap::before{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:2px solid color-mix(in srgb,var(--gold) 70%,white);z-index:4;pointer-events:none;animation:ring 1s .2s ease-out both}
-.hero.reveal .art-wrap::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:2px solid #2FD4C0;z-index:4;pointer-events:none;animation:ring 1.2s .35s ease-out both}
-@keyframes ring{0%{transform:scale(.2);opacity:1}100%{transform:scale(9);opacity:0}}
-.champ-name[data-split]{filter:drop-shadow(0 4px 18px color-mix(in srgb,var(--gold) 20%,transparent))}
-.champ-name .ch{background:linear-gradient(180deg,#FFFFFF,var(--parch) 45%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block;animation:chIn .6s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--c) * 45ms + .25s)}
-@keyframes chIn{from{opacity:0;transform:translateY(.6em) rotateX(80deg) scale(.6);filter:blur(6px)}}
-.hero.reveal .bar i{animation:barGrow .9s .5s cubic-bezier(.2,.9,.2,1) both}
+
 @keyframes barGrow{from{width:0!important}}
-.hero.reveal .verdict,.hero.reveal .breakdown,.hero.reveal .hero-build{animation:enterUp .6s both}
-.hero.reveal .breakdown{animation-delay:.35s}.hero.reveal .hero-build{animation-delay:.55s}
+
 .bar i.pos{background:linear-gradient(90deg,#1E9C8E,#2FD4C0 70%,#9FFFF2);box-shadow:0 0 10px #2FD4C077}
 .bar i.neg{background:linear-gradient(270deg,#A82B3F,#E84057 70%,#FF9AA9);box-shadow:0 0 10px #E8405777}
 .adv.good-t,.adv.good{animation:advGlow 2.6s ease-in-out infinite}
 @keyframes advGlow{50%{text-shadow:0 0 34px currentColor,0 0 8px currentColor}}
 
 /* inimigos chegando */
-.hex.new{animation:hexPop .7s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes hexPop{0%{transform:scale(.3) rotate(-30deg);opacity:0;filter:brightness(3)}60%{filter:brightness(1.6)}}
 
 /* cards 3D com reflexo */
-.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0px));transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s;transform-style:preserve-3d}
-.tilt.hov{--ty:-6px;transition:transform .08s linear,box-shadow .25s,border-color .25s}
-.tilt .glare{position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:inherit;opacity:0;transition:opacity .25s;
-  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#FFF6DD38,color-mix(in srgb,var(--gold) 8%,transparent) 25%,transparent 55%);mix-blend-mode:screen}
-.tilt.hov .glare{opacity:1}
-.card.tilt:hover{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,-6px))}
 
 /* botões: onda ao clicar */
 .btn{position:relative;overflow:hidden}
-.ripple{position:absolute;border-radius:50%;transform:scale(0);background:radial-gradient(circle,#FFFFFFaa,#FFFFFF00 70%);animation:ripple .65s ease-out forwards;pointer-events:none}
-@keyframes ripple{to{transform:scale(4);opacity:0}}
 
 /* tela de espera: núcleo hextech */
 .orb{position:relative;width:170px;height:170px;margin:4px 0 18px}
 .orb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.orb .r1{transform-origin:85px 85px;animation:spin 14s linear infinite}
-.orb .r2{transform-origin:85px 85px;animation:spinR 9s linear infinite}
-.orb .r3{transform-origin:85px 85px;animation:spin 5s linear infinite}
-.orb .heart{position:absolute;inset:52px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#E8FFFB,#2FD4C0 35%,#0B6F69 70%,#04302E);
-  box-shadow:0 0 30px #2FD4C0aa,0 0 80px #2FD4C055,inset 0 0 18px #ffffff66;animation:heart 2.4s ease-in-out infinite}
-@keyframes heart{50%{transform:scale(1.12);box-shadow:0 0 50px #2FD4C0cc,0 0 120px #2FD4C066,inset 0 0 18px #ffffff88}}
-.waiting .pulse{display:none}
+
 .waiting h2{background:linear-gradient(90deg,var(--parch) 30%,color-mix(in srgb,var(--gold) 25%,white) 45%,color-mix(in srgb,var(--gold) 70%,white) 50%,var(--parch) 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 4s linear infinite}
 .ready .who{transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}
 .ready .who:hover{transform:translateY(-4px) scale(1.12);box-shadow:0 0 0 2px var(--gold),0 8px 20px #000a,0 0 16px color-mix(in srgb,var(--gold) 40%,transparent)}
@@ -706,9 +660,7 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
 @keyframes badgeShine{to{background-position:-200% 0}}
 .fx-choice{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 #themeSeg button{flex:1 1 30%;min-width:120px}
-@media (prefers-reduced-motion:reduce){#fx,#intro{display:none}.tilt{transform:none!important}}
-body.fx-lite .tilt{transform:none!important}
-body.fx-lite .enter,body.fx-lite .hero.reveal *{animation:none!important}
+@media (prefers-reduced-motion:reduce){#fx,#intro{display:none}}
 
 /* counters do oponente de rota */
 .counters{margin:26px 0 8px;padding:18px 18px 20px;border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden;
@@ -749,21 +701,13 @@ body.fx-lite .enter,body.fx-lite .hero.reveal *{animation:none!important}
 .waiting h2{animation:none;background:none;color:var(--parch)}
 .ct-vs{animation:none;filter:none}
 .toast{backdrop-filter:none}
-main::before{will-change:transform;animation-duration:40s}
-.orb .heart{animation:heartT 2.4s ease-in-out infinite;box-shadow:0 0 34px #2FD4C0aa,0 0 90px #2FD4C055,inset 0 0 18px #ffffff66}
-@keyframes heartT{50%{transform:scale(1.1)}}
-.orb .r1,.orb .r2,.orb .r3,.emblem .ring1,.emblem .ring2{will-change:transform}
-.tilt{will-change:transform}
-.enter{will-change:transform,opacity}
-.hero.reveal .art::after{will-change:transform}
 
 /* ---------- página do campeão ---------- */
 .cp-top{display:flex;gap:10px;margin-bottom:12px}
 .cp-hero{position:relative;min-height:290px;border-radius:14px;overflow:hidden;border:1px solid var(--gold-dim);display:flex;align-items:flex-end;margin-bottom:18px;box-shadow:0 24px 60px #000a,0 0 40px color-mix(in srgb,var(--gold) 10%,transparent)}
 .cp-splash{position:absolute;inset:0}
 .cp-splash img{width:100%;height:100%;object-fit:cover;object-position:center 18%;transform:scale(1.04)}
-.cp-hero.reveal .cp-splash img{animation:cpZoom 1.4s cubic-bezier(.2,.8,.2,1) both}
-@keyframes cpZoom{from{transform:scale(1.18);filter:brightness(1.8) saturate(.4)}}
+
 .cp-splash::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--abyss) 95%,transparent) 0%,color-mix(in srgb,var(--abyss) 80%,transparent) 38%,color-mix(in srgb,var(--abyss) 20%,transparent) 70%,transparent),linear-gradient(0deg,var(--abyss) 0%,transparent 45%)}
 .cp-hero-body{position:relative;padding:26px 28px;max-width:640px}
 .cp-kicker{color:var(--gold);font-size:13px}
@@ -804,8 +748,7 @@ main::before{will-change:transform;animation-duration:40s}
 .sk-row{display:flex;gap:3px;align-items:center}
 .sk-cell{width:22px;height:22px;flex:none;border-radius:4px;background:var(--deep);border:1px solid #1A2E48;font:600 11px var(--display);display:grid;place-items:center;color:var(--abyss)}
 .sk-cell.on.k-Q{background:#5BA8FF}.sk-cell.on.k-W{background:#2FD4C0}.sk-cell.on.k-E{background:#C38BFF}.sk-cell.on.k-R{background:#F2C94C}
-.cp-hero.reveal ~ .cp-grid .sk-cell.on{animation:skIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--d) * 40ms + .5s)}
-@keyframes skIn{from{transform:scale(0)}}
+
 .cp-irow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #1A2E48}
 .cp-irow:last-child{border-bottom:0}
 .cp-ilabel{width:62px;color:var(--muted);font-size:12px;flex:none}
@@ -929,10 +872,7 @@ main::before{will-change:transform;animation-duration:40s}
 #intro{animation:introOutL .5s 2s ease forwards}
 #intro.skip{animation:introOutL .25s ease forwards}
 @keyframes introOutL{to{opacity:0;visibility:hidden}}
-.emblem .hexd{filter:none}
-.emblem .core circle{filter:none!important}
-.emblem .flash{inset:-25%;animation:flashL .8s 1.05s ease-out both}
-@keyframes flashL{30%{opacity:.9}100%{opacity:0}}
+
 .intro-title{animation:titleInL .6s 1.1s ease both}
 @keyframes titleInL{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){.nav.play *{animation:none!important}}
@@ -1068,7 +1008,6 @@ svg.evo .ax{fill:var(--muted);font-size:11px}
 .pc-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}.pc-h img,.pc-h .ini{width:32px;height:32px;border-radius:50%}
 .vd{margin-left:auto;font-size:11.5px;padding:2px 8px;border-radius:10px;background:var(--line)}.vd.buff{background:#0E3A38;color:var(--good)}.vd.nerf{background:#3A1220;color:var(--bad)}
 .pc-r{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
-
 
 .aug-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.aug-head h4{margin:0}
 .modes-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
@@ -1672,7 +1611,6 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
   display:grid;place-items:center;font:700 11px var(--display);color:#08131F;min-width:0}
 .skx-cell.on{border-color:transparent;box-shadow:inset 0 -2px 0 #0003}
 .skx-cell.on.k-Q{background:#5BA8FF}.skx-cell.on.k-W{background:#2FD4C0}.skx-cell.on.k-E{background:#C38BFF}.skx-cell.on.k-R{background:#F2C94C}
-.cp-hero.reveal ~ .cp-grid .skx-cell.on{animation:skIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--d) * 30ms + .4s)}
 
 /* ---------- abertura e brasão (5.10): moldura dourada e cristal hextech ---------- */
 #intro{background:radial-gradient(55% 55% at 50% 45%,#0E1D2E,#010A13 75%)}
@@ -1709,7 +1647,7 @@ li::first-letter,.badge::first-letter,.tag::first-letter,.tagx::first-letter,.cp
 
 /* PC fraco: nada se mexe, sem arte de fundo, sem desfoque nem sombras grandes */
 body.fx-min *,body.fx-min *::before,body.fx-min *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;will-change:auto!important}
-body.fx-min #fx,body.fx-min #bgArt,body.fx-min #intro,body.fx-min main::before{display:none!important}
+body.fx-min #fx,body.fx-min #bgArt,body.fx-min #intro{display:none!important}
 body.fx-min .card,body.fx-min .panel,body.fx-min .cp-hero,body.fx-min .mc{box-shadow:none!important}
 
 /* ---------- partida ao vivo na janela grande (5.10) ---------- */
@@ -1816,7 +1754,7 @@ body{font-feature-settings:"tnum" 1}
 .btn:active{transform:translateY(1px)}
 .btn.primary{background:var(--gold);border-color:transparent;color:#0B0F14;box-shadow:0 6px 18px -8px color-mix(in srgb,var(--gold) 70%,transparent);font-weight:650}
 .btn.primary:hover{background:color-mix(in srgb,var(--gold) 88%,white);box-shadow:0 8px 22px -8px color-mix(in srgb,var(--gold) 80%,transparent)}
-.btn.primary::after{display:none}
+
 .btn:focus-visible,.inp:focus-visible,.nav:focus-visible,.chip-t:focus-visible,.seg button:focus-visible{outline:none;box-shadow:var(--ring)}
 .link{text-underline-offset:3px}
 
@@ -2007,7 +1945,6 @@ body:has(#cbDlg) .picker{z-index:95}body:has(#cbDlg) #scrim.on{z-index:90}
 .fg-comb{margin:4px 0 2px;padding:4px 10px;font-size:11.5px}
 .fg-fee{display:block;font-size:10px;color:var(--muted)}
 
-
 /* =====================================================================================
    ANIMAÇÕES 5.10 — Motion (interface) e Three.js (partículas e efeitos dos campeões).
    Regras: só transform e opacity; ease-out forte na entrada; interface abaixo de 300 ms;
@@ -2019,19 +1956,11 @@ body:has(#cbDlg) .picker{z-index:95}body:has(#cbDlg) #scrim.on{z-index:90}
   --ease-in-out:cubic-bezier(0.77,0,0.175,1);
   --ease-drawer:cubic-bezier(0.32,0.72,0,1);
 }
-.view.on,.enter,.mc,.mc-x,.picker.on,.toast.on,.hex.new,.skin-modal,.sg-big img,.ap-art img,.art.swap,.art.swap img,.art.swap .art-tag,
-.hero.reveal .art,.hero.reveal .art::after,.hero.reveal .art-wrap::before,.hero.reveal .art-wrap::after,.champ-name .ch,.hero.reveal .bar i,
-.hero.reveal .verdict,.hero.reveal .breakdown,.hero.reveal .hero-build,.cp-hero.reveal .cp-splash img,.cp-hero.reveal~.cp-grid .sk-cell.on,
-.cp-hero.reveal~.cp-grid .skx-cell.on,.ct-bar i,.me-bar i,.pw-bars i,.pulse,.art::before,.adv.good-t,.adv.good,.orb .r1,.orb .r2,.orb .r3,
-.orb .heart,.orb .cr-gem,.waiting h2,.mode-badge,.ct-vs,.fg-n.can>.it,main::before,.ripple,
-.card:hover::after,.comp:hover::after,.btn.primary:hover::after,
-.nav svg,.nav:hover svg,
-#intro,#intro *,body.cmp-in .app,body.cmp-out .app,body.compact .btn.expand{animation:none!important}
+.view.on,.mc,.mc-x,.picker.on,.toast.on,.skin-modal,.sg-big img,.ap-art img,.ct-bar i,.me-bar i,.pw-bars i,.pulse,.art::before,.adv.good-t,.adv.good,.orb .cr-gem,.waiting h2,.mode-badge,.ct-vs,.fg-n.can>.it,.nav svg,.nav:hover svg,#intro,#intro *,body.cmp-in .app,body.cmp-out .app,body.compact .btn.expand{animation:none!important}
 .waiting h2{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--parch)}
-main::before{transform:none!important}
-.tilt,.card,.comp,.at,.lastgame,.arena-pick,.ct{transform:none}
-.glare,.ripple{display:none!important}
-.hero.reveal .art,.cp-hero.reveal .cp-splash img{opacity:1}
+
+.card,.comp,.at,.lastgame,.arena-pick,.ct{transform:none}
+
 /* aperto: retorno imediato de que o clique pegou */
 .btn,.chip-t,.seg button,.ch-t,.mc,.alt,.it-c,.sg-t,.rb-r,.rb-tree,.rb-sh{transition:transform 160ms var(--ease-out),background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
 .btn:active,.chip-t:active,.seg button:active,.ch-t:active,.mc:active,.alt:active,.it-c:active,.sg-t:active,.rb-sh:active{transform:scale(.97)}
@@ -2053,13 +1982,13 @@ main::before{transform:none!important}
 @media (prefers-reduced-motion:reduce){
   .btn:active,.chip-t:active,.seg button:active,.ch-t:active,.mc:active,.alt:active{transform:none}
 }
-main::before{will-change:auto}
+
 /* abertura: fica invisível até a Motion começar a desenhar (js/animacoes.js) */
 #intro:not(.go) .intro-wrap{opacity:0}
 /* letras do título da abertura separadas pelo SplitText: cada uma leva o mesmo dourado */
 #intro .intro-name .in-c{background:linear-gradient(180deg,#F0E6D2,#C8AA6E 60%,#A07B38);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 .ch-l{will-change:transform}
-.champ-name .ch-l,.cp-name .ch-l{background:linear-gradient(180deg,#FFFFFF,var(--parch) 45%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.cp-name .ch-l{background:linear-gradient(180deg,#FFFFFF,var(--parch) 45%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 /* o dourado fica só no nome (o subtítulo some de verdade enquanto a abertura não chega nele) */
 #intro .intro-title{background:none;-webkit-text-fill-color:initial;color:inherit}
 #intro .intro-name{background:linear-gradient(180deg,#F0E6D2,#C8AA6E 60%,#A07B38);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
@@ -2134,7 +2063,6 @@ main{background:
   radial-gradient(60% 50% at -6% 108%,color-mix(in srgb,var(--brass) 9%,transparent),transparent 60%),
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31z M28 63v34' fill='none' stroke='%23E8EDF5' stroke-opacity='.02' stroke-width='1'/%3E%3C/svg%3E"),
   var(--abyss)}
-main::before{display:none}
 
 /* barra lateral */
 .rail{background:linear-gradient(180deg,color-mix(in srgb,var(--deep2) 65%,var(--abyss)),var(--abyss) 85%);box-shadow:inset -1px 0 0 var(--hair)}
@@ -2217,3 +2145,5 @@ dialog.ask p{margin:0 0 16px;color:var(--muted);font-size:13.5px}
 .ask-opts .btn small{font-weight:400;font-size:12px;color:var(--muted)}.ask-opts .btn.primary small{color:inherit;opacity:.7}
 .ask-x{display:block;margin:12px auto 0;background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px}
 .ask-x:hover{color:var(--parch)}
+/* barras que grudam no topo ao rolar: o mesmo fundo da tela, sumindo embaixo (sem faixa escura) */
+.set-nav,.ch-bar2{background:linear-gradient(180deg,var(--abyss) 72%,color-mix(in srgb,var(--abyss) 0%,transparent));backdrop-filter:none}

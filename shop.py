@@ -384,10 +384,6 @@ def _dist(a, b, limit):
     return prev[-1] if prev[-1] <= limit else None
 
 
-def _close(a, b):
-    return _dist(a, b, 2) is not None
-
-
 # A camada de molduras usa o tkinter numa thread própria. Objetos do Tk só podem ser criados e apagados
 # na thread que criou o Tk: apagar em outra (até pelo coletor de lixo) derruba o programa
 # ("Tcl_AsyncDelete", erro 0x80000003). Por isso existe uma única thread do Tk durante toda a sessão:

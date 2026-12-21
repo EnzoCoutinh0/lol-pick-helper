@@ -104,10 +104,6 @@ class PartidaMixin:
             pick["name"] = (self._items_info() or {}).get(pick["id"], str(pick["id"]))
         return pick
 
-    def boots_vs(self, enemies):
-        """Para a página: bota recomendada contra uma lista de campeões inimigos."""
-        return self._boots_vs(list(enemies or [])[:5]) or {"ok": False}
-
     def assist_state(self):
         """Estado do assistente da partida (chamado pela janelinha e pela janela grande a cada 2 s).
         As duas janelas dividem a mesma leitura: um pedido até 1,5 s depois do anterior reaproveita o resultado."""

@@ -150,15 +150,7 @@ function champHtml(d){
   </div>
   <p class="credit">Dados: OP.GG, partidas ranqueadas do patch atual.</p>`;
 }
-function revealChamp(){
-  if(FX.lite || reduceMotion) return;
-  const h = document.querySelector("#champPage .cp-hero"); if(!h) return;
-  h.classList.add("reveal"); splitName(h.querySelector(".cp-name"));
-  document.querySelectorAll("#champPage .cp-box").forEach((b,i)=>{ b.style.setProperty("--i",i); b.classList.add("enter"); });
-  document.querySelectorAll("#champPage [data-count]").forEach(countUp);
-  const r = h.querySelector(".cp-splash").getBoundingClientRect();
-  setTimeout(()=>window.fxBurst && fxBurst(r.left + r.width*.3, r.top + r.height*.5, 50), 250);
-}
+function revealChamp(){}  // a animação fica em js/animacoes.js (window.revealChamp)
 /* ---------------- comparar ---------------- */
 S.cmp = {a:null, b:null, pos:"middle", data:null, loading:false, err:null, seq:0};
 const STYLE = {aggressive:"agressivo", defensive:"defensivo", balanced:"equilibrado", passive:"passivo"};

@@ -806,21 +806,8 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("input",e=>{ if(e.target.id==="phQ"){ S.ph.q=e.target.value; clearTimeout(S.ph._q); S.ph._q=setTimeout(renderPatches,250); } });
 /* entradas escalonadas: js/animacoes.js (Motion) */
-/* revelação do campeão recomendado */
-function splitName(el){
-  if(!el || el.dataset.split) return; el.dataset.split = 1;
-  const t = el.textContent; el.setAttribute("aria-label", t);
-  el.innerHTML = [...t].map((ch,i)=> ch===" " ? " " : `<span class="ch" aria-hidden="true" style="--c:${i}">${esc(ch)}</span>`).join("");
-}
-function revealHero(){
-  if(FX.lite || reduceMotion) return;
-  const hero = document.querySelector("#live .hero"); if(!hero) return;
-  const art = hero.querySelector(".art"); if(!art) return;
-  if(!art.parentElement.classList.contains("art-wrap")){ const w=document.createElement("div"); w.className="art-wrap"; art.replaceWith(w); w.appendChild(art); }
-  hero.classList.add("reveal"); splitName(hero.querySelector(".champ-name")); sfx("best");
-  const adv = hero.querySelector(".adv"); if(adv && !adv.hasAttribute("data-count")) { adv.setAttribute("data-count",""); countUp(adv); }
-  setTimeout(()=>{ const r = art.getBoundingClientRect(); window.fxBurst && fxBurst(r.left + r.width/2, r.top + r.height*.45, 60); }, 260);
-}
+/* revelação do campeão recomendado: js/animacoes.js (window.revealHero) */
+function revealHero(){}
 
 /* inimigos que acabaram de aparecer */
 S.seenEnemies = new Set();
