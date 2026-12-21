@@ -156,7 +156,7 @@ function renderLive(){
         ${L.source==="opgg" && L.position && L.enemies.length ? `<div class="game-rune" id="gameRune" data-key="${esc([shown.champ,L.position,L.lane||"",L.enemies.map(e=>e.name).join(","),L.allies.map(a=>a.name).join(",")].join("|"))}"></div>`:""}
         ${L.position && L.enemies.length && !(L.myChampion && L.myChampion.name===shown.champ) ? gameBuildBox(shown.champ, L.position, L.enemies.map(e=>e.name), L.allies.map(a=>a.name)) : ""}
         ${L.lane && L.lane!==shown.champ && L.source==="opgg" ? `<div class="hero-build" id="heroBuild" data-key="${esc([shown.champ,L.lane,L.position].join("|"))}"></div><div class="insights" id="insights" data-key="${esc([shown.champ,L.lane,L.position].join("|"))}"></div>`:""}
-        ${L.hasStats ? `<ul class="reasons">${shown.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${L.source==="opgg"?`<p class="credit">Estatísticas: OP.GG${L.statsLoading?" (baixando…)":""}</p>`:""}`
+        ${L.hasStats ? `<ul class="reasons">${shown.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${L.source==="opgg"?`<p class="credit">Estatísticas: OP.GG${L.statsLoading?" (baixando…)":ago(S.state.opgg&&S.state.opgg.updated)}</p>`:""}`
           : `<p class="no-stats">Ainda sem estatísticas: a nota usa só o seu domínio e os seus ajustes. <button onclick="show('stats')">Baixar partidas</button> para comparar matchups de verdade.</p>`}
       </div></div>`;
     html += laneCountersHtml(L);
@@ -256,4 +256,11 @@ function pickWarnings(L, shown){
     out.push(shown.myGames ? `Você tem só ${shown.myGames} partida${shown.myGames===1?"":"s"} de ${esc(shown.champ)}. Numa ranqueada, um campeão que você domina costuma render mais.`
       : `Nenhuma partida sua de ${esc(shown.champ)} encontrada. Numa ranqueada, considere um campeão que você já joga.`);
   return out.map(t=>`<p class="pick-warn">${t}</p>`).join("");
+}
+
+/* "atualizado há 3 h": quando os números do OP.GG foram baixados */
+function ago(ts){
+  if(!ts) return "";
+  const m=Math.max(0, Math.round((Date.now()/1000-ts)/60));
+  return `, atualizadas ${m<1?"agora":m<60?`há ${m} min`:m<48*60?`há ${Math.round(m/60)} h`:`há ${Math.round(m/1440)} dias`}`;
 }

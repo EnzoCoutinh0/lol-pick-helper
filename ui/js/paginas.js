@@ -249,7 +249,8 @@ function fillForms(){
   const a=S.state.account, st=S.state.settings;
   $("region").innerHTML=S.state.regions.map(r=>`<option>${r}</option>`).join("");
   $("sample").innerHTML=S.state.samples.map(r=>`<option>${esc(r)}</option>`).join("");
-  if(!$("apiKey").dataset.dirty){ $("apiKey").value=""; $("apiKey").placeholder=a.hasKey?"Chave salva (escondida). Digite para trocar.":"RGAPI-..."; } $("region").value=(a.region||"br1").toUpperCase(); $("riotId").value=a.riot_id||"";
+  if(!$("apiKey").dataset.dirty){ $("apiKey").value=""; $("apiKey").placeholder=a.hasKey?"Chave salva (escondida). Digite para trocar.":"RGAPI-..."; } $("region").value=(a.region||"br1").toUpperCase(); { const ka=$("keyAge"), h=a.keyAgeH; ka.hidden=!(h!=null && h>=20);
+    if(!ka.hidden) ka.textContent = h>=24 ? "Esta chave já passou de 24 horas e provavelmente expirou. Gere outra em Pegar chave." : `Esta chave vence em cerca de ${Math.max(1,Math.round(24-h))} h. Chaves de desenvolvimento valem 24 horas.`; } $("riotId").value=a.riot_id||"";
   $("sample").value=a.sample; $("target").value=a.collect_target;
   $("wComfort").value=st.weights.comfort??1; $("wMatchup").value=st.weights.matchup??1;
   $("installDir").value=st.install_dir||""; $("onTop").checked=st.always_on_top; $("assistAuto").checked=st.assist_auto!==false;

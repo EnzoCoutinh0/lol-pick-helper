@@ -44,3 +44,11 @@ def test_partida_normal_fica_como_esta():
     for p in d["allPlayers"]:
         p["position"] = "TOP"
     assert webapp.Backend._fill_positions(_fake(), d) is False
+
+
+def test_farm_esperado_segue_o_tempo_de_jogo():
+    import livegame
+    assert livegame.expected_cs(7.0, 60) == 0           # antes das tropas
+    assert livegame.expected_cs(7.0, 10 * 60) == 57     # fase de rotas: 7 * 0,92 * 8,9 min
+    tarde, cedo = livegame.expected_cs(7.0, 20 * 60) - livegame.expected_cs(7.0, 15 * 60), livegame.expected_cs(7.0, 10 * 60) - livegame.expected_cs(7.0, 5 * 60)
+    assert tarde > cedo  # depois dos 14 min o ritmo sobe

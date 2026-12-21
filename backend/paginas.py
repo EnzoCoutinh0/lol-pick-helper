@@ -78,7 +78,9 @@ class PaginasMixin:
                 },
                 # a chave da Riot nunca vai para a página: só se existe
                 "account": {**{k: self._cfg.get(k) for k in ("region", "riot_id", "sample", "collect_target")},
-                            "hasKey": bool(self._cfg.get("api_key"))},
+                            "hasKey": bool(self._cfg.get("api_key")),
+                            "keyAgeH": round((time.time() - self._cfg["api_key_at"]) / 3600, 1)
+                            if self._cfg.get("api_key") and self._cfg.get("api_key_at") else None},
                 "stats": {**summary, **self._stats_state},
                 "source": self._source(),
                 "autoPool": bool(self._cfg.get("auto_pool", True)),
@@ -181,7 +183,10 @@ class PaginasMixin:
     def save_account(self, account):
         with self._lock:
             if account.get("api_key") is not None:  # None = o campo não foi mexido: mantém a chave salva
-                self._cfg["api_key"] = str(account.get("api_key") or "").strip()
+                new_key = str(account.get("api_key") or "").strip()
+                if new_key != self._cfg.get("api_key"):
+                    self._cfg["api_key_at"] = time.time() if new_key else None  # chaves de desenvolvimento valem 24 h
+                self._cfg["api_key"] = new_key
             region = str(account.get("region", "br1")).lower()
             old_region = str(self._cfg.get("region", "br1")).lower()
             self._cfg["region"] = region if region in stats.REGIONAL else "br1"

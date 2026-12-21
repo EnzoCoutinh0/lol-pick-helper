@@ -12,6 +12,14 @@ import core
 
 URL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 CS_TARGET = {"TOP": 7.0, "MIDDLE": 7.2, "BOTTOM": 7.5, "JUNGLE": 5.8, "UTILITY": None}
+
+
+def expected_cs(target, t):
+    """Farm esperado até o segundo t. As tropas chegam à rota por volta de 1:05; na fase de rotas (até 14 min)
+    rende uns 8% menos que a média da partida e, depois, quem farma as rotas laterais rende uns 6% a mais."""
+    lane = max(0.0, (min(t, 840) - 65) / 60)
+    late = max(0.0, (t - 840) / 60)
+    return round(target * (0.92 * lane + 1.06 * late))
 # tempos do Summoner's Rift na temporada 2026 (Atakhan saiu e o Barão voltou para os 20:00)
 DRAGON_FIRST, DRAGON_RESPAWN = 5 * 60, 5 * 60
 ELDER_RESPAWN = 6 * 60   # depois que um time pega a alma (4 dragões), vem o Ancião a cada 6 min
@@ -200,9 +208,7 @@ def compute(d, build=None, counter=None, tree=None):
     farm = None
     if target:
         rate = cs / mins
-        # as tropas chegam à rota por volta de 1:05; antes disso não dá para cobrar farm
-        lane_mins = max(0.0, (t - 65) / 60)
-        expected = round(target * lane_mins)
+        expected = expected_cs(target, t)
         farm = {"cs": cs, "rate": round(rate, 1), "target": target, "expected": expected,
                 "status": "cedo" if t < 180 else "bom" if rate >= target else "baixo" if rate < target - 1.2 else "ok",
                 "missing": max(0, expected - cs)}
