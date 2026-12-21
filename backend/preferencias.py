@@ -100,6 +100,24 @@ class PreferenciasMixin:
             self._save()
         return True
 
+    # Aparência e comportamento que "Restaurar padrão" volta ao normal. Lista de campeões, ajustes de
+    # matchup, builds, conta e chaves ficam: só o backup e o "Apagar" mexem neles.
+    RESET_KEYS = ("theme", "fx", "sound_vol", "bg_champ", "bg_skin", "bg_skin_name", "skin_palette", "compact",
+                  "always_on_top", "assist_sections", "assist_compact", "assist_geom", "weights", "hotkey", "hotkey_on",
+                  "shop_offset") + tuple(PREF_KEYS)
+
+    def prefs_reset(self):
+        """Volta aparência, janelinha, pesos da nota, atalho e opções do programa ao padrão."""
+        with self._lock:
+            for k in self.RESET_KEYS:
+                self._cfg.pop(k, None)
+            self._save()
+        try:
+            self._start_hotkey()
+        except Exception:
+            core.log_error("atalho depois de restaurar o padrão")
+        return {"ok": True}
+
     def set_start_with_windows(self, on):
         cmd = self._startup_cmd()
         if os.name != "nt" or not cmd:

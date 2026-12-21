@@ -111,3 +111,8 @@ $("setQ").addEventListener("input", e=>{
 function setStreamer(on){ document.body.classList.toggle("streamer", !!on); }
 /* fila encontrou partida: som e aviso (a barra de tarefas pisca pelo lado do Python) */
 window.onReadyCheck = () => { sfx("best"); toast("Partida encontrada! Aceite no cliente do LoL."); };
+$("pReset").addEventListener("click", async ()=>{
+  if(!await askConfirm("Restaurar o padrão?","Tema, animações, janelinha, pesos da nota, atalho e opções do programa voltam ao normal. Sua lista de campeões, builds, histórico e chaves ficam.","Restaurar")) return;
+  const r=await api("prefs_reset");
+  if(r&&r.ok){ toast("Configurações restauradas."); setTimeout(()=>location.reload(),600); } else toast("Não consegui restaurar.",true);
+});
