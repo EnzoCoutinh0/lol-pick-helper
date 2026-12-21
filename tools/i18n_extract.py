@@ -37,7 +37,8 @@ def keep(t):
         return False
     if re.search(r"[{};=]\s*$|^[{(\[]|=>|\bfunction\b|\breturn\b|\bconst\b|\.join\(|\.map\(|&&|\|\||\?\.", t.replace("{}", "")):
         return False
-    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", t) and not PT.search(t):  # nomes de variáveis/classes
+    # nomes de variáveis/classes; uma palavra só com maiúscula no começo ("Habilidades", "Fechar") é texto da tela
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", t) and not PT.search(t) and not re.fullmatch(r"[A-Z][a-z]{2,}", t):
         return False
     return True
 
