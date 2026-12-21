@@ -104,8 +104,8 @@ class TFTMatches:
                 self.error = "Abra o cliente do LoL ou preencha o seu Riot ID em Seus campeões para ler as partidas de TFT."
                 return 0
             with self.lock:
-                if self.data.get("puuid") != puuid:
-                    self.data = {"puuid": puuid, "games": {}, "t": 0}
+                if self.data.get("puuid") != puuid:  # outra conta: guarda a atual e abre a da outra
+                    self.data = core.switch_account(self.path, self.data, puuid, {"games": {}, "t": 0})
             if lcu is not None:  # histórico do cliente (pode não existir em algumas versões)
                 for path in (f"/lol-match-history/v1/products/tft/{puuid}/matches?begin=0&count=60",
                              f"/lol-match-history/v1/products/tft/{puuid}/matches"):

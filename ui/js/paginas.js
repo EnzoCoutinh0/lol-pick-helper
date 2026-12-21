@@ -310,7 +310,7 @@ $("collect").addEventListener("click", ()=>startStats("collect"));
 $("history").addEventListener("click", ()=>startStats("history"));
 $("stopStats").addEventListener("click", ()=>api("stop_stats"));
 async function startStats(kind){ await api("save_account", account()); const r=await api("start_stats", kind); if(!r.ok) toast(r.msg, true); }
-$("clearStats").addEventListener("click", async ()=>{ if(!confirm("Apagar todas as partidas baixadas? Isso não pode ser desfeito.")) return; const r=await api("clear_stats"); toast(r.ok?"Estatísticas apagadas.":r.msg, !r.ok); refreshSoon(); });
+$("clearStats").addEventListener("click", async ()=>{ if(!await askConfirm("Apagar as partidas baixadas?","Isso não pode ser desfeito.","Apagar")) return; const r=await api("clear_stats"); toast(r.ok?"Estatísticas apagadas.":r.msg, !r.ok); refreshSoon(); });
 $("browse").addEventListener("click", async ()=>{ const p=await api("browse_folder"); if(p){ $("installDir").value=p; saveSettings(); } });
 $("openData").addEventListener("click", ()=>api("open_data_dir"));
 

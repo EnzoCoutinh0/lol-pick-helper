@@ -16,8 +16,12 @@ class ClienteMixin:
         creds = core.find_credentials(self._cfg.get("install_dir", ""))
         return core.LCU(*creds) if creds else None
 
-    def apply_runes(self, page, champ=""):
-        """Cria ou atualiza a página de runas 'LoL Pick Helper' no cliente e a deixa selecionada."""
+    def apply_runes(self, page, champ="", replace_id=None):
+        """Cria ou atualiza a página de runas 'LoL Pick Helper' no cliente e a deixa selecionada.
+
+        Nunca apaga uma página sua sem você escolher: com as páginas cheias, devolve a lista para você
+        escolher qual trocar (replace_id). A página trocada fica guardada para desfazer (undo_runes).
+        """
         try:
             perks = [page["keystone"]["id"]] + [r["id"] for r in page.get("primary_runes", [])][:3] + \
                     [r["id"] for r in page.get("secondary_runes", [])][:2]
@@ -32,50 +36,74 @@ class ClienteMixin:
         lcu = self._lcu()
         if not lcu:
             return {"ok": False, "msg": "Abra o cliente do LoL para aplicar as runas."}
+        done = f"Runas aplicadas: {page['keystone'].get('name', '')} com {page['secondary'].get('name', '')}."
         try:
             pages = lcu.get("/lol-perks/v1/pages") or []
             editable = [p for p in pages if p.get("isDeletable", p.get("isEditable", True)) and not p.get("isTemporary")]
             own = next((p for p in editable if str(p.get("name", "")).startswith("LoL Pick Helper")), None)
+            if replace_id is not None:
+                own = next((p for p in editable if str(p.get("id")) == str(replace_id)), None)
+                if own is None:
+                    return {"ok": False, "msg": "Essa página não existe mais no cliente. Tente de novo."}
+                self._runes_undo = {k: own.get(k) for k in ("id", "name", "primaryStyleId", "subStyleId", "selectedPerkIds")}
+            if own is not None:
+                # edita a página no lugar: se o cliente recusar, a página antiga continua lá
+                updated = lcu.request("PUT", f"/lol-perks/v1/pages/{own['id']}", {**body, "id": own["id"]}) or {}
+                self._select_page(lcu, updated.get("id", own["id"]))
+                return {"ok": True, "msg": done, "undo": replace_id is not None}
             inv = lcu.get("/lol-perks/v1/inventory") or {}
             limit = inv.get("ownedPageCount")
-            target = own
-            if target is None and limit is not None and len(editable) >= limit:
-                # sem espaço: usa a página selecionada (se for sua) ou a primeira que você pode editar
-                current = next((p for p in editable if p.get("current")), None)
-                target = current or (editable[0] if editable else None)
-                if target is None:
-                    return {"ok": False, "msg": "Você não tem página de runas editável. Crie uma no cliente e tente de novo."}
-            if target is not None:
-                try:
-                    lcu.request("DELETE", f"/lol-perks/v1/pages/{target['id']}")
-                except urllib.error.HTTPError:
-                    pass
+            if limit is not None and len(editable) >= limit:
+                return self._choose_page(editable)
             try:
                 created = lcu.request("POST", "/lol-perks/v1/pages", body) or {}
             except urllib.error.HTTPError as e:
-                if e.code != 400 or target is not None or not editable:
-                    raise
-                # o cliente não informou o limite e não há espaço: troca a página selecionada
-                victim = next((p for p in editable if p.get("current")), editable[0])
-                lcu.request("DELETE", f"/lol-perks/v1/pages/{victim['id']}")
-                created = lcu.request("POST", "/lol-perks/v1/pages", body) or {}
-            if created.get("id") is not None:
-                try:
-                    lcu.request("PUT", "/lol-perks/v1/currentpage", created["id"])
-                except urllib.error.HTTPError:
-                    pass
+                if e.code == 400 and editable:  # o cliente não informou o limite e não há espaço
+                    return self._choose_page(editable)
+                raise
+            self._select_page(lcu, created.get("id"))
         except urllib.error.HTTPError as e:
             detail = ""
             try:
                 detail = json.loads(e.read().decode("utf-8")).get("message", "")
             except Exception:
                 core.log_swallowed()
-            if e.code == 400 and "max" in detail.lower():
-                return {"ok": False, "msg": "Todas as suas páginas de runas estão ocupadas. Apague uma no cliente e tente de novo."}
             return {"ok": False, "msg": f"O cliente recusou a página de runas (erro {e.code}{': ' + detail if detail else ''})."}
         except (urllib.error.URLError, OSError, ValueError):
             return {"ok": False, "msg": "Não consegui falar com o cliente do LoL."}
-        return {"ok": True, "msg": f"Runas aplicadas: {page['keystone'].get('name', '')} com {page['secondary'].get('name', '')}."}
+        return {"ok": True, "msg": done}
+
+    @staticmethod
+    def _select_page(lcu, page_id):
+        if page_id is None:
+            return
+        try:
+            lcu.request("PUT", "/lol-perks/v1/currentpage", page_id)
+        except urllib.error.HTTPError:
+            core.log_swallowed()
+
+    @staticmethod
+    def _choose_page(editable):
+        """Páginas cheias: a tela pergunta qual trocar."""
+        return {"ok": False, "choose": True,
+                "msg": "Suas páginas de runas estão cheias. Escolha qual página trocar.",
+                "pages": [{"id": p.get("id"), "name": p.get("name") or "Sem nome", "current": bool(p.get("current"))}
+                          for p in editable]}
+
+    def undo_runes(self):
+        """Volta a página que foi trocada pelo último 'Aplicar runas'."""
+        old = getattr(self, "_runes_undo", None)
+        if not old:
+            return {"ok": False, "msg": "Nada para desfazer."}
+        lcu = self._lcu()
+        if not lcu:
+            return {"ok": False, "msg": "Abra o cliente do LoL para desfazer."}
+        try:
+            lcu.request("PUT", f"/lol-perks/v1/pages/{old['id']}", {**old, "current": True})
+        except (urllib.error.URLError, OSError, ValueError):
+            return {"ok": False, "msg": "O cliente não aceitou desfazer."}
+        self._runes_undo = None
+        return {"ok": True, "msg": f"Página \"{old.get('name') or 'Sem nome'}\" restaurada."}
 
     def apply_spells(self, ids, names=None):
         """Troca os feitiços na seleção de campeões, mantendo o Flash na tecla em que você já usa."""

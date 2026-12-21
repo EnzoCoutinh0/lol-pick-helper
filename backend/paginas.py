@@ -126,10 +126,10 @@ class PaginasMixin:
             removed = [c for c in self._cfg["pool"].get(pos, []) if core.norm(self._canon(c["champ"])) == target]
             self._cfg["pool"][pos] = [c for c in self._cfg["pool"].get(pos, [])
                                      if core.norm(self._canon(c["champ"])) != target]
-            if self._riot_key():  # não volta sozinho na próxima atualização
-                hidden = self._cfg.setdefault("hidden_auto", [])
-                if f"{target}|{pos}" not in hidden and removed:
-                    hidden.append(f"{target}|{pos}")
+            # não volta sozinho na próxima atualização (vale para a lista feita pelo Riot ID e pelo cliente)
+            hidden = self._cfg.setdefault("hidden_auto", [])
+            if f"{target}|{pos}" not in hidden and removed:
+                hidden.append(f"{target}|{pos}")
             self._save()
             return True
 

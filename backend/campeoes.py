@@ -3,6 +3,7 @@ import json
 import os
 import re
 import threading
+import time
 import urllib.error
 import urllib.request
 import urllib.parse
@@ -60,7 +61,8 @@ class CampeoesMixin:
                 st["v"], st["data"] = disk.get("v"), {int(k): v for k, v in (disk.get("data") or {}).items()}
             except (OSError, ValueError):
                 pass
-        if self._dd_version and st["v"] != self._dd_version and not st["loading"]:
+        if self._dd_version and st["v"] != self._dd_version and not st["loading"] \
+                and time.time() - st.get("fail", 0) > 600:  # sem internet: tenta de novo em 10 min
             st["loading"] = True
 
             def build(ver=self._dd_version):
@@ -72,17 +74,16 @@ class CampeoesMixin:
                     data = profiles.build_profiles(full)
                     try:  # textos para a explicação do campeão (habilidades e dicas do próprio jogo)
                         det = profiles.build_details(full)
-                        with open(os.path.join(core.data_dir(), "champ_details.json"), "w", encoding="utf-8") as f:
-                            json.dump({"v": ver, "data": det}, f, ensure_ascii=False)
+                        core._write_json(os.path.join(core.data_dir(), "champ_details.json"), {"v": ver, "data": det})
                         self._details = {"v": ver, "data": det}
                     except Exception:
                         core.log_error("detalhes dos campeões")
                     if data:
                         st["v"], st["data"] = ver, data
-                        with open(os.path.join(core.data_dir(), "champ_profiles.json"), "w", encoding="utf-8") as f:
-                            json.dump({"v": ver, "data": data}, f, ensure_ascii=False)
+                        core._write_json(os.path.join(core.data_dir(), "champ_profiles.json"), {"v": ver, "data": data})
                 except (urllib.error.URLError, OSError, ValueError):
-                    pass
+                    st["fail"] = time.time()
+                    core.log_swallowed()
                 finally:
                     st["loading"] = False
             threading.Thread(target=build, daemon=True).start()

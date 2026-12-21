@@ -120,7 +120,8 @@ class SelecaoMixin:
             why.append("seu time ainda não tem linha de frente")
         return pts, why
 
-    MODE_LABEL = {"aram": "ARAM", "mayhem": "ARAM: Caos", "arena": "Arena", "sr": "Summoner's Rift"}
+    MODE_LABEL = {"aram": "ARAM", "mayhem": "ARAM: Caos", "arena": "Arena", "sr": "Summoner's Rift",
+                  "other": "Modo especial", "tft": "TFT"}
 
     # campeões com controle de grupo forte e confiável (atordoar, prender, arremessar...)
     CC_ALIASES = set("""Leona Nautilus Thresh Blitzcrank Alistar Rell Amumu Malphite Sejuani Zac Rakan Maokai Ornn Sion

@@ -320,7 +320,7 @@ class Provider:
         self.loading = False
         self.rev = 0
         self.cache = self._load()
-        if "meta_stats" not in self.cache and isinstance(self.cache.get("meta"), dict):
+        if not self.cache["meta_stats"].get("data") and self.cache["meta"].get("data"):
             self.cache["meta"]["t"] = 0  # versão antiga sem tier/vitória do meta: busca de novo
         self._compare_cache = {}
         self._compare_client = None
@@ -339,6 +339,7 @@ class Provider:
         c.setdefault("games", {"t": 0, "key": "", "items": {}})
         c.setdefault("synergy", {})
         c.setdefault("aram", {})
+        c.setdefault("meta_stats", {"t": 0, "data": {}})
         return c
 
     def _save(self):
@@ -352,14 +353,6 @@ class Provider:
 
     def _fresh(self, entry, ttl):
         return entry and time.time() - entry.get("t", 0) < ttl
-
-    def clear(self):
-        with self._lock:
-            self.cache = {"champions": {"t": 0, "data": {}}, "meta": {"t": 0, "data": {}},
-                          "matchups": {}, "profile": {"t": 0, "key": "", "data": {}},
-                          "games": {"t": 0, "key": "", "items": {}}}
-            self._save()
-            self.rev += 1
 
     def expire(self):
         """Força baixar tudo de novo na próxima vez."""
@@ -743,7 +736,7 @@ class Provider:
         if not self.cache["champions"]["data"]:
             self._fetch_champions()
         with self._lock:
-            stats = dict(self.cache["meta_stats"]["data"])
+            stats = dict((self.cache.get("meta_stats") or {}).get("data") or {})
             names = dict(self.cache["champions"]["data"])
         cands = sorted(((v.get(op) or {}).get("play") or 0, int(k)) for k, v in stats.items() if (v.get(op) or {}).get("play"))
         cands = [cid for _p, cid in reversed(cands)][:top]
@@ -1392,6 +1385,33 @@ class Provider:
 
     def arena_meta(self):
         return self.mode_meta("arena")
+
+    EMPTY_MODE_META = {"rows": [], "url": None, "patch": None}
+
+    def mode_meta_nowait(self, mode):
+        """Como mode_meta, mas nunca espera a rede: devolve o que já tem e busca em segundo plano.
+        Uma falha fica guardada por 10 minutos para não tentar de novo a cada segundo."""
+        hit = self._compare_cache.get((mode,))
+        if hit and time.time() - hit[0] < 6 * 3600:
+            return hit[1]
+        fails = self.__dict__.setdefault("_mode_fail", {})
+        busy = self.__dict__.setdefault("_mode_busy", set())
+        if mode not in busy and time.time() - fails.get(mode, 0) > 600:
+            busy.add(mode)
+
+            def run():
+                try:
+                    self.mode_meta(mode)
+                    self.rev += 1
+                    if self.on_update:
+                        self.on_update()
+                except Exception:
+                    fails[mode] = time.time()
+                    core.log_swallowed()
+                finally:
+                    busy.discard(mode)
+            threading.Thread(target=run, daemon=True).start()
+        return hit[1] if hit else dict(self.EMPTY_MODE_META)
 
     ARAM_TIER = {1: "S+", 2: "S", 3: "A", 4: "B", 5: "C"}
 

@@ -14,7 +14,7 @@ import time
 
 import core
 
-SR_QUEUES = {400, 420, 430, 440, 490}
+SR_QUEUES = core.SR_QUEUES
 MAX_GAMES = 200
 
 
@@ -116,10 +116,7 @@ class MyMatches:
             pass
 
     def save(self):
-        tmp = self.path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.data, f, ensure_ascii=False)
-        os.replace(tmp, self.path)
+        core._write_json(self.path, self.data)
 
     def games(self):
         with self.lock:
@@ -137,8 +134,9 @@ class MyMatches:
             if not puuid:
                 return 0
             with self.lock:
-                if self.data.get("puuid") != puuid:  # outra conta: começa do zero
-                    self.data = {"puuid": puuid, "games": {}, "timelines": {}, "t": 0, "mastery": {}}
+                if self.data.get("puuid") != puuid:  # outra conta: guarda a atual e abre a da outra
+                    self.data = core.switch_account(self.path, self.data, puuid,
+                                                    {"games": {}, "timelines": {}, "t": 0, "mastery": {}})
             try:  # maestria dos campeões (para Seus campeões: quem você joga muito, mesmo fora da ranqueada)
                 ms = lcu.get("/lol-champion-mastery/v1/local-player/champion-mastery") or []
                 if isinstance(ms, list) and ms:

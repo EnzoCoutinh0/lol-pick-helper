@@ -20,7 +20,7 @@ async function renderHistory(force){
       <div class="btns"><button class="btn" onclick="clearHistory()">Apagar histórico</button></div>`
       :`<p class="cmp-empty">Nenhuma partida registrada ainda. Deixe o programa aberto durante a seleção de campeões e a partida: o resultado aparece aqui quando o jogo termina.</p>`}`;
 }
-async function clearHistory(){ if(!confirm("Apagar o histórico de partidas?")) return; await api("clear_history"); renderHistory(true); }
+async function clearHistory(){ if(!await askConfirm("Apagar o histórico?","Apaga o histórico de seleções e resultados.","Apagar")) return; await api("clear_history"); renderHistory(true); }
 function renderView(){
   if(!S.state) return;
   if(S.view==="history") renderHistory();

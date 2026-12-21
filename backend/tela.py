@@ -85,6 +85,8 @@ class TelaMixin:
         ally_ids = [i for i in (self._id(n) for n in allies) if i is not None]
         excluded_ids = {i for i in (self._id(n) for n in allies + banned) if i is not None}
         mode = s.get("mode") or "sr"
+        if mode in ("other", "tft"):  # modos especiais no mapa do SR: a recomendação de SR ainda ajuda
+            mode = "sr"
         if mode in ("aram", "mayhem"):
             return self._compute_aram(s, cfg, mode, allies, ally_ids, names)
         if mode == "arena":

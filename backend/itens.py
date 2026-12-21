@@ -2,6 +2,7 @@
 import json
 import os
 import threading
+import time
 import urllib.error
 import urllib.request
 import urllib.parse
@@ -14,24 +15,15 @@ from backend.comum import _item_stats, _item_text
 
 class ItensMixin:
     def _items_info(self):
-        """Nomes dos itens em português (Data Dragon), para conferir que o item ainda existe."""
-        if getattr(self, "_items_cache", None) is not None:
-            return self._items_cache
-        path = os.path.join(core.data_dir(), "items.json")
-        try:
-            d = json.load(open(path, encoding="utf-8"))
-            if d.get("v") == self._dd_version:
-                self._items_cache = {int(k): v for k, v in d["items"].items()}
-                return self._items_cache
-        except (OSError, ValueError, KeyError):
-            pass
-        try:
-            data = sources.http_get(f"{core.DDRAGON}/cdn/{self._dd_version}/data/pt_BR/item.json", timeout=10).get("data") or {}
-            items = {int(k): v.get("name") for k, v in data.items() if k.isdigit() and (v.get("gold") or {}).get("purchasable", True)}
-            json.dump({"v": self._dd_version, "items": items}, open(path, "w", encoding="utf-8"))
-            self._items_cache = items
-        except (urllib.error.URLError, OSError, ValueError):
-            self._items_cache = {}
+        """Nomes dos itens que dá para comprar no patch atual: {id: nome}.
+
+        Vem dos mesmos dados de _item_all (um download por patch, em segundo plano). Nunca espera a rede:
+        enquanto não chega, devolve {}."""
+        data = self._item_all() or {}
+        key = (id(data), len(data))
+        if getattr(self, "_items_key", None) != key:
+            self._items_cache = {i: v.get("name") for i, v in data.items() if v.get("buy", True)}
+            self._items_key = key
         return self._items_cache
 
     def _item_all(self):
@@ -47,7 +39,8 @@ class ItensMixin:
                     st["data"] = {int(k): v for k, v in (disk.get("data") or {}).items()}
             except (OSError, ValueError):
                 pass
-        if self._dd_version and st["v"] != self._dd_version and not st["loading"]:
+        if self._dd_version and st["v"] != self._dd_version and not st["loading"] \
+                and time.time() - st.get("fail", 0) > 600:  # sem internet: tenta de novo em 10 min
             st["loading"] = True
 
             def load(ver=self._dd_version):
@@ -71,10 +64,12 @@ class ItensMixin:
                                         "img": (v.get("image") or {}).get("full") or f"{k}.png"}
                     if data:
                         st["v"], st["data"] = ver, data
-                        with open(os.path.join(core.data_dir(), "items_tree.json"), "w", encoding="utf-8") as f:
-                            json.dump({"v": ver, "fmt": 3, "data": data}, f, ensure_ascii=False)
+                        core._write_json(os.path.join(core.data_dir(), "items_tree.json"), {"v": ver, "fmt": 3, "data": data})
+                        with self._lock:
+                            self._stats_rev += 1
                 except (urllib.error.URLError, OSError, ValueError):
-                    pass
+                    st["fail"] = time.time()
+                    core.log_swallowed()
                 finally:
                     st["loading"] = False
             threading.Thread(target=load, daemon=True).start()

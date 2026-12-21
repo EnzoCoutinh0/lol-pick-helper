@@ -42,6 +42,10 @@ DEFAULT_INSTALL_DIRS = [
 ]
 
 
+# filas do Summoner's Rift que contam como partida "normal" do programa:
+# 400 escolha alternada, 420 solo/duo, 430 às cegas, 440 flex, 480 Escolha Rápida (Swiftplay), 490 Quickplay
+SR_QUEUES = frozenset({400, 420, 430, 440, 480, 490})
+
 MAX_CHAMPION_ID = 3000  # acima disso são versões especiais de modos de jogo (ex.: 60039 "Jade_Irelia")
 
 
@@ -164,11 +168,34 @@ def config_path():
     return os.path.join(data_dir(), "config.json")
 
 
-def _write_json(path, data):
+def _write_json(path, data, indent=None):
+    """Grava JSON sem risco de deixar o arquivo pela metade (escreve num .tmp e troca)."""
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        json.dump(data, f, ensure_ascii=False, indent=indent)
     os.replace(tmp, path)
+
+
+def switch_account(path, data, puuid, blank):
+    """Troca de conta sem apagar nada: guarda `data` num arquivo da conta antiga e devolve os dados
+    salvos da conta `puuid` (ou `blank`). Cada conta tem o seu arquivo ao lado de `path`."""
+    base, ext = os.path.splitext(path)
+    per = lambda p: f"{base}_{str(p)[:16]}{ext}"
+    old = (data or {}).get("puuid")
+    if old and data.get("games"):
+        try:
+            _write_json(per(old), data)
+        except OSError:
+            log_swallowed()
+    fresh = dict(blank, puuid=puuid)
+    try:
+        with open(per(puuid), encoding="utf-8") as f:
+            saved = json.load(f)
+        if isinstance(saved, dict) and saved.get("puuid") == puuid:
+            fresh.update(saved)
+    except (OSError, ValueError):
+        pass
+    return fresh
 
 
 def load_config():
@@ -218,7 +245,7 @@ def load_config():
 
 
 def save_config(cfg):
-    _write_json(config_path(), cfg)
+    _write_json(config_path(), cfg, indent=2)
 
 
 def load_champion_cache():
@@ -495,12 +522,22 @@ def _from_process():
     return (port.group(1), token.group(1)) if port and token else None
 
 
-def find_credentials(install_dir="", scan_process=True):
-    return _from_lockfile(install_dir) or (_from_process() if scan_process else None)
+def find_credentials(install_dir="", scan_process=True, stale=()):
+    """(porta, senha) do cliente. `stale`: credenciais que já falharam (lockfile velho de um cliente que
+    travou): nesse caso lê do processo em vez de insistir no arquivo."""
+    creds = _from_lockfile(install_dir)
+    if creds and creds not in stale:
+        return creds
+    return _from_process() if scan_process else None
+
+
+OTHER_GAME_MODES = {"URF", "ARURF", "ONEFORALL", "NEXUSBLITZ", "ULTBOOK", "STRAWBERRY", "TUTORIAL", "PRACTICETOOL",
+                    "DOOMBOTSTEEMO", "FIRSTBLOOD", "SNOWURF", "STARGUARDIAN", "ODYSSEY", "PROJECT"}
+OTHER_QUEUES = {900, 1010, 1020, 1300, 1400, 1900}
 
 
 def detect_mode(gameflow):
-    """'sr', 'aram', 'mayhem' (ARAM: Caos) ou 'arena', pela sessão do cliente."""
+    """'sr', 'aram', 'mayhem' (ARAM: Caos), 'arena', 'tft' ou 'other' (modos especiais), pela sessão do cliente."""
     gd = (gameflow or {}).get("gameData") or {}
     q = gd.get("queue") or {}
     mode = str(q.get("gameMode") or ((gameflow or {}).get("map") or {}).get("gameMode") or "").upper()
@@ -514,6 +551,8 @@ def detect_mode(gameflow):
         return "mayhem"
     if mode == "ARAM" or "aram" in desc:
         return "aram"
+    if mode in OTHER_GAME_MODES or qid in OTHER_QUEUES or (isinstance(qid, int) and 1810 <= qid <= 1840):
+        return "other"  # URF, Um por Todos, Nexus Blitz, Swarm...: sem recomendação nem assistente de SR
     return "sr"
 
 
@@ -717,6 +756,12 @@ def ingame_info(gs, me, id2name, party=()):
             "allies": [a for a in allies if a], "position": pos, "friends": friends}
 
 
+def _me_key(lcu):
+    """(puuid, nome interno) da conta logada no cliente."""
+    me = lcu.get("/lol-summoner/v1/current-summoner") or {}
+    return me.get("puuid"), str(me.get("internalName") or me.get("gameName") or "").lower()
+
+
 def watch_client(q, get_install_dir, stop):
     """Roda numa thread: acompanha o cliente e manda mensagens para a janela."""
     lcu, id2name, owned, last, last_phase, game_mode = None, {}, None, None, None, None
@@ -725,13 +770,15 @@ def watch_client(q, get_install_dir, stop):
     mode_checked = 0.0
     ingame_sent, ingame_checked, my_puuid = None, 0.0, None
     party, party_checked = [], 0.0
+    stale, tried = set(), None  # credenciais de lockfile que não conectaram
     while not stop.is_set():
         try:
             if lcu is None:
                 scan = time.time() - last_process_scan > 10
                 if scan:
                     last_process_scan = time.time()
-                creds = find_credentials(get_install_dir(), scan)
+                creds = find_credentials(get_install_dir(), scan, stale)
+                tried = creds
                 if not creds:
                     q.put(("status", "Procurando o cliente do LoL… (abra o jogo)"))
                     stop.wait(3)
@@ -744,6 +791,8 @@ def watch_client(q, get_install_dir, stop):
                 id2name = {c["id"]: c["name"] for c in summary}
                 aliases = {c["id"]: c.get("alias") for c in summary if c.get("alias")}
                 lcu, owned, last = client, None, None
+                stale.discard(creds)
+                my_puuid, party, ingame_sent = None, [], None  # pode ser outra conta: lê de novo
                 q.put(("champions", id2name))
                 q.put(("aliases", aliases))
                 threading.Thread(target=fetch_icons, args=(client, list(id2name), q), daemon=True).start()
@@ -771,9 +820,10 @@ def watch_client(q, get_install_dir, stop):
                 if ingame_sent is None or time.time() - ingame_checked > 20:
                     ingame_checked = time.time()
                     if my_puuid is None:
-                        me = lcu.get("/lol-summoner/v1/current-summoner") or {}
-                        my_puuid = (me.get("puuid"), str(me.get("internalName") or me.get("gameName") or "").lower())
+                        my_puuid = _me_key(lcu)
                     info = ingame_info(lcu.get("/lol-gameflow/v1/session"), my_puuid, id2name, party)
+                    if my_puuid == (None, ""):
+                        my_puuid = None  # a conta não veio: pergunta de novo na próxima volta
                     if info and info != ingame_sent:
                         ingame_sent = info
                         q.put(("ingame", info))
@@ -786,11 +836,10 @@ def watch_client(q, get_install_dir, stop):
                 if time.time() - party_checked > (5 if phase == "ChampSelect" else 3):
                     party_checked = time.time()
                     if my_puuid is None:
-                        me = lcu.get("/lol-summoner/v1/current-summoner") or {}
-                        my_puuid = (me.get("puuid"), str(me.get("internalName") or me.get("gameName") or "").lower())
+                        my_puuid = _me_key(lcu)
                     lobby = lcu.get("/lol-lobby/v2/lobby")
                     if isinstance(lobby, dict) and lobby.get("members") is not None:
-                        got = party_members(lobby, my_puuid[0])
+                        got = party_members(lobby, (my_puuid or (None,))[0])
                         if len(got) != len(party):
                             log.info("grupo no lobby: %d amigo(s)", len(got))
                         party = merge_party(got, party) if phase == "ChampSelect" else got
@@ -829,7 +878,10 @@ def watch_client(q, get_install_dir, stop):
                     last = key
                     q.put(("session", data))
             stop.wait(1 if phase == "ChampSelect" else 2)
-        except (urllib.error.URLError, ConnectionError, OSError, ValueError, KeyError):
+        except (urllib.error.URLError, ConnectionError, OSError, ValueError, KeyError) as e:
+            if lcu is None and tried and isinstance(e, (urllib.error.URLError, ConnectionRefusedError)) \
+                    and not isinstance(e, urllib.error.HTTPError):
+                stale.add(tried)  # porta morta: o lockfile é de um cliente que já fechou
             if lcu is not None:
                 q.put(("session", None))
             lcu, last = None, None

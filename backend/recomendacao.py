@@ -752,11 +752,7 @@ class RecomendacaoMixin:
         comfort = self._pool_comfort(cfg)
         taken = {self._id(n) for n in allies + banned}
         duo = ally_ids[:1]
-        try:
-            meta = self._opgg.arena_meta()
-        except Exception:
-            core.log_swallowed()
-            meta = {"rows": [], "url": None, "patch": None}
+        meta = self._opgg.mode_meta_nowait("arena")  # nunca espera a rede: esta conta roda com a trava geral
         meta_by_id = {}
         for i, r in enumerate(meta["rows"]):
             mid = self._id(r["name"])
