@@ -421,7 +421,7 @@ class RecomendacaoMixin:
                 return _dt.datetime.fromisoformat(str(g.get("ts", "")).replace("Z", "+00:00")).astimezone()
             except ValueError:
                 return None
-        epoch = _dt.datetime.fromtimestamp(0).astimezone()
+        epoch = _dt.datetime(1970, 1, 1, tzinfo=_dt.timezone.utc)  # fromtimestamp(0).astimezone() dá erro no Windows
         # ordem pela data de verdade (texto em formatos diferentes ordenava errado)
         games = sorted(self._opgg.my_games(self._riot_key()), key=lambda g: when(g) or epoch, reverse=True)
         if not games:

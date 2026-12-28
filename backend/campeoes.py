@@ -15,6 +15,8 @@ import curated
 import runeguide
 import sources
 
+from backend import topo
+
 
 class CampeoesMixin:
     def intro_look(self):
@@ -28,12 +30,7 @@ class CampeoesMixin:
         win = getattr(self, "_assist_win", None)
         if win is None:
             return False
-        try:
-            import ctypes
-            sh = ctypes.windll.user32.GetSystemMetrics(1) if os.name == "nt" else 1080
-        except Exception:
-            core.log_swallowed()
-            sh = 1080
+        sh = topo.tela_principal()[1]
         cur = getattr(self, "_assist_h", 760)
         want = cur + (int(height) - int(inner)) if inner else int(height)  # corrige a diferença medida dentro da janela
         h = int(max(110, min(want, sh - 60)))
