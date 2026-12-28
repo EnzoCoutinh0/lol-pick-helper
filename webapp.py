@@ -30,6 +30,7 @@ from backend.videos import VideosMixin
 from backend.recomendacao import RecomendacaoMixin
 from backend.eventos import EventosMixin
 from backend.janela import JanelaMixin
+from backend.topo import TopoMixin
 from backend.tela import TelaMixin
 from backend.paginas import PaginasMixin
 from backend.cliente import ClienteMixin
@@ -55,6 +56,7 @@ class Backend(
     RecomendacaoMixin,
     EventosMixin,
     JanelaMixin,
+    TopoMixin,
     TelaMixin,
     PaginasMixin,
     ClienteMixin,
@@ -187,12 +189,12 @@ def run():
         core.APP_NAME, url=core.resource_path(os.path.join("ui", "index.html")), js_api=backend,
         width=420 if backend._cfg.get("compact") else 1080, height=680 if backend._cfg.get("compact") else 760,
         min_size=(380, 520), background_color="#010A13",
-        on_top=bool(backend._cfg.get("always_on_top", False)),
         # aberto junto com o Windows (ou com a opção ligada): começa minimizado e vem para a frente na seleção
         minimized=start_min,
     )
     backend._window = window
     backend._start_hotkey()
+    backend._start_topo()
     if start_min:
         backend._win_state = "minimized"
     window.events.closed += backend.shutdown

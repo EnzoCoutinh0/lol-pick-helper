@@ -13,6 +13,8 @@ import opgg
 import livegame
 import stats
 
+from backend import topo
+
 
 class PartidaMixin:
     # ---- assistente durante a partida (Summoner's Rift) -----------------------------
@@ -223,22 +225,16 @@ class PartidaMixin:
             except Exception:
                 core.log_swallowed()
                 self._assist_win = None
-        try:
-            import ctypes
-            sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
-        except Exception:
-            core.log_swallowed()
-            sw = 1920
-        # abre onde você deixou da última vez (se ainda couber na tela)
+        sw = topo.tela_principal()[0]
+        # abre onde você deixou da última vez (em qualquer monitor que ainda esteja ligado)
         g = self._cfg.get("assist_geom") or {}
-        x, y = g.get("x", sw - 490), g.get("y", 60)
-        x = x if isinstance(x, int) and 0 <= x < sw - 80 else max(0, sw - 490)
-        y = y if isinstance(y, int) and 0 <= y < 2000 else 60
+        x, y = topo.posicao_salva(g) or (max(0, sw - 490), 60)
         h = g.get("h") if isinstance(g.get("h"), int) and 110 <= g.get("h") <= 2000 else 760
         win = webview.create_window("LoL Pick Helper - Partida", url=core.resource_path(os.path.join("ui", "assist.html")), js_api=self,
-                                    width=460, height=h, x=x, y=y, on_top=True, frameless=True, easy_drag=True,
+                                    width=460, height=h, x=x, y=y, frameless=True, easy_drag=True,
                                     min_size=(260, 110), background_color="#050E1A")
         self._assist_w, self._assist_h = (300 if self._cfg.get("assist_compact") else 460), h
+        self._devolver_foco(win)
         win.events.closed += lambda: setattr(self, "_assist_win", None)
         try:
             win.events.moved += lambda *a: self._assist_geom(a, "move")
@@ -254,7 +250,14 @@ class PartidaMixin:
             return
         g = dict(self._cfg.get("assist_geom") or {})
         if kind == "move":
+            if args[0] <= -30000:  # minimizada: o Windows a joga para fora da tela, não é um lugar escolhido
+                return
             g["x"], g["y"] = int(args[0]), int(args[1])
+            g.pop("px", None)
+            g.pop("py", None)
+            pos = topo.posicao_na_tela(getattr(self, "_assist_win", None))
+            if pos:
+                g["px"], g["py"] = pos
         else:
             g["h"] = int(args[1])
         self._cfg["assist_geom"] = g
@@ -269,7 +272,7 @@ class PartidaMixin:
         win = getattr(self, "_assist_win", None)
         if win is not None:
             try:
-                win.destroy()
+                self._voltar_ao_jogo(win, win.destroy)
             except Exception:
                 core.log_swallowed()
             self._assist_win = None
@@ -279,7 +282,7 @@ class PartidaMixin:
         win = getattr(self, "_assist_win", None)
         if win is not None:
             try:
-                win.minimize()
+                self._voltar_ao_jogo(win, win.minimize)
             except Exception:
                 core.log_swallowed()
         return True
@@ -298,16 +301,12 @@ class PartidaMixin:
             except Exception:
                 core.log_swallowed()
                 self._overlay_win = None
-        try:
-            import ctypes
-            sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
-        except Exception:
-            core.log_swallowed()
-            sw = 1920
+        sw = topo.tela_principal()[0]
         win = webview.create_window(
             "LoL Pick Helper - TFT", url=core.resource_path(os.path.join("ui", "overlay.html")), js_api=self,
-            width=360, height=640, x=max(0, sw - 390), y=70, on_top=True, frameless=True, easy_drag=True,
+            width=360, height=640, x=max(0, sw - 390), y=70, frameless=True, easy_drag=True,
             min_size=(300, 360), background_color="#050E1A")
+        self._devolver_foco(win)
         win.events.closed += lambda: setattr(self, "_overlay_win", None)
         self._overlay_win = win
         return True
@@ -317,12 +316,7 @@ class PartidaMixin:
         win = self._overlay_win
         if win is None:
             return False
-        try:
-            import ctypes
-            sw = ctypes.windll.user32.GetSystemMetrics(0) if os.name == "nt" else 1920
-        except Exception:
-            core.log_swallowed()
-            sw = 1920
+        sw = topo.tela_principal()[0]
         wdt, hgt = (1040, 760) if detailed else (360, 640)
         try:
             win.move(max(0, sw - wdt - 30), 70)
@@ -347,7 +341,7 @@ class PartidaMixin:
     def minimize_tft_overlay(self):
         if self._overlay_win is not None:
             try:
-                self._overlay_win.minimize()
+                self._voltar_ao_jogo(self._overlay_win, self._overlay_win.minimize)
                 return True
             except Exception:
                 core.log_swallowed()
@@ -357,7 +351,7 @@ class PartidaMixin:
     def close_tft_overlay(self):
         if self._overlay_win is not None:
             try:
-                self._overlay_win.destroy()
+                self._voltar_ao_jogo(self._overlay_win, self._overlay_win.destroy)
             except Exception:
                 core.log_swallowed()
             self._overlay_win = None

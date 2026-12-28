@@ -1,3 +1,11 @@
+## Novidades da versão 6.2.4
+
+- Corrigida a janelinha da partida, que com um monitor só abria escondida atrás do jogo e parecia ter fechado. Agora ela aparece por cima do jogo e não tira o jogo da frente. Vale também para a janela do TFT.
+- As janelas do programa só ficam por cima enquanto o jogo está na frente. Ao abrir o navegador ou outro programa, elas passam para trás sozinhas, sem precisar minimizar. Vale também para a opção "Manter a janela por cima do jogo".
+- A janelinha volta para onde você a deixou, inclusive no segundo monitor. Antes ela voltava sempre para o monitor principal.
+- Fechar ou minimizar a janelinha durante a partida devolve a frente para o jogo, em vez de abrir a janela grande do programa por cima dele.
+- Corrigido um erro no Windows que podia esconder o seu resumo (sequência de vitórias e desafio da semana).
+
 ## Novidades da versão 6.2.3
 
 - Corrigida a build para este jogo que às vezes saía com itens de dano físico para campeões de dano mágico (como Akali AD). Assassinos de dano mágico (Akali, Evelynn, Katarina, Diana, Ekko...) agora recebem itens de mago, e os itens principais da build nunca são trocados.

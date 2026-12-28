@@ -173,12 +173,7 @@ class PaginasMixin:
             self._cfg["install_dir"] = str(settings.get("install_dir", "")).strip()
             self._cfg["always_on_top"] = bool(settings.get("always_on_top", True))
             self._save()
-        if self._window is not None:
-            try:
-                self._window.on_top = self._cfg["always_on_top"]
-            except Exception:
-                core.log_swallowed()
-        return True
+        return True  # quem põe a janela por cima do jogo (ou tira) é a vigia de backend/topo.py
 
     def save_account(self, account):
         with self._lock:
