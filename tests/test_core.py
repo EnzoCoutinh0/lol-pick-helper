@@ -230,3 +230,41 @@ def test_itens_contra_o_time_inimigo():
     assert 3139 in [p["id"] for p in path] and 3156 not in [p["id"] for p in path]
     # bota nunca entra no lugar de item
     assert 3047 not in [p["id"] for p in gb.adapt_items([1, 2, 3], [3047, 4, 5, 6], [], "Marksman", db)]
+
+
+def test_akali_nao_recebe_build_ad():
+    import gamebuild as gb
+    # Akali é assassina de dano mágico: itens de mago, e os itens principais (AP) nunca saem do caminho
+    assert gb.item_class(["Assassin"], "AP") == "Mage" and gb.item_class(["Assassin"], "AD") == "Assassin"
+    assert gb.item_class(["Fighter", "Assassin"], "AD", "Tanque") == "Tank"
+    db = {10: {"stats": {"ap": 90}}, 11: {"stats": {"ap": 80}}, 12: {"stats": {"ap": 70}}, 13: {"stats": {"ap": 100}},
+          20: {"stats": {"ad": 60, "lethality": 18}}, 3165: {"stats": {"ap": 75}, "text": "Feridas Graves"},
+          6609: {"stats": {"ad": 45}, "text": "Feridas Graves"}}
+    need = [("antiheal", 4, "Soraka se cura muito")]
+    path = gb.adapt_items([10, 11, 12], [20, 13], need, gb.item_class(["Assassin"], "AP"), db)
+    ids = [p["id"] for p in path]
+    assert ids[:3] == [10, 11, 12] and 3165 in ids and 6609 not in ids and 20 not in ids
+
+
+def test_trocar_build_da_partida():
+    from backend.minhasbuilds import MinhasBuildsMixin
+
+    class B(MinhasBuildsMixin):
+        _cfg = {"my_builds": []}
+        def _items_info(self):
+            return {}
+        def _id(self, n):
+            return None
+        def game_build(self, champ, pos, allies, enemies):
+            return {"ok": True, "form": None, "path": [{"id": 1, "name": "A", "swap": None}, {"id": 9, "name": "Corte", "swap": "cura"}]}
+    b = B()
+    opgg = {"core": [1, 2, 3], "next": [[4], [5]], "names": {}}
+    auto = b._game_build_for("Akali", None, ["Soraka"], opgg, "middle", [])
+    assert auto["id"] == "app" and [i["id"] for i in auto["items"]] == [1, 9] and auto["selected"] == ""
+    b.set_game_build("opgg")
+    r = b._game_build_for("Akali", None, ["Soraka"], opgg, "middle", [])
+    assert r["id"] == "opgg" and [i["id"] for i in r["items"]] == [1, 2, 3, 4, 5] and r["selected"] == "opgg"
+    b.set_game_build("app")
+    assert b._game_build_for("Akali", None, ["Soraka"], opgg, "middle", [])["id"] == "app"
+    b.set_game_build("apagada")  # build que não existe mais: volta para a automática
+    assert b._game_build_for("Akali", None, ["Soraka"], opgg, "middle", [])["selected"] == ""

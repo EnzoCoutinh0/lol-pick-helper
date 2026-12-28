@@ -9,7 +9,6 @@ import uuid
 
 import community
 import core
-import gamebuild
 
 TAGS = {"ap": "Contra dano mágico", "ad": "Contra dano físico", "tank": "Contra tanques", "snowball": "Para acelerar o jogo"}
 
@@ -115,18 +114,23 @@ class MinhasBuildsMixin:
         self._assist_last = None  # a próxima leitura já mostra a build nova
         return True
 
-    def _game_build_for(self, champ, opp, enemies, opgg_build=None):
-        """A build da partida: a escolhida pelo jogador, senão a automática, senão a do OP.GG."""
+    def _game_build_for(self, champ, opp, enemies, opgg_build=None, pos=None, allies=()):
+        """A build da partida. Opções: as suas builds, a do app para este jogo (pelo time inimigo) e a do OP.GG
+        (a mais comum, sem trocas). Automática: a sua que combina com a partida, senão a do app, senão a do OP.GG."""
         rows = self._my_builds()
         names = (opgg_build or {}).get("names") or {}
         info = self._items_info() or {}
+        nm = lambda i: names.get(i) or info.get(i, str(i))
         mine = [b for b in rows if core.norm(b.get("champion", "")) == core.norm(champ or "")]
-        options = [{"id": b["id"], "title": b["title"]} for b in mine]
+        options = [{"id": b["id"], "title": b["title"]} for b in mine] + [{"id": "app", "title": "Build do app para este jogo"}]
         chosen = getattr(self, "_game_build", None)
+        if chosen not in {o["id"] for o in options} | {"opgg"}:
+            chosen = None  # a build escolhida foi apagada ou é de outro campeão: volta para a automática
+        base = {"options": options, "selected": chosen or ""}
         pick, auto = None, False
-        if chosen and chosen != "opgg":
+        if chosen and chosen not in ("opgg", "app"):
             pick = next((b for b in mine if b["id"] == chosen), None)
-        if pick is None and chosen != "opgg":
+        if pick is None and not chosen:
             ids = {e: self._id(e) for e in enemies}
             pick = pick_build(mine, champ, opp, enemies,
                               {e: self._dmg(i) for e, i in ids.items() if i is not None},
@@ -135,32 +139,41 @@ class MinhasBuildsMixin:
         if pick:
             why = ("contra " + opp) if opp and opp in (pick.get("vs") or []) else \
                 ", ".join(TAGS[t] for t in pick.get("tags") or [] if t in TAGS).lower() or "sua build geral"
-            return {"id": pick["id"], "title": pick["title"], "auto": auto, "why": why, "options": options,
+            return {**base, "id": pick["id"], "title": pick["title"], "auto": auto, "why": why,
                     "items": [{"id": i, "name": info.get(i, str(i))} for i in pick["items"]]}
+        if chosen != "opgg":
+            app = self._app_game_build(champ, pos, allies, enemies)
+            if app:
+                swaps = [p["name"] for p in app["path"] if p.get("swap")]
+                why = (app["form"]["label"] + (", " if swaps else "")) if app.get("form") else ""
+                why += ("com " + ", ".join(swaps) + " contra o time inimigo") if swaps else ("" if why else "nada no time inimigo pede item diferente")
+                return {**base, "id": "app", "title": "Build do app para este jogo", "auto": not chosen, "why": why,
+                        "items": [{"id": p["id"], "name": p["name"], "swap": bool(p.get("swap"))} for p in app["path"]]}
         if opgg_build and opgg_build.get("core"):
-            ids = list(opgg_build["core"]) + [i for g in opgg_build.get("next") or [] for i in g[:1]]
             seen = []
-            for i in ids:
+            for i in list(opgg_build["core"]) + [i for g in opgg_build.get("next") or [] for i in g[:1]]:
                 if i not in seen:
                     seen.append(i)
-            # troca os itens depois dos principais pelo que o time inimigo pede (corte de cura, resistência...)
-            why, items = "a mais comum do campeão", seen[:6]
-            try:
-                cid = self._id(champ or "")
-                prof = self._profiles() or {}
-                me = prof.get(cid) or {}
-                cls = next((t for t in me.get("tags") or [] if t in gamebuild.NEED_ITEMS["mr"]), "Fighter")
-                prof_of = lambda n: prof.get(self._id(n)) if self._id(n) is not None else None
-                squishy = not me.get("frontline") and cls in ("Marksman", "Mage", "Assassin", "Support")
-                need_list = gamebuild.needs([self._canon(e) for e in enemies or [] if e], prof_of, {"cls": cls, "squishy": squishy})
-                if need_list:
-                    path = gamebuild.adapt_items(list(opgg_build["core"]), [i for g in opgg_build.get("next") or [] for i in g],
-                                                 need_list, cls, self._item_tree() or {})
-                    if any(p["swap"] for p in path):
-                        items = [p["id"] for p in path]
-                        why = "a mais comum, com itens contra o time inimigo"
-            except Exception:
-                core.log_swallowed()
-            return {"id": "opgg", "title": "Build do OP.GG", "auto": True, "why": why, "options": options,
-                    "items": [{"id": i, "name": names.get(i) or info.get(i, str(i))} for i in items]}
-        return {"id": None, "title": "", "items": [], "options": options}
+            return {**base, "id": "opgg", "title": "Build do OP.GG", "auto": not chosen, "why": "a mais comum do campeão",
+                    "items": [{"id": i, "name": nm(i)} for i in seen[:6]]}
+        return {**base, "id": None, "title": "", "items": []}
+
+    def _app_game_build(self, champ, pos, allies, enemies):
+        """Build do app para este jogo (game_build), guardada por partida: a janelinha pergunta a cada 2 s."""
+        if not champ or not enemies:
+            return None
+        key = (core.norm(champ), pos or "", tuple(sorted(enemies)), tuple(sorted(allies or [])))
+        cache = self.__dict__.setdefault("_app_gb_cache", {})
+        hit = cache.get(key)
+        if hit and (hit[1] is not None or time.time() - hit[0] < 60):
+            return hit[1]
+        try:
+            r = self.game_build(champ, pos, list(allies or []), list(enemies))
+        except Exception:
+            core.log_swallowed()
+            r = None
+        r = r if r and r.get("ok") and r.get("path") else None
+        if len(cache) > 20:
+            cache.clear()
+        cache[key] = (time.time(), r)
+        return r

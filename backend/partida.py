@@ -143,8 +143,10 @@ class PartidaMixin:
                 p["alias"] = self._alias(p["champ"]) or ""
         st["boots"] = self._boots_vs([p["champ"] for p in st["enemies"]], (build or {}).get("boots"))
         try:
+            gpos = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "UTILITY": "utility"}.get(str(me.get("position")).upper())
             st["mybuild"] = self._game_build_for(me.get("championName"), (st.get("lane") or {}).get("opp"),
-                                                 [p["champ"] for p in st["enemies"]], build)
+                                                 [p["champ"] for p in st["enemies"]], build, gpos,
+                                                 [p["champ"] for p in st["allies"] if not p.get("me")])
         except Exception:
             core.log_swallowed()
         # a previsão do confronto antes da partida (taxa de vitória do OP.GG) para comparar com o que está acontecendo

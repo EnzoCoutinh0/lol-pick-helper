@@ -1,3 +1,9 @@
+## Novidades da versão 6.2.3
+
+- Corrigida a build para este jogo que às vezes saía com itens de dano físico para campeões de dano mágico (como Akali AD). Assassinos de dano mágico (Akali, Evelynn, Katarina, Diana, Ekko...) agora recebem itens de mago, e os itens principais da build nunca são trocados.
+- Estilos raros ou fora do comum do campeão não são mais escolhidos sozinhos para a partida.
+- A lista para trocar a build na partida agora troca os itens de verdade. As opções são: **Automática**, as suas builds, **Build do app para este jogo** (adaptada ao time inimigo) e **Build do OP.GG** (a mais comum, sem trocas). A lista mostra qual está em uso.
+
 ## Novidades da versão 6.2.2
 
 - Nova tela **Treino de skillshots**, com dois modos e três dificuldades:

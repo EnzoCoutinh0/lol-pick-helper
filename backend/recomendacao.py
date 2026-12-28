@@ -572,6 +572,11 @@ class RecomendacaoMixin:
         if not mine and pos not in opgg.POS_OPGG:  # sem rota: a rota mais jogada do campeão
             top = max(rows, key=lambda b: b.get("games", 0), default=None)
             mine = [b for b in rows if top and b.get("pos") == top.get("pos")]
+        # só os estilos de verdade do campeão: nada de Akali AD ou Ezreal AP por causa de poucas partidas
+        me = prof.get(cid) or {}
+        mdmg, mtags = me.get("dmg") or self._dmg(cid), me.get("tags") or (self._champs.get(cid) or {}).get("tags")
+        if name not in gamebuild.FORMS:
+            mine = [b for b in mine if b.get("main") or (b.get("share", 0) >= 0.15 and not self.exotic_kind(b.get("style"), mdmg, mtags))]
         res = gamebuild.choose(name, mine, gamebuild.context(enemies, allies + [name], prof_of))
         # 2) os itens: os principais do caminho e, depois, o que o time inimigo pede
         page = None
@@ -585,11 +590,8 @@ class RecomendacaoMixin:
         options = []
         for k in ("fourth_list", "fifth_list", "sixth_list", "last_list", "core_list"):
             options += [i for i in ids((page or {}).get(k)) if i not in options]
-        me = prof.get(cid) or {}
-        tags = me.get("tags") or ["Fighter"]
-        cls = next((t for t in tags if t in gamebuild.NEED_ITEMS["mr"]), "Fighter")
+        cls = gamebuild.item_class(mtags, mdmg, res["style"] if res else None)
         if res:
-            cls = gamebuild.STYLE_CLASS.get(res["style"], cls)
             core_ids = list(res["build"].get("items") or [])[:3]
             options = [i for i in res["build"].get("items") or [] if i not in core_ids] + options
         if not core_ids and not res:

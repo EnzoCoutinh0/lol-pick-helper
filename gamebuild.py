@@ -224,14 +224,34 @@ def needs(enemies, prof_of, me):
     return out
 
 
+def item_class(tags, dmg, style=None):
+    """Classe usada para escolher itens: a do estilo da build, senão a do campeão, sempre no tipo de dano dele.
+
+    Akali, Evelynn, Katarina, Diana e Ekko são assassinos de dano mágico: os itens são de mago, nunca os de
+    assassino (letalidade), que davam uma build de Akali AD."""
+    if style in STYLE_CLASS:
+        return STYLE_CLASS[style]
+    tags = list(tags or [])
+    cls = next((t for t in tags if t in NEED_ITEMS["mr"]), "Fighter")
+    if dmg == "AP" and cls in ("Assassin", "Fighter", "Marksman"):
+        return "Mage"
+    if dmg == "AD" and cls == "Mage":
+        return next((t for t in tags if t in ("Assassin", "Fighter", "Marksman")), "Fighter")
+    return cls
+
+
+CLASS_DMG = {"Marksman": "AD", "Fighter": "AD", "Assassin": "AD", "Mage": "AP"}
+
+
 def _fits(it, cls):
     """O item serve para a classe (não dá AP para quem bate com ataque e vice-versa)?"""
     s = (it or {}).get("stats") or {}
     if not s:
         return True
-    if cls in ("Marksman", "Fighter", "Assassin") and s.get("ap") and not s.get("ad"):
+    dmg = CLASS_DMG.get(cls)
+    if dmg == "AD" and s.get("ap") and not s.get("ad"):
         return False
-    if cls == "Mage" and (s.get("ad") or s.get("crit")) and not s.get("ap"):
+    if dmg == "AP" and (s.get("ad") or s.get("crit") or s.get("lethality")) and not s.get("ap"):
         return False
     return True
 
@@ -261,7 +281,8 @@ def adapt_items(core_ids, options, need_list, cls, db, max_swaps=2, size=6):
     def ok(i):
         it = db.get(i)
         return (not db or it is not None) and "Boots" not in ((it or {}).get("tags") or []) and _fits(it, cls)
-    path = [{"id": i, "swap": None} for i in core_ids[:3] if ok(i)]
+    # os itens principais vêm das builds que vencem com o campeão: ficam sempre (só confere que existem)
+    path = [{"id": i, "swap": None} for i in core_ids[:3] if not db or i in db]
     have = {p["id"] for p in path}
     swaps = 0
     for need, _w, why in need_list:
