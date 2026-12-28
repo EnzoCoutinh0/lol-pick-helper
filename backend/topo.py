@@ -10,23 +10,23 @@ HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
 
 
 def tipo_da_janela(titulo, classe):
-    """"jogo" (a partida), "cliente" (o cliente do LoL) ou "outro"."""
+    """"jogo" (a partida) ou "outro" (navegador, cliente do LoL e o resto)."""
     if classe == "RiotWindowClass" or titulo.startswith("League of Legends (TM)"):
         return "jogo"
-    return "cliente" if classe == "RCLIENT" and titulo == "League of Legends" else "outro"
+    return "outro"
 
 
 def querem_topo(frente, principal_fixa):
     """
     Quem deve ficar por cima, dada a janela em primeiro plano: (janelinhas, janela principal).
-    frente: "jogo", "cliente", "principal", "janelinha", "outro" ou None (o Windows está trocando de janela).
+    frente: "jogo", "principal", "janelinha", "outro" ou None (o Windows está trocando de janela).
     None na resposta = deixa como está.
     """
     if frente is None or frente == "janelinha":  # você clicou na própria janelinha: ela não pode sumir
         return None, None if principal_fixa else False
     if frente == "principal":
         return False, None if principal_fixa else False
-    return frente == "jogo", principal_fixa and frente in ("jogo", "cliente")
+    return frente == "jogo", principal_fixa and frente == "jogo"
 
 
 def _user32():

@@ -73,7 +73,7 @@ class PaginasMixin:
                 "settings": {
                     "weights": self._cfg.get("weights", {}),
                     "install_dir": self._cfg.get("install_dir", ""),
-                    "always_on_top": bool(self._cfg.get("always_on_top", True)),
+                    "always_on_top": bool(self._cfg.get("always_on_top", False)),
                     "assist_auto": bool(self._cfg.get("assist_auto", True)),
                 },
                 # a chave da Riot nunca vai para a página: só se existe
@@ -171,7 +171,7 @@ class PaginasMixin:
             self._cfg["weights"] = {"comfort": max(0.0, float(w.get("comfort", 1.0))),
                                    "matchup": max(0.0, float(w.get("matchup", 1.0)))}
             self._cfg["install_dir"] = str(settings.get("install_dir", "")).strip()
-            self._cfg["always_on_top"] = bool(settings.get("always_on_top", True))
+            self._cfg["always_on_top"] = bool(settings.get("always_on_top", False))
             self._save()
         return True  # quem põe a janela por cima do jogo (ou tira) é a vigia de backend/topo.py
 

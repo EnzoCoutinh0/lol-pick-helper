@@ -1,3 +1,9 @@
+## Novidades da versão 6.2.5
+
+- O programa não cobre mais a janela do LoL sozinho:
+  - A opção "Manter a janela por cima do jogo" vinha ligada nas versões antigas e continuava salva. Ela foi desligada uma vez para todos. Quem quiser usar pode ligar de novo nas Configurações.
+  - Na seleção de campeões, o programa agora só pisca na barra de tarefas em vez de abrir por cima do cliente. Para voltar ao jeito antigo, ligue nas Configurações a opção de trazer a janela para a frente.
+
 ## Novidades da versão 6.2.4
 
 - Corrigida a janelinha da partida, que com um monitor só abria escondida atrás do jogo e parecia ter fechado. Agora ela aparece por cima do jogo e não tira o jogo da frente. Vale também para a janela do TFT.
