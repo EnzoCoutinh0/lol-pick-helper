@@ -103,7 +103,7 @@ class EventosMixin:
                 if data and not self._session:
                     self._prefetch(urgent_pos=data.get("position") or None)
                     self._last_game = None
-                    if self._cfg.get("focus_on_select", True):
+                    if self._cfg.get("focus_on_select", False):
                         threading.Thread(target=self._bring_front, daemon=True).start()
                 if not data and self._session:
                     self._close_draft()
@@ -120,8 +120,10 @@ class EventosMixin:
                 elif data and data.get("mode") != "arena":
                     self._arena_last = None
             elif kind == "phase":
-                if data == "ChampSelect" and self._phase != "ChampSelect" and self._cfg.get("focus_on_select", True):
-                    threading.Thread(target=self._bring_front, daemon=True).start()  # fora da trava geral
+                if data == "ChampSelect" and self._phase != "ChampSelect":
+                    # sem a opção ligada só pisca na barra de tarefas: não cobre o cliente do LoL
+                    abrir = self._bring_front if self._cfg.get("focus_on_select", False) else self._piscar_barra
+                    threading.Thread(target=abrir, daemon=True).start()  # fora da trava geral
                 if data in ("GameStart", "InProgress"):
                     self._commit_draft()
                 if data == "ReadyCheck" and self._phase != "ReadyCheck" and self._cfg.get("notify_ready", True):
@@ -187,7 +189,7 @@ class EventosMixin:
         """Mostra os aprimoramentos e itens prismáticos do campeão na tela de Arena do programa."""
         n = (getattr(self, "_arena_focus", None) or {}).get("n", 0) + 1
         self._arena_focus = {"champ": self._canon(champ), "n": n}
-        if self._cfg.get("focus_on_select", True):
+        if self._cfg.get("focus_on_select", False):
             self._bring_front()
         return True
 
@@ -200,6 +202,10 @@ class EventosMixin:
             win.evaluate_js("window.onReadyCheck && window.onReadyCheck()")
         except Exception:  # noqa: BLE001 - janela fechando
             core.log_swallowed()
+        self._piscar_barra()
+
+    def _piscar_barra(self):
+        """Pisca o programa na barra de tarefas até você clicar nele, sem trazer a janela para a frente."""
         if os.name != "nt":
             return
         try:

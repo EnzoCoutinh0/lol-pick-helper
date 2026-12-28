@@ -3,7 +3,7 @@
 async function renderPrefs(){
   const P=await api("prefs_get");
   $("pStartWin").checked=P.startWithWindows; $("pStartWin").disabled=!P.startAvailable;
-  $("pStartWinNote").textContent=P.startAvailable?"Ele abre minimizado e aparece sozinho quando a seleção de campeões começa.":"Só funciona na versão instalada do programa.";
+  $("pStartWinNote").textContent=P.startAvailable?"Ele abre minimizado e pisca na barra de tarefas quando a seleção de campeões começa.":"Só funciona na versão instalada do programa.";
   $("pStartMin").checked=P.startMinimized; $("pFocus").checked=P.focusOnSelect; $("pReady").checked=P.notifyReady; $("pStreamer").checked=P.streamer; setStreamer(P.streamer); $("pUpdNotify").checked=P.updateNotify;
   const views=[...document.querySelectorAll(".nav[data-view]")].map(b=>[b.dataset.view,(b.querySelector(".tip")||{}).textContent||b.dataset.view]);
   $("pStartView").innerHTML=views.map(([k,l])=>`<option value="${k}" ${k===P.startView?"selected":""}>${esc(l)}</option>`).join("");

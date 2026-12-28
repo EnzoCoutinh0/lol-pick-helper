@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 
 APP_NAME = "LoL Pick Helper"
-APP_VERSION = "6.2.4"
+APP_VERSION = "6.2.5"
 SITE_URL = "https://enzocoutinh0.github.io/lol-pick-helper"  # site do programa (GitHub Pages)
 UPDATE_REPO = "EnzoCoutinh0/lol-pick-helper"  # onde as versões novas são publicadas
 
@@ -225,6 +225,10 @@ def load_config():
     cfg.setdefault("riot_id", "")
     cfg.setdefault("stats_source", "opgg")
     cfg.setdefault("auto_pool", True)
+    if not cfg.get("migrated_625"):
+        # a opção vinha ligada nas versões antigas e ficou salva sem ninguém ter escolhido: cobria o LoL
+        cfg["always_on_top"] = False
+        cfg["migrated_625"] = True
     if not cfg.get("migrated_35"):
         # sem chave da Riot a fonte "Riot" não baixa nada: volta para o OP.GG e liga a lista automática
         if cfg.get("stats_source") == "riot" and not cfg.get("api_key"):

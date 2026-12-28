@@ -4,16 +4,15 @@ import pytest
 from backend import topo
 
 
-def test_reconhece_o_jogo_e_o_cliente():
+def test_reconhece_o_jogo():
     assert topo.tipo_da_janela("League of Legends (TM) Client", "RiotWindowClass") == "jogo"
-    assert topo.tipo_da_janela("League of Legends", "RCLIENT") == "cliente"
+    assert topo.tipo_da_janela("League of Legends", "RCLIENT") == "outro"  # o cliente nunca é coberto
     assert topo.tipo_da_janela("League of Legends - YouTube", "Chrome_WidgetWin_1") == "outro"
 
 
 @pytest.mark.parametrize("frente, fixa, esperado", [
     ("jogo", False, (True, False)),
     ("jogo", True, (True, True)),
-    ("cliente", True, (False, True)),
     ("outro", True, (False, False)),       # navegador: nada fica por cima, nem com a opção ligada
     ("outro", False, (False, False)),
     ("principal", True, (False, None)),
@@ -70,3 +69,35 @@ def test_minimizar_nao_estraga_a_posicao_salva():
 def test_posicao_salva_incompleta():
     assert topo.posicao_salva({}) is None
     assert topo.posicao_salva({"x": "a", "y": 1}) is None
+
+
+def test_por_cima_do_jogo_herdado_e_desligado_uma_vez(tmp_path, monkeypatch):
+    import json
+
+    import core
+    caminho = tmp_path / "config.json"
+    caminho.write_text(json.dumps({"always_on_top": True, "pool": {}}), encoding="utf-8")
+    monkeypatch.setattr(core, "config_path", lambda: str(caminho))
+    cfg = core.load_config()
+    assert cfg["always_on_top"] is False
+    cfg["always_on_top"] = True  # ligado de propósito depois: continua ligado
+    caminho.write_text(json.dumps(cfg), encoding="utf-8")
+    assert core.load_config()["always_on_top"] is True
+
+
+@pytest.mark.parametrize("ligada, esperado", [(False, "pisca"), (True, "abre")])
+def test_selecao_so_abre_por_cima_se_voce_pediu(monkeypatch, ligada, esperado):
+    import threading
+
+    from backend import eventos
+    feito = []
+
+    class Thread:
+        def __init__(self, target, daemon=None, args=()):
+            self.start = target
+    monkeypatch.setattr(eventos.threading, "Thread", Thread)
+    b = eventos.EventosMixin()
+    b._lock, b._phase, b._cfg = threading.RLock(), None, {"focus_on_select": ligada}
+    b._bring_front, b._piscar_barra = lambda: feito.append("abre"), lambda: feito.append("pisca")
+    b._handle_event("phase", "ChampSelect")
+    assert feito == [esperado]

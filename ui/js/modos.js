@@ -299,7 +299,7 @@ function waitingHtml(){
       ${postGameHtml(lg)}</div></div>` : "";
   return `<div class="view-head"><div></div><div class="status-line">${esc(S.state?S.state.status.text:"")}</div></div>
     <div class="waiting">${last}<div class="orb" aria-hidden="true">${crestSvg("cw")}</div>${meHtml()}<h2>Esperando a seleção de campeões</h2>
-    <p>Deixe esta janela aberta. Quando a seleção começar, ela vem para a frente e mostra o melhor campeão da sua lista contra o time inimigo. Enquanto isso, clique num campeão para ver a história, a região, as relações e quem joga com ele.</p>
+    <p>Deixe esta janela aberta. Quando a seleção começar, ela pisca na barra de tarefas e mostra o melhor campeão da sua lista contra o time inimigo. Enquanto isso, clique num campeão para ver a história, a região, as relações e quem joga com ele.</p>
     <div class="btns"><button class="btn primary" onclick="openDraftSim()">Simular uma seleção</button></div>
     ${groups || `<p>Sua lista está vazia.</p><button class="btn primary" onclick="show('pool')">Adicionar campeões</button>`}</div>`;
 }

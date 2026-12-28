@@ -85,7 +85,7 @@ class PreferenciasMixin:
             except OSError:
                 on = False
         return {"startWithWindows": on, "startAvailable": bool(self._startup_cmd()) and os.name == "nt",
-                "focusOnSelect": self._cfg.get("focus_on_select", True), "notifyReady": self._cfg.get("notify_ready", True), "streamer": bool(self._cfg.get("streamer")), "startView": self._cfg.get("start_view", "live"),
+                "focusOnSelect": self._cfg.get("focus_on_select", False), "notifyReady": self._cfg.get("notify_ready", True), "streamer": bool(self._cfg.get("streamer")), "startView": self._cfg.get("start_view", "live"),
                 "updateNotify": self._cfg.get("update_notify", True), "startMinimized": self._cfg.get("start_minimized", False),
                 "hotkey": self._cfg.get("hotkey", "Ctrl+Shift+L"), "hotkeyOn": self._cfg.get("hotkey_on", True),
                 "hotkeyError": getattr(self, "_hk_error", None),
