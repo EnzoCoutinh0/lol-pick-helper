@@ -165,7 +165,7 @@ def choose(champ, builds, ctx):
             "enemies": ctx["enemies_known"]}
 
 
-# ---- itens para o time inimigo ---------------------------------------------------------------------------
+# itens para o time inimigo
 # Vale para qualquer campeão: mantém os itens principais (o que faz o campeão funcionar) e troca os itens
 # seguintes pelo que o time inimigo pede (corte de cura, resistência mágica, armadura, penetração...).
 

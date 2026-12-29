@@ -88,12 +88,10 @@ def _friendly(msg):
     return FRIENDLY.get(str(msg).strip().lower(), f"OP.GG: {msg}")
 
 
-# --------------------------------------------------------------------------
 # Formato compacto do OP.GG
 #   class Counter: champion_id,champion_name,play,win
 #   ...
 #   Raiz(Data([Counter(800,"Mel",36208,17195), ...]))
-# --------------------------------------------------------------------------
 class _Parser:
     def __init__(self, text, classes):
         self.s, self.i, self.classes = text, 0, classes
@@ -198,9 +196,7 @@ def opgg_name(english_name):
     return "_".join(cleaned.upper().split())
 
 
-# --------------------------------------------------------------------------
 # Cliente do protocolo (JSON-RPC por HTTP)
-# --------------------------------------------------------------------------
 class Client:
     def __init__(self, endpoint=ENDPOINT, timeout=25, send_client_app=True):
         self.endpoint = endpoint
@@ -286,9 +282,7 @@ class Client:
         raise OPGGError("Não consegui falar com o OP.GG.")
 
 
-# --------------------------------------------------------------------------
 # Provedor com cache e busca em segundo plano
-# --------------------------------------------------------------------------
 class Provider:
     def __init__(self, on_update=None, client=None, cache_path=None):
         self.client = client or Client()
@@ -306,7 +300,7 @@ class Provider:
         self._compare_cache = {}
         self._compare_client = None
 
-    # ---- cache --------------------------------------------------------------
+    # cache
     def _load(self):
         try:
             with open(self.cache_path, encoding="utf-8") as f:
@@ -343,7 +337,7 @@ class Provider:
             for v in self.cache["matchups"].values():
                 v["t"] = 0
 
-    # ---- pedidos ------------------------------------------------------------
+    # pedidos
     def want(self, champ_ids_by_pos, riot_id="", region="br1", urgent=False):
         """
         champ_ids_by_pos: {"middle": [103, 90], ...} (posições no formato do programa)
@@ -429,7 +423,7 @@ class Provider:
                     core.log_swallowed()
             time.sleep(0.25)  # sem pressa: o servidor é compartilhado
 
-    # ---- buscas -------------------------------------------------------------
+    # buscas
     def _fetch_champions(self):
         d = self.client.call("lol_list_champions", {
             "lang": "en_US", "desired_output_fields": ["data.champions[].{champion_id,key,name}"]})
@@ -614,7 +608,7 @@ class Provider:
                 if t not in self._tasks[1:]:
                     self._tasks.append(t)  # o resto depois dos matchups mais urgentes
 
-    # ---- seus dados ---------------------------------------------------------
+    # seus dados
     def my_games(self, riot_key=None):
         with self._lock:
             g = self.cache["games"]
@@ -849,7 +843,7 @@ class Provider:
             "base": entry.get("win_rate"),
         }
 
-    # ---- comparar dois campeões ---------------------------------------------
+    # comparar dois campeões
     @staticmethod
     def _skill_priority(order):
         """Ordem de maximizar as habilidades a partir da sequência mais usada."""
@@ -1184,7 +1178,7 @@ class Provider:
         self._compare_cache[key] = (time.time(), result)
         return result
 
-    # ---- leitura ------------------------------------------------------------
+    # leitura
     def status(self):
         with self._lock:
             mu = {k: v for k, v in self.cache["matchups"].items() if not v.get("missing")}
@@ -1246,7 +1240,7 @@ class Provider:
         scored.sort(key=lambda r: -r[1])
         return scored[:limit]
 
-    # ---- ARAM / ARAM: Caos ---------------------------------------------------
+    # ARAM / ARAM: Caos
     def lane_counters(self, opp_id, pos, exclude=(), n=6, min_games=120):
         """Campeões que mais vencem o oponente de rota (dados globais do OP.GG).
         Devolve (lista, carregando): [(campeão_id, taxa_de_vitória_contra, jogos)]."""
@@ -1370,7 +1364,7 @@ class Provider:
         self._compare_cache[key] = (time.time(), result)
         return result
 
-    # ---- Arena (MetaBot.GG) ---------------------------------------------------
+    # Arena (MetaBot.GG)
     METABOT = "https://metabot.gg/api/mcp"
 
     def arena_meta(self):
@@ -1489,7 +1483,7 @@ class Provider:
         self._compare_cache[(mode,)] = (time.time(), result)
         return result
 
-    # ---- TFT ------------------------------------------------------------------
+    # TFT
     def _tft_client(self):
         if self._compare_client is None:
             self._compare_client = Client(endpoint=self.client.endpoint)

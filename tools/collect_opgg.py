@@ -103,7 +103,7 @@ class Polite:
             return None
 
 
-# ------------------------------------------------------------------ estilos de build
+# estilos de build
 def item_table(version):
     """id -> características do item do Summoner's Rift, tiradas dos atributos e da descrição oficial."""
     data = get_json(f"{DD}/cdn/{version}/data/en_US/item.json")["data"]
@@ -131,8 +131,6 @@ def item_table(version):
                    or ("ManaRegen" in tags and "Base Mana Regen" in desc and ap and gold <= 2300),
         }
     return out
-
-
 
 
 def style_of(items, table):
@@ -316,7 +314,7 @@ def player_signatures(state, champ, table, min_games=6, top=6):
     return out[:top * 4]
 
 
-# ------------------------------------------------------------------ TFT: Duplas e meta por set
+# TFT: Duplas e meta por set
 def comp_key(summary):
     """Assinatura da comp: os 2 traits mais altos (por nível e unidades)."""
     tr = [t for t in summary.get("traits") or [] if (t.get("tierCurrent") or 0) > 0 and (t.get("numUnits") or 0) >= 2]
@@ -430,7 +428,7 @@ def tft_comps(state, queue, min_games):
     return out
 
 
-# ------------------------------------------------------------------ TFT: arquivo dos sets
+# TFT: arquivo dos sets
 def _icon(version, path):
     p = str(path or "").lower()
     if not p:
@@ -529,7 +527,7 @@ def archive_current_meta(archive, api):
     return n
 
 
-# ------------------------------------------------------------------ principal
+# principal
 def main():
     out_dir = os.environ.get("OUT_DIR") or "docs/data"
     state_path = os.environ.get("STATE") or ".collector/opgg_state.json"

@@ -1,5 +1,5 @@
 /* Histórico, tela do jogador, itens, exportar PDF, perfil do campeão, análise e notas do patch. */
-/* ---------- histórico: abas ---------- */
+/* histórico: abas */
 $("histTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-ht]"); if(!b) return;
   document.querySelectorAll("#histTabs button").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
   document.querySelectorAll("#v-history [data-tab]").forEach(d=>d.hidden = d.dataset.tab!==b.dataset.ht);
@@ -76,7 +76,7 @@ $("friendGo").addEventListener("click", async ()=>{
     <div class="panel"><h2>Campeões mais jogados de ${esc(r.friend)}</h2>${r.rows.map(row).join("")}</div>`;
 });
 
-/* ---------- tela do jogador ---------- */
+/* tela do jogador */
 async function renderPlayer(){
   const box=$("playerOut"); if(!box) return;
   const r=await api("player_overview"); if(!r||!r.ok){ box.innerHTML='<p class="rp-sub">Não consegui montar o resumo.</p>'; return; }
@@ -121,7 +121,7 @@ async function renderPlayer(){
   renderCalendar();
 }
 
-/* ---------- biblioteca de itens e comparador de builds ---------- */
+/* biblioteca de itens e comparador de builds */
 S.it={q:"",tag:"",sel:null,A:[],B:[],data:null};
 const ISTAT=[["ad","Dano de ataque"],["ap","Poder de habilidade"],["hp","Vida"],["armor","Armadura"],["mr","Resistência mágica"],["as","Velocidade de ataque","%"],["crit","Chance de crítico","%"],["critdmg","Dano crítico","%"],["haste","Aceleração de habilidade"],["lethality","Letalidade"],["armorpen","Penetração de armadura","%"],["magicpen","Penetração mágica"],["mana","Mana"],["ms","Velocidade de movimento"],["lifesteal","Roubo de vida","%"],["omnivamp","Omnivampirismo","%"],["heal","Cura e escudo","%"],["tenacity","Tenacidade","%"]];
 const ITAGS=[["ad","Dano de ataque"],["ap","Poder de habilidade"],["hp","Vida"],["armor","Armadura"],["mr","Resist. mágica"],["as","Vel. de ataque"],["crit","Crítico"],["haste","Aceleração"],["lethality","Letalidade/Pen."],["ms","Movimento"]];
@@ -296,7 +296,7 @@ function buildCompare(){
     <p class="rp-sub">Conta com um campeão genérico no nível 11 e sem efeitos passivos dos itens. Serve para entender o que cada atributo faz: armadura e resistência mágica multiplicam a vida, letalidade e penetração ignoram parte da resistência do alvo, crítico multiplica o ataque.</p></div>`;
 }
 
-/* ---------- tracker do TFT ---------- */
+/* tracker do TFT */
 async function loadTftHist(refresh){
   const box=$("tftHist"); if(!box) return;
   const r=await api("tft_history", !!refresh); S.tftH=r;
@@ -314,7 +314,7 @@ async function loadTftHist(refresh){
     <h4>Últimas partidas</h4><div class="tfth-l">${r.last.map(g=>`<div class="tg"><b class="pl ${pc(g.place)}">${g.place}º</b><div><span>${g.traits.map(t=>`${esc(t.name)} ${t.n}`).join(" · ")}</span><small>${g.units.map(u=>esc(u.name)+(u.stars>1?" "+"★".repeat(u.stars):"")).join(", ")}</small>${g.augments.length?`<small class="tg-aug">Aprimoramentos: ${g.augments.map(esc).join(", ")}</small>`:""}</div></div>`).join("")}</div>`;
   if(r.syncing) setTimeout(()=>{ if(S.view==="tft") loadTftHist(); },2500);
 }
-/* ---------- meta por elo ---------- */
+/* meta por elo */
 async function loadTierMeta(pos){
   const box=$("tierMeta"); if(!box) return; box.querySelector(".tm-out").innerHTML='<p class="rp-sub"><span class="spin"></span> Buscando os 10 campeões mais jogados da rota em três elos no OP.GG (leva alguns segundos)…</p>';
   box.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed", String(b.getAttribute("onclick").includes("'"+pos+"'"))));
@@ -326,7 +326,7 @@ async function loadTierMeta(pos){
     <p class="rp-sub">Taxa de vitória nas partidas ranqueadas de cada faixa de elo, entre os 10 campeões mais jogados da rota (OP.GG).</p>`;
 }
 
-/* ---------- exportar PDF: documento limpo, só com o conteúdo escolhido ---------- */
+/* exportar PDF: documento limpo, só com o conteúdo escolhido */
 function printSection(id, title){
   const src=$(id); if(!src){ toast("Nada para exportar ainda.",true); return; }
   const clone=src.cloneNode(true);
@@ -364,7 +364,6 @@ function printSection(id, title){
   if(link&&!link.sheet) waits.push(link);
   if(!waits.length) setTimeout(go,150); else { let n=waits.length; const done=()=>{ if(--n<=0) setTimeout(go,50); }; waits.forEach(i=>{ i.onload=i.onerror=done; }); setTimeout(go,2500); }
 }
-
 
 
 /* ícones das habilidades e combos com imagem */
@@ -450,7 +449,7 @@ async function renderRunes(){
   box.querySelectorAll("[data-rtree]").forEach(b=>b.onclick=()=>{ S.rn.tree=+b.dataset.rtree; S.rn.sel=null; renderRunes(); });
   box.querySelectorAll("[data-rune]").forEach(b=>b.onclick=()=>{ S.rn.sel=+b.dataset.rune; renderRunes(); });
 }
-/* ---------- perfil do campeão: história, relações e vídeos ---------- */
+/* perfil do campeão: história, relações e vídeos */
 /* vídeo do YouTube dentro do app */
 function ytId(u){ const m=/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{6,})/.exec(String(u||"")); return m?m[1]:null; }
 function openVideo(url, title){
@@ -556,7 +555,7 @@ async function chShow(name, tries=0){
   box.querySelectorAll("[data-prof]").forEach(b=>b.onclick=()=>{ S.ch.sel=b.dataset.prof; S.ch.q=""; S.ch.reg=""; S.ch.sp=""; S.ch.role=""; renderChamps(); $("v-champs").scrollTop=0; });
   if(!r.lore && tries<6) setTimeout(()=>{ if(S.ch.sel===name) chShow(name, tries+1); }, 4000);
 }
-/* ---------- análise das partidas ---------- */
+/* análise das partidas */
 S.an={sel:null,cache:{}};
 async function renderAnalysis(){
   const box=$("anOut"); if(!box) return;
@@ -610,7 +609,7 @@ async function showMatch(gid){
 document.addEventListener("click",e=>{ const g=e.target.closest(".an-g"); if(g) showMatch(g.dataset.gid); });
 function openReport(gid){ show("history"); S.an.sel=gid; const b=document.querySelector('#histTabs [data-ht="an"]'); if(b) b.click(); }
 
-/* ---------- notas oficiais do patch: leitura do HTML ---------- */
+/* notas oficiais do patch: leitura do HTML */
 const PN_LOWER_BETTER=/recarga|custo|cooldown|tempo de conjura|tempo de canaliza|tempo de reapar|penalidade|redu[cç][aã]o de velocidade do pr[oó]prio|atraso/i;
 function pnNums(t){ return (String(t).replace(/\(.*?\)/g," ").match(/\d+(?:[.\d]*\d)?(?:,\d+)?/g)||[]).map(x=>parseFloat(x.replace(/\.(?=\d{3}\b)/g,"").replace(",","."))).filter(x=>!isNaN(x)); }
 function pnRatios(t){ return (String(t).match(/\d+(?:,\d+)?%\s*d[oa]s?\s+[A-Za-zÀ-ú]+/g)||[]).map(x=>parseFloat(x.replace(",","."))); }
@@ -708,7 +707,7 @@ function parsePatchHtml(html){
 }
 
 const fmtv=x=>x==null?"":String(x).replace(/\./g,",");
-/* ---------- notas do patch (tela) ---------- */
+/* notas do patch (tela) */
 S.ph={sel:null,tab:"resumo",q:"",idx:null,notes:{},open:{}};
 const PN_TABS=[["resumo","Resumo"],["champions","Campeões"],["items","Itens"],["runes","Runas"],["modes","Modos de jogo"],["systems","Sistemas"],["skins","Skins"],["bugs","Correções"]];
 const PN_V={buff:"Melhorou",nerf:"Piorou",ajuste:"Ajuste"};
@@ -831,7 +830,7 @@ $("fxSeg").addEventListener("click", async e => { const b=e.target.closest("[dat
   S.fx=b.dataset.fx; setFxLevel(S.fx); document.querySelectorAll("#fxSeg button").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
   await api("set_fx", S.fx); toast(S.fx==="lite"?"Efeitos leves ativados.":"Efeitos completos ativados."); });
 
-/* ---------- galeria de skins: arte de cada skin e o vídeo do Skin Spotlights ---------- */
+/* galeria de skins: arte de cada skin e o vídeo do Skin Spotlights */
 async function openSkinGallery(champ){
   let d=$("skinGal"); if(d) d.remove();
   d=document.createElement("div"); d.id="skinGal"; d.className="prof-dlg"; d.setAttribute("role","dialog"); d.setAttribute("aria-modal","true");
@@ -861,7 +860,7 @@ async function openSkinGallery(champ){
   show(0);
 }
 
-/* ---------- calendário de dias jogados ---------- */
+/* calendário de dias jogados */
 const WD=["segunda","terça","quarta","quinta","sexta","sábado","domingo"];
 async function renderCalendar(){
   const box=$("plCal"); if(!box) return;

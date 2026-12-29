@@ -1,5 +1,5 @@
 /* Dados vindos do programa e a tela de seleção de campeões. */
-/* ---------------- dados ---------------- */
+/* dados */
 async function loadChamps(){
   const r = await api("get_champions");
   S.ddVer = r.version; S.champs = r.champions; S.byNorm = {};
@@ -64,7 +64,7 @@ function renderStatus(){
   c.className="conn "+(st.level||"warn"); c.title=st.text;
 }
 
-/* ---------------- seleção ---------------- */
+/* seleção */
 function renderLive(){
   const L = S.state.live;
   const key = JSON.stringify([L, S.focus, S.state.status.text, S.state.pool, S.state.lastGame, L?null:S.state.me, L?null:S.state.patchMine]);
@@ -216,7 +216,7 @@ function laneCountersHtml(L){
   return html;
 }
 
-/* ---------- seu grupo (duo/squad): campeão e runas para os amigos que caíram no seu time ---------- */
+/* seu grupo (duo/squad): campeão e runas para os amigos que caíram no seu time */
 function friendsHtml(L){
   const F=L.friends||[]; if(!F.length) return "";
   S.frFocus=S.frFocus||{};

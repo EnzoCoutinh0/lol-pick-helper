@@ -15,7 +15,7 @@ import sources
 
 
 class TftMixin:
-    # ---- TFT: dados do set e montador de comps -----------------------------
+    # TFT: dados do set e montador de comps
     def tft_set(self):
         """Unidades e traits do set atual (para explorar e montar comps)."""
         try:
@@ -54,7 +54,7 @@ class TftMixin:
             return {"ok": True, "loading": True, "set": n}
         return {"ok": True, "loading": False, **have}
 
-    # ---- builds por estilo (AD, AP, tanque...), do coletor do projeto -----------------
+    # builds por estilo (AD, AP, tanque...), do coletor do projeto
     STYLE_POS = {"top": "top", "jungle": "jungle", "mid": "middle", "adc": "bottom", "support": "utility"}
 
     def build_styles(self, champ, pos=None):
@@ -194,7 +194,7 @@ class TftMixin:
         return {"ok": True, "rows": rows[:limit] if want is None else sorted(rows, key=lambda r: (r["rank"], r["region"])),
                 "updated": d.get("updated"), "patch": d.get("patch")}
 
-    # ---- TFT: sets antigos e Duplas (coletados pelo projeto, publicados no site) --------
+    # TFT: sets antigos e Duplas (coletados pelo projeto, publicados no site)
     SET_NAMES = {"2": "Rise of the Elements", "3": "Galaxies", "3.5": "Return to the Stars", "4": "Fates",
                  "4.5": "Festival of Beasts", "5": "Reckoning", "5.5": "Dawn of Heroes", "6": "Gizmos & Gadgets",
                  "6.5": "Neon Nights", "7": "Dragonlands", "7.5": "Uncharted Realms", "8": "Monsters Attack!",
@@ -319,7 +319,7 @@ class TftMixin:
         except (opgg.OPGGError, urllib.error.URLError, OSError, ValueError) as e:
             return {"ok": False, "msg": f"Não consegui buscar os itens ({e})."}
 
-    # ---- TFT: janela por cima do jogo e leitura da loja -------------------
+    # TFT: janela por cima do jogo e leitura da loja
     def _tft_deck(self):
         deck_id = self._cfg.get("tft_deck")
         hit = self._opgg._compare_cache.get(("tft",))

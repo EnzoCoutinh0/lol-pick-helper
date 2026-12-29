@@ -1,5 +1,5 @@
 /* TFT: comps, explorar, montar e Duplas. */
-/* ---------------- TFT ---------------- */
+/* TFT */
 S.tft=null; S.tftTier="all"; S.tftOpen={}; S.tftPhase={};
 const TFTIMG = () => `${(S.state&&S.state.imgBase)?S.state.imgBase+"/tftimg":"https://c-tft-api.op.gg/img"}/set/${(S.tft&&S.tft.set)||19}`;
 const tftCore = k => String(k).replace(/^DA_\d+_/,"").replace(/^DA_|^TFT\d+_/,"").replace(/\d+/g,"").replace(/^_+|_+$/g,"").replace(/__+/g,"_");
@@ -105,8 +105,7 @@ $("tftReload").addEventListener("click", ()=>loadTft(true));
 $("tftOverlay").addEventListener("click", ()=>api("open_tft_overlay"));
 
 
-
-/* ---------- TFT: explorar e montar comps ---------- */
+/* TFT: explorar e montar comps */
 S.tset=null; S.tftTab="meta"; S.tExp={q:"",traits:[],src:"all"}; S.tb={id:null,name:"",units:[],augments:[]}; S.tbSel=null; S.tbPick="units"; S.tbF={q:"",cost:0,trait:""}; S.taug=null; S.tSaved=null;
 const tsUnit = k => S.tset && S.tset._u ? S.tset._u[k] : null;
 function tsTrait(k){ return S.tset && S.tset._t ? S.tset._t[k] : null; }
@@ -195,7 +194,7 @@ async function setPicker(){
   el.querySelector("select").addEventListener("change",async e=>{ S.tftSetSel=e.target.value||null; S.tset=null; S.tExp.traits=[]; S.tb={id:null,name:"",units:[],augments:[]}; S.tbSel=null;
     box.innerHTML=`<p class="note"><span class="spin"></span>Carregando o set…</p>`; await ensureTset(); renderTftTab(); });
 }
-/* ---------- TFT: Duplas ---------- */
+/* TFT: Duplas */
 async function renderDoubles(){
   $("tftTier").style.display="none"; $("tftSort").style.display="none";
   const out=$("tftOut");

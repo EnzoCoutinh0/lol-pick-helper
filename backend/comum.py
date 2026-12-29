@@ -354,7 +354,6 @@ def palette_from_image(data):
     }
 
 
-
 ITEM_STAT_KEYS = [  # (chave, como aparece na descrição em pt-BR)
     ("ad", "dano de ataque"), ("ap", "poder de habilidade"), ("critdmg", "dano de acerto crítico"), ("hp", "vida"), ("armor", "armadura"),
     ("mr", "resistência mágica"), ("as", "velocidade de ataque"), ("crit", "chance de acerto crítico"),

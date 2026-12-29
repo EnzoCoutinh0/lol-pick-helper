@@ -1,5 +1,5 @@
 /* Seus campeões, matchups, seletor de campeões, runas e feitiços. */
-/* ---------------- seus campeões ---------------- */
+/* seus campeões */
 let acctKey="";
 function agoText(t){ if(!t) return ""; const m=Math.max(1,Math.round((Date.now()/1000-t)/60)); return m<60?`há ${m} min`:`há ${Math.round(m/60)} h`; }
 function renderAcct(){
@@ -90,7 +90,7 @@ async function setComfort(champ, n){ await api("set_pool", S.poolPos, champ, n, 
 async function removePool(champ){ await api("remove_pool", S.poolPos, champ); toast(`${champ} removido.`); refreshSoon(); }
 function refreshSoon(){ S.lastPoolKey=""; S.lastLiveKey=""; }
 
-/* ---------------- gaveta de matchups ---------------- */
+/* gaveta de matchups */
 async function loadInsights(champ){
   try{ S.insights = await api("champ_insights", champ, S.poolPos); }catch(e){ S.insights=null; }
   if(S.drawerChamp===champ) renderDrawer(true);
@@ -137,7 +137,7 @@ function renderDrawer(force){
 const fmtAdj = v => v>0?"+"+v:v<0?"−"+Math.abs(v):"0";
 async function setMu(me, enemy, v){ await api("set_matchup", me, enemy, v); drawerKey=""; refreshSoon(); setTimeout(()=>renderDrawer(true),150); }
 
-/* ---------------- seletor de campeões ---------------- */
+/* seletor de campeões */
 let pickCb=null, pickBlocked=[], pickRole="";
 const ROLE_ICON={top:'<path d="M4 4h12l-4 4H8v4l-4 4z"/><path d="M20 20H8l4-4h4v-4l4-4z" opacity=".45"/>',
   jungle:'<path d="M12 3c-1 4-4 5-4 9a4 4 0 0 0 8 0c0-4-3-5-4-9z"/><path d="M5 6c2 2 2 5 1 8M19 6c-2 2-2 5-1 8" fill="none" stroke="currentColor" stroke-width="1.6"/>',
@@ -171,7 +171,7 @@ $("pickerGrid").addEventListener("click", e=>{ const b=e.target.closest(".pick")
 $("scrim").addEventListener("click", ()=>{ if($("picker").classList.contains("on")) closePicker(); else closeDrawer(); });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ if($("picker").classList.contains("on")) closePicker(); else if(S.drawerChamp) closeDrawer(); } });
 
-/* ---------------- runas, feitiços e formas de jogar ---------------- */
+/* runas, feitiços e formas de jogar */
 function smallIcon(kind, id, name, cls){
   const base=S.state&&S.state.imgBase; if(!base||id==null) return `<div class="${cls}" title="${esc(name)}"><div class="ini">${esc(String(name||"?").slice(0,2))}</div></div>`;
   const main=`${base}/img/${kind}/${encodeURIComponent(id)}`;

@@ -15,7 +15,7 @@ import stats
 
 
 class ModosMixin:
-    # ---- Arena e ARAM: Caos com dados de partidas reais ----------------------
+    # Arena e ARAM: Caos com dados de partidas reais
     CDRAGON = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global"
 
     def _game_files(self):

@@ -109,7 +109,7 @@ class ShopReader:
         self._engine = None
         self._overlay = None
 
-    # ---- disponibilidade ----------------------------------------------------
+    # disponibilidade
     def available(self):
         if self.state["available"] is not None:
             return self.state["available"]
@@ -129,7 +129,7 @@ class ShopReader:
             self.state["error"] = why
         return ok
 
-    # ---- ciclo --------------------------------------------------------------
+    # ciclo
     def start(self):
         if self._thread and self._thread.is_alive() and not self._stop.is_set():
             return

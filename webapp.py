@@ -139,7 +139,7 @@ class Backend(
         threading.Thread(target=self._watch_patch, daemon=True).start()
         threading.Thread(target=self._check_update, daemon=True).start()
 
-    # ------------------------------------------------------------ internos
+    # internos
     def _reindex(self):
         idx = {}
         for cid, c in sorted(self._champs.items(), reverse=True):  # ids menores ganham em caso de nome repetido

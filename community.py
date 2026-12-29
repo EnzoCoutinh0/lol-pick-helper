@@ -122,7 +122,7 @@ class Community:
         except (OSError, ValueError):
             pass
 
-    # ---- HTTP --------------------------------------------------------------
+    # HTTP
     def _req(self, method, path, body=None, auth=True, prefer=None):
         url, key = _settings()
         if not (url and key):
@@ -151,7 +151,7 @@ class Community:
             raise CommunityError(f"Sem conexão com a comunidade ({e}).") from None
         return json.loads(raw) if raw.strip() else None
 
-    # ---- login -------------------------------------------------------------
+    # login
     def _save(self):
         try:
             core._write_json(self._path, self._session)
@@ -226,7 +226,7 @@ class Community:
     def user(self):
         return self._session.get("user") if self._session.get("access_token") else None
 
-    # ---- feedback ----------------------------------------------------------
+    # feedback
     def send_feedback(self, kind, text, context=None):
         text = str(text or "").strip()[:MAX_TEXT]
         if len(text) < 3:
@@ -235,7 +235,7 @@ class Community:
                                                 "context": context or {}, "app_version": core.APP_VERSION},
                   prefer="return=minimal")
 
-    # ---- builds ------------------------------------------------------------
+    # builds
     BUILD_FIELDS = "id,created_at,user_id,author,champion,role,title,description,items,starter,runes,spells,skill_order,patch,votes"
 
     def list_builds(self, champion=None, sort="votes", limit=60, mine=False):

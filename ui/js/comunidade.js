@@ -1,5 +1,5 @@
 /* Feedback e builds da comunidade. */
-/* ---------- feedback ---------- */
+/* feedback */
 const FB_KINDS=[["creator","Faltou criador de conteúdo"],["data","Dado errado"],["bug","Problema"],["idea","Sugestão"]];
 function openFeedback(kind="idea", champ=""){
   $("fbDlg")&&$("fbDlg").remove();
@@ -29,7 +29,7 @@ function openFeedback(kind="idea", champ=""){
 }
 $("feedbackBtn").addEventListener("click",()=>openFeedback(S.view==="champs"?"creator":"idea", S.view==="champs"&&S.ch&&S.ch.sel||""));
 
-/* ---------- builds da comunidade ---------- */
+/* builds da comunidade */
 S.cb={champ:"", sort:"votes", mine:false, rows:null, st:null};
 async function cbState(){ S.cb.st=await api("community_state"); return S.cb.st; }
 function cbAccountHtml(){
@@ -169,7 +169,7 @@ async function cbEdClick(e){
 $("langSeg").addEventListener("click", async e=>{ const b=e.target.closest("button"); if(!b||b.dataset.lang===S.lang) return;
   await api("set_lang", b.dataset.lang); location.reload(); });
 
-/* ---------- suas builds (salvas no PC) ---------- */
+/* suas builds (salvas no PC) */
 const MB_TAGS={ap:"Contra dano mágico", ad:"Contra dano físico", tank:"Contra tanques", snowball:"Para acelerar o jogo"};
 async function renderMine(){
   const box=$("mbOut"); if(!box) return;
@@ -189,7 +189,7 @@ function mbCard(b,i){
 }
 async function mbDelete(i){ const b=S.mb[i]; if(!await askConfirm("Apagar a build do seu PC?",b.title,"Apagar")) return; await api("my_build_delete", b.id); toast("Build apagada."); renderMine(); }
 
-/* ---------- builds exóticas ---------- */
+/* builds exóticas */
 async function renderExotic(){
   const box=$("exoOut"); if(!box) return;
   if(!S.exo){ const r=await api("exotic_builds"); S.exo=r; }
@@ -221,7 +221,7 @@ async function renderExotic(){
   box.querySelector(".exo-tabs").onclick=e=>{ const b=e.target.closest("button"); if(b){ S.exoTab=b.dataset.tab; renderExotic(); } };
 }
 
-/* ---------- o que os melhores jogadores de cada campeão fazem diferente ---------- */
+/* o que os melhores jogadores de cada campeão fazem diferente */
 const proPct=v=>Math.round(v*100)+"%";
 function proCard(x, withChamp){
   return `<div class="pro-card"><div class="pro-h">${withChamp?`<span class="face">${pic(x.champ,"icon",x.alias)}</span>`:""}

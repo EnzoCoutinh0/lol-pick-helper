@@ -28,7 +28,7 @@ def skin_video_rejected(query, title, channel):
 
 
 class VideosMixin:
-    # ---- vídeos do YouTube (API oficial com a chave da própria pessoa) -------
+    # vídeos do YouTube (API oficial com a chave da própria pessoa)
     def set_youtube_key(self, key):
         with self._lock:
             self._cfg["youtube_key"] = str(key or "").strip()[:80]

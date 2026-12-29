@@ -13,7 +13,7 @@ import sources
 
 
 class JanelaMixin:
-    # ---- atalho global para mostrar/esconder a janela ---------------------------
+    # atalho global para mostrar/esconder a janela
     HK_MODS = {"CTRL": 0x2, "ALT": 0x1, "SHIFT": 0x4, "WIN": 0x8}
 
     @classmethod
@@ -133,7 +133,7 @@ class JanelaMixin:
             with self._lock:
                 self._cfg["skin_palette"] = None
 
-    # ---- idioma da interface ------------------------------------------------
+    # idioma da interface
     LANGS = {"pt": "pt_BR", "en": "en_US", "es": "es_ES"}
 
     def set_lang(self, lang):

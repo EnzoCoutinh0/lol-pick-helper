@@ -15,7 +15,7 @@ import sources
 
 
 class PatchMixin:
-    # ---- notas oficiais do patch (site do League of Legends) -----------------
+    # notas oficiais do patch (site do League of Legends)
     PN_SITE = "https://www.leagueoflegends.com"
 
     def _pn_get(self, path):

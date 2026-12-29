@@ -1,5 +1,5 @@
 /* Página do campeão, comparar, estatísticas, modo compacto e início. */
-/* ---------------- página do campeão ---------------- */
+/* página do campeão */
 S.champPages = {}; S.cp = null;
 function openChamp(name, pos, queue){
   if(!name) return;
@@ -152,7 +152,7 @@ function champHtml(d){
   <p class="credit">Dados: OP.GG, partidas ranqueadas do patch atual.</p>`;
 }
 function revealChamp(){}  // a animação fica em js/animacoes.js (window.revealChamp)
-/* ---------------- comparar ---------------- */
+/* comparar */
 S.cmp = {a:null, b:null, pos:"middle", data:null, loading:false, err:null, seq:0};
 const STYLE = {aggressive:"agressivo", defensive:"defensivo", balanced:"equilibrado", passive:"passivo"};
 function itemPic(it){
@@ -242,7 +242,7 @@ function compareHtml(r){
     <div class="sides">${sideHtml(A,B.name)}${sideHtml(B,A.name)}</div>`;
 }
 
-/* ---------------- estatísticas e ajustes ---------------- */
+/* estatísticas e ajustes */
 function fillForms(){
   if(S.formsFilled) return;
   S.formsFilled=true;
@@ -313,7 +313,7 @@ $("skinClose").addEventListener("click",()=>{ $("skinModal").hidden=true; });
 $("skinModal").addEventListener("click",e=>{ if(e.target.id==="skinModal") $("skinModal").hidden=true; });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("skinModal").hidden){ $("skinModal").hidden=true; e.stopPropagation(); } }, true);
 
-/* ---------------- modo compacto ---------------- */
+/* modo compacto */
 // O WebView2 às vezes guarda o recorte antigo da área que rola depois que a janela muda de tamanho
 // (maximizar, voltar de minimizado, vir para a frente na seleção) e a página fica "cortada" no meio.
 // Tirar e devolver a tela ativa do layout obriga o navegador a refazer esse recorte; a rolagem é mantida.
@@ -339,7 +339,7 @@ async function setCompact(on){
 $("compactBtn").addEventListener("click", () => setCompact(!document.body.classList.contains("touch")));
 $("expandBtn").addEventListener("click", () => setCompact(false));
 
-/* ---------------- início ---------------- */
+/* início */
 function boot(){ poll(); api("prefs_get").then(P=>setStreamer(P.streamer)).catch(()=>{}); }
 if(window.pywebview && window.pywebview.api) boot(); else window.addEventListener("pywebviewready", boot);
 

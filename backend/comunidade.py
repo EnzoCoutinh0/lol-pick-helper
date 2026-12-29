@@ -6,7 +6,7 @@ import community
 
 
 class ComunidadeMixin:
-    # ---- comunidade: feedback, login e builds -------------------------------
+    # comunidade: feedback, login e builds
     def _cm(self, fn, *a):
         try:
             return {"ok": True, "data": fn(*a)}

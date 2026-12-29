@@ -17,7 +17,7 @@ import analysis
 
 
 class ClienteMixin:
-    # ---- ações no cliente (sempre por clique seu) ---------------------------
+    # ações no cliente (sempre por clique seu)
     def _lcu(self):
         creds = core.find_credentials(self._cfg.get("install_dir", ""))
         return core.LCU(*creds) if creds else None

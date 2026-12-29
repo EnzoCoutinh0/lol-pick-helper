@@ -19,7 +19,7 @@
   const any = () => !document.body.classList.contains("fx-min");  // ao menos opacidade
   const anim = (el, kf, opt) => { try{ return M.animate(el, kf, opt); }catch(e){ return null; } };
 
-  /* ---------- GSAP: registro dos plugins e a mesma curva de saída do resto do app ---------- */
+  /* GSAP: registro dos plugins e a mesma curva de saída do resto do app */
   const G = window.gsap || null;
   if(G){ try{ G.registerPlugin(...[window.CustomEase, window.DrawSVGPlugin, window.SplitText, window.Flip].filter(Boolean));
     if(window.CustomEase) CustomEase.create("appOut", "0.23,1,0.32,1"); }catch(e){} }
@@ -38,7 +38,7 @@
     anim(el, {opacity:[0,1], y:[10,0]}, {duration:0.3, ease:EASE_OUT, delay});
   }
 
-  /* ---------- 1. destaque da barra lateral: mola até o ícone novo ---------- */
+  /* 1. destaque da barra lateral: mola até o ícone novo */
   window.gliderTo = (g, top) => {
     if(!full()){ g.style.transform = `translateY(${top}px)`; return; }
     if(g._y === undefined){ g._y = top; g.style.transform = `translateY(${top}px)`; return; }
@@ -61,7 +61,7 @@
       return () => anim(nav, {scale:1}, {type:"spring", visualDuration:0.25, bounce:0.3}); });
   });
 
-  /* ---------- 2b. ícone escolhido se redesenha (DrawSVG do GSAP): mostra qual tela abriu ---------- */
+  /* 2b. ícone escolhido se redesenha (DrawSVG do GSAP): mostra qual tela abriu */
   function drawNavIcon(view){
     if(!G || !window.DrawSVGPlugin || !full()) return;
     const svg = document.querySelector(`.rail .nav[data-view="${view}"] svg`); if(!svg) return;
@@ -71,7 +71,7 @@
     G.fromTo(parts, {drawSVG:"50% 50%"}, {drawSVG:"0% 100%", duration:0.38, ease:gEase, stagger:0.03, clearProps:"strokeDasharray,strokeDashoffset"});
   }
 
-  /* ---------- 3. troca de tela: aparece rápido e os blocos sobem em sequência (só logo depois da troca) ---------- */
+  /* 3. troca de tela: aparece rápido e os blocos sobem em sequência (só logo depois da troca) */
   const ENTER = ".panel,.cp-box,.card,.cand,.comp,.at,.alt,.hrow,.lastgame,.arena-pick,.metric,.irow,.pick,.ct,.mc,.ch-t,.exo-card,.pro-card,.mb-card,.cb-card,.lg-tile,.it-c,.sg-t,.pl-cal";
   let enterUntil = 0;
   const stagger = (els, opt={}) => {
@@ -108,7 +108,7 @@
     if(els.length) stagger([...new Set(els)].filter(el => !el.closest(".view") || el.closest(".view.on")));
   }).observe(document.querySelector("main"), {childList:true, subtree:true});
 
-  /* ---------- 4. janelas (perfil, editor, vídeo, skins...): sobem do centro e saem do mesmo jeito ---------- */
+  /* 4. janelas (perfil, editor, vídeo, skins...): sobem do centro e saem do mesmo jeito */
   const DLG = ".prof-dlg";
   const openDlg = d => {
     const card = d.firstElementChild;
@@ -138,7 +138,7 @@
     if(on && full()) anim(picker, {opacity:[0,1], scale:[0.97,1]}, {duration:0.2, ease:EASE_OUT});
   }).observe(picker, {attributes:true, attributeFilter:["class"]});
 
-  /* ---------- 5. campeão recomendado na seleção (evento ocasional: pode ter presença) ---------- */
+  /* 5. campeão recomendado na seleção (evento ocasional: pode ter presença) */
   window.revealHero = function(){
     const hero = document.querySelector("#live .hero"); if(!hero) return;
     if(typeof sfx === "function") sfx("best");
@@ -155,7 +155,7 @@
     if(art && window.fxBurst){ const r = art.getBoundingClientRect(); setTimeout(() => fxBurst(r.left + r.width/2, r.top + r.height*.45, 50), 180); }
   };
 
-  /* ---------- 6. página do campeão ---------- */
+  /* 6. página do campeão */
   window.revealChamp = function(){
     document.querySelectorAll("#champPage [data-count]").forEach(countUp);
     if(!any()) return;
@@ -169,7 +169,7 @@
     anim(cells, {opacity:[0,1], scale:[0.7,1]}, {type:"spring", visualDuration:0.3, bounce:0.2, delay:M.stagger(0.02, {startDelay:0.25})});
   };
 
-  /* ---------- 7. inimigos chegando na seleção ---------- */
+  /* 7. inimigos chegando na seleção */
   const _mark = window.markNewEnemies;
   if(_mark) window.markNewEnemies = function(){
     const before = new Set(document.querySelectorAll("#live .hex.new"));
@@ -179,9 +179,9 @@
     if(fresh.length && full()) anim(fresh, {opacity:[0,1], scale:[0.85,1]}, {type:"spring", visualDuration:0.35, bounce:0.25, delay:M.stagger(0.05)});
   };
 
-  /* ---------- 8. avisos (toast): transição de CSS em .toast (pode disparar vários seguidos sem recomeçar) ---------- */
+  /* 8. avisos (toast): transição de CSS em .toast (pode disparar vários seguidos sem recomeçar) */
 
-  /* ---------- 9. minigame de itens: a peça combinada "encaixa" ---------- */
+  /* 9. minigame de itens: a peça combinada "encaixa" */
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-fcomb]"); if(!b || !full()) return;
     const id = b.dataset.fcomb;
@@ -193,13 +193,13 @@
     });
   });
 
-  /* ---------- 10. galeria de skins: troca da arte com crossfade ---------- */
+  /* 10. galeria de skins: troca da arte com crossfade */
   document.addEventListener("click", e => {
     if(!e.target.closest(".sg-t") || !any()) return;
     requestAnimationFrame(() => { const img = document.querySelector(".sg-big img"); if(img) anim(img, full() ? {opacity:[0,1], scale:[1.02,1]} : {opacity:[0,1]}, {duration:0.25, ease:EASE_OUT}); });
   });
 
-  /* ---------- 10b. grade de campeões: ao trocar o filtro, os que ficam deslizam até o lugar novo (Flip) ---------- */
+  /* 10b. grade de campeões: ao trocar o filtro, os que ficam deslizam até o lugar novo (Flip) */
   if(G && window.Flip && typeof window.renderChamps === "function"){
     const _rc = window.renderChamps; let flipNext = false;
     document.addEventListener("click", e => { if(e.target.closest("#champsOut [data-reg],#champsOut [data-sp],#champsOut [data-role]")) flipNext = true; }, true);
@@ -216,7 +216,7 @@
     };
   }
 
-  /* ---------- 11. abertura (uma vez por uso: o lugar do "encanto") ---------- */
+  /* 11. abertura (uma vez por uso: o lugar do "encanto") */
   window.playIntro = function(el){
     const out = () => window.introOut(el);
     if(!any()){ out(); return; }
@@ -256,7 +256,7 @@
     (a ? a.finished : Promise.resolve()).then(() => _remove.call(el), () => _remove.call(el));
   };
 
-  /* ---------- 12. números que contam (resultado de uma ação: ocasional) ---------- */
+  /* 12. números que contam (resultado de uma ação: ocasional) */
   window.countUp = function(el){
     if(reduceMotion || !full() || el.dataset.counted === el.textContent) return;
     const m = el.textContent.match(/^(\D*)(\d+(?:[.,]\d+)?)(.*)$/s); if(!m) return;

@@ -144,9 +144,7 @@ def preparar(settings):
     return pasta
 
 
-# ----------------------------------------------------------------------------
 # Janela escura: o WebView2 abre mas não desenha a página
-# ----------------------------------------------------------------------------
 # Em Windows customizados o processo de vídeo do WebView2 às vezes não sobe (drivers ou serviços
 # removidos) e a janela fica só com a cor de fundo. Sem aceleração de vídeo ele desenha normalmente.
 SEM_GPU_ARG = "--sem-gpu"

@@ -22,10 +22,6 @@ CC_KIND = (("atordo", "atordoa"), ("ao ar", "arremessa ao ar"), ("imobiliz", "im
            ("prisão", "prende"))
 
 
-def _clean(t):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(t or ""))).strip()
-
-
 def _num(burn, pick=0):
     try:
         vals = [float(x) for x in str(burn).split("/")]
@@ -193,19 +189,16 @@ def matchup_guide(me, opp):
     return {"me": m, "opp": o, "respect": respect[:4], "early": early, "trade": trade, "avoid": avoid, "jungle": jungle}
 
 
-# ---------------------------------------------------------------------------
 # Explicação do campeão (sem IA externa: regras sobre os dados oficiais do jogo)
-
-import re as _re
 
 TAG_PT = {"Assassin": "assassino", "Fighter": "lutador", "Mage": "mago", "Marksman": "atirador",
           "Support": "suporte", "Tank": "tanque"}
 
 
 def _clean(html):
-    t = _re.sub(r"<br\s*/?>", "\n", html or "")
-    t = _re.sub(r"<[^>]+>", "", t)
-    return _re.sub(r"\n{2,}", "\n", t).strip()
+    t = re.sub(r"<br\s*/?>", "\n", html or "")
+    t = re.sub(r"<[^>]+>", "", t)
+    return re.sub(r"\n{2,}", "\n", t).strip()
 
 
 def build_details(full):

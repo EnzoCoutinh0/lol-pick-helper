@@ -46,7 +46,7 @@ def analyze(game, tl, names=None):
         f = frames[min(minute, len(frames) - 1)]
         return ((f.get("p") or {}).get(str(pid)) or {}).get(key)
 
-    # ---- fase de rotas: diferença de farm, ouro e XP aos 10 e 14 minutos
+    # fase de rotas: diferença de farm, ouro e XP aos 10 e 14 minutos
     lane = {}
     if opp:
         for m in (10, 14):
@@ -61,7 +61,7 @@ def analyze(game, tl, names=None):
         if 14 in lane and 10 in lane and lane[10]["g"] >= 500 and lane[14]["g"] < lane[10]["g"] - 700:
             notes.append({"k": "lostlead", "sev": 2, "text": f"Você estava {lane[10]['g']} de ouro à frente aos 10 min, mas a vantagem caiu para {lane[14]['g']} aos 14."})
 
-    # ---- eventos
+    # eventos
     events = [e for f in frames for e in (f.get("e") or [])]
     deaths = [e for e in events if e.get("type") == "CHAMPION_KILL" and str(e.get("victimId")) == me]
     kills = [e for e in events if e.get("type") == "CHAMPION_KILL" and str(e.get("killerId")) == me]
@@ -93,7 +93,7 @@ def analyze(game, tl, names=None):
             else:
                 moments.append({"t": t, "k": "death", "sev": 1, "text": "Morte."})
 
-    # ---- saídas da rota na fase de rotas (gank/roam) e o farm perdido nesse tempo
+    # saídas da rota na fase de rotas (gank/roam) e o farm perdido nesse tempo
     if my_lane in ("top", "middle", "bottom") and opp:
         away_start = None
         for m in range(3, min(15, len(frames))):
@@ -114,7 +114,7 @@ def analyze(game, tl, names=None):
                                     "text": f"Saiu da rota entre {start - 1} e {end} min sem conseguir abate e perdeu cerca de {op_cs - my_cs} tropas em relação ao adversário."})
                 away_start = None
 
-    # ---- visão e participação
+    # visão e participação
     mins = max(1, game["dur"] / 60)
     wards = sum(1 for e in events if e.get("type") == "WARD_PLACED" and str(e.get("creatorId")) == me)
     if pos != "utility" and wards / mins < 0.25 and mins >= 20:
@@ -122,7 +122,7 @@ def analyze(game, tl, names=None):
     if game.get("kp") is not None and game["kp"] < 0.35 and mins >= 20:
         notes.append({"k": "kp", "sev": 2, "text": f"Participação em abates baixa ({round(game['kp'] * 100)}%): o time lutou sem você em boa parte das lutas."})
 
-    # ---- ouro do time ao longo da partida
+    # ouro do time ao longo da partida
     curve = []
     for i, f in enumerate(frames):
         p = f.get("p") or {}
@@ -173,7 +173,6 @@ def loss_patterns(analyses):
     return {"of": len(losses), "patterns": rows[:6]}
 
 
-# ---------------------------------------------------------------------------
 # Relatório pós-partida: a partida comparada com o seu histórico e por fase do jogo
 
 def _per_min(g):
@@ -254,7 +253,6 @@ def phases(game, tl):
     return out
 
 
-# ---------------------------------------------------------------------------
 # Padrões nas suas partidas (vitórias e derrotas juntas): composição inimiga, duração, confrontos e campeões
 
 COMP_TRAITS = {

@@ -8,7 +8,7 @@ import core
 
 
 class HistoricoMixin:
-    # ---- histórico de seleções e resultados -------------------------------
+    # histórico de seleções e resultados
     def _load_drafts(self):
         try:
             with open(self._drafts_path, encoding="utf-8") as f:

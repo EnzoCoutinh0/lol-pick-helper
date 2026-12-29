@@ -47,7 +47,7 @@ class Diary:
             json.dump(self.data, f, ensure_ascii=False)
         os.replace(tmp, self.path)
 
-    # ---- diário ------------------------------------------------------------
+    # diário
     def add(self, text, gid=None, kind="nota"):
         text = str(text or "").strip()[:1000]
         if not text:
@@ -64,7 +64,7 @@ class Diary:
             self.data["entries"] = [e for e in self.data["entries"] if e.get("id") != eid]
             self.save()
 
-    # ---- objetivos ---------------------------------------------------------
+    # objetivos
     def set_goal(self, key, on):
         if key not in GOALS:
             return
@@ -113,7 +113,7 @@ class Diary:
                         "sinceAvg": avg(since)})
         return out
 
-    # ---- missões diárias ---------------------------------------------------
+    # missões diárias
     def missions(self, games):
         today = _dt.date.today().isoformat()
         with self.lock:

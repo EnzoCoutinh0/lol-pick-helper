@@ -1,5 +1,5 @@
 /* ARAM, ARAM: Caos e Arena. */
-/* ---------------- modos: ARAM, ARAM: Caos e Arena ---------------- */
+/* modos: ARAM, ARAM: Caos e Arena */
 function candRow(r, i, showWr){
   return `<div class="cand${i===0?" best":""}"><div class="face">${pic(r.champ,"icon",r.alias)}</div>
     <div><b>${esc(r.champ)}</b>${r.isCurrent?`<span class="tagx me">Seu campeão</span>`:""}${r.isBench?`<span class="tagx">No banco</span>`:""}
@@ -104,7 +104,7 @@ async function copyComp(id, btn){
     toast("Código copiado. No TFT, abra o Planejador de Time, clique em Importar e cole com Ctrl+V."); }
   else toast(r.msg||"Não consegui copiar o código.");
 }
-/* ---------- ARAM, ARAM: Caos e Arena ---------- */
+/* ARAM, ARAM: Caos e Arena */
 S.modes={m:"aram",cls:"all",q:"",data:{},items:null,open:null,builds:{},champ:{},atab:"augs",atier:"all",aq:""};
 const MCLS=[["all","Todos"],["Mage","Magos"],["Marksman","Atiradores"],["Fighter","Lutadores"],["Tank","Tanques"],["Assassin","Assassinos"],["Support","Suportes"]];
 const mpct=v=>v==null?"–":(v*100).toFixed(1).replace(".",",")+"%";
@@ -304,7 +304,7 @@ function waitingHtml(){
     ${groups || `<p>Sua lista está vazia.</p><button class="btn primary" onclick="show('pool')">Adicionar campeões</button>`}</div>`;
 }
 
-/* ---------- simulador de draft: monte os dois times e veja a recomendação fora da fila ---------- */
+/* simulador de draft: monte os dois times e veja a recomendação fora da fila */
 S.sim = {pos:"", allies:[], enemies:[], banned:[]};
 function openDraftSim(){
   if(!S.sim.pos) S.sim.pos = S.poolPos || "middle";

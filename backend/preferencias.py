@@ -65,7 +65,7 @@ class PreferenciasMixin:
                 out.append({"name": name, "ok": ok, "detail": detail})
         return {"checks": out, "version": core.APP_VERSION, "system": platform.platform(), "python": platform.python_version()}
 
-    # ---- opções extras das Configurações ------------------------------------
+    # opções extras das Configurações
     RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
     PREF_KEYS = {"focus_on_select": bool, "notify_ready": bool, "streamer": bool, "start_view": str, "update_notify": bool, "start_minimized": bool}
 

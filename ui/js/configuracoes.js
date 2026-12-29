@@ -1,5 +1,5 @@
 /* Configurações: opções do programa, atualizações, backup e espaço. */
-/* ---------- Configurações: opções do programa, atualizações, backup e espaço ---------- */
+/* Configurações: opções do programa, atualizações, backup e espaço */
 async function renderPrefs(){
   const P=await api("prefs_get");
   $("pStartWin").checked=P.startWithWindows; $("pStartWin").disabled=!P.startAvailable;

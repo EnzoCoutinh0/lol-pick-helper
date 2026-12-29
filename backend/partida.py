@@ -17,7 +17,7 @@ from backend import topo
 
 
 class PartidaMixin:
-    # ---- assistente durante a partida (Summoner's Rift) -----------------------------
+    # assistente durante a partida (Summoner's Rift)
     def _assist_on_start(self):
         for _ in range(60):  # a API do jogo só responde quando a partida carrega
             if livegame.fetch():

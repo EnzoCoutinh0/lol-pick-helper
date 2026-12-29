@@ -45,7 +45,7 @@ function skSyncTools(){
     :`<span><kbd>botão direito</kbd> andar (segure para seguir o mouse)</span><span><kbd>S</kbd> parar</span><span><kbd>D</kbd>/<kbd>F</kbd> salto curto na direção do mouse</span><span><kbd>Esc</kbd> pausar</span>`;
 }
 
-/* ---------- estado do jogo ---------- */
+/* estado do jogo */
 const SK={g:null, raf:0, last:0, mx:SK_W/2, my:SK_H/2, rdown:false, col:null, bg:null};
 function skColors(){
   const cs=getComputedStyle(document.body), v=(n,d)=>(cs.getPropertyValue(n)||"").trim()||d;
@@ -106,7 +106,7 @@ function skEnd(){
   $("skGo").onclick=skStart;
 }
 
-/* ---------- controles ---------- */
+/* controles */
 function skBind(cv){
   cv.tabIndex=0;
   const pos=e=>{ const r=cv.getBoundingClientRect(); SK.mx=(e.clientX-r.left)*SK_W/r.width; SK.my=(e.clientY-r.top)*SK_H/r.height; };
@@ -141,7 +141,7 @@ function skCast(k){
   g.cd[k]=SK_CD[k];
 }
 
-/* ---------- regras ---------- */
+/* regras */
 function skLoop(now){
   const g=SK.g; if(!g||!g.run||g.paused) return;
   if(S.view!=="train"){ skPause(true); return; }
@@ -232,7 +232,7 @@ function skHurt(g){
   if(g.lives<=0) skEnd();
 }
 
-/* ---------- desenho ---------- */
+/* desenho */
 function skArena(){
   if(SK.bg) return SK.bg;
   const c=document.createElement("canvas"); c.width=SK_W; c.height=SK_H; const x=c.getContext("2d"), C=SK.col;

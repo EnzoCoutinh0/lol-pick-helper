@@ -621,7 +621,7 @@ class RecomendacaoMixin:
                            "other": {"label": res["other"]["label"], "why": res["other"]["why"], **view(res["other"]["build"])}}
         return out
 
-    # ---- seu grupo (duo/squad) -------------------------------------------------
+    # seu grupo (duo/squad)
     def _friend_games(self, puuid):
         """Últimas partidas de Summoner's Rift do amigo, lidas do seu cliente em segundo plano:
         {id do campeão: {"g": jogos, "w": vitórias, "pos": {rota: jogos}}} ou None enquanto carrega."""

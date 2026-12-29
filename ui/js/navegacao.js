@@ -1,5 +1,5 @@
 /* Navegação entre telas, temas, arte de fundo, sons e atalhos. */
-/* ---------------- navegação ---------------- */
+/* navegação */
 document.querySelectorAll(".nav").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
 // só desenha a tela que está aberta (deixa o programa leve)
 let histKey="";
@@ -88,7 +88,7 @@ new MutationObserver(muts => { for(const mu of muts) for(const n of mu.addedNode
   (n.matches&&n.matches(".big-nums b, [data-count]") ? [n] : []).concat([...n.querySelectorAll(".big-nums b, [data-count]")]).forEach(countUp); } })
   .observe(document.querySelector("main"), {childList:true, subtree:true});
 
-/* =================== EFEITOS 3.3 =================== */
+/* EFEITOS 3.3 */
 const FX = { on: !reduceMotion, lite: false };
 function setFxLevel(level){ FX.lite = level==="lite"||level==="min"; document.body.classList.toggle("fx-lite", FX.lite); document.body.classList.toggle("fx-min", level==="min"); }
 
@@ -270,7 +270,7 @@ async function loadMatchupInsights(champ, opp, pos){
     ${r.tip?`<h4 style="margin-top:10px">Dica do confronto (OP.GG, em inglês)</h4><p class="tip">${esc(r.tip)}</p>`:""}`;
 }
 
-/* ---------- temas, arte de fundo, sons e atalhos ---------- */
+/* temas, arte de fundo, sons e atalhos */
 const PAL_KEYS=["--gold","--gold-dim","--good","--bad","--abyss","--deep","--deep2","--line","--parch","--muted"];
 function applyLook(l){
   if(!l) return;

@@ -37,7 +37,7 @@ main{position:relative;overflow:hidden;overflow:clip}  /* clip: nem scrollIntoVi
 .view-head p{margin:6px 0 0;color:var(--muted)}
 .status-line{color:var(--muted);font-size:12px;text-align:right}
 
-/* ---------- seleção ---------- */
+/* seleção */
 .backdrop{position:absolute;inset:0;background-size:cover;background-position:center 20%;opacity:.22;pointer-events:none}
 .backdrop-shade{position:absolute;inset:0;background:radial-gradient(120% 90% at 70% 0%,transparent 0,color-mix(in srgb,var(--abyss) 80%,transparent) 55%,var(--abyss) 85%);pointer-events:none}
 #v-live .inner{position:relative;z-index:1}
@@ -210,7 +210,7 @@ main{position:relative;overflow:hidden;overflow:clip}  /* clip: nem scrollIntoVi
 .ready .who .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 16px var(--display);color:var(--muted)}
 .ready-lbl{color:var(--muted);font-size:12px;margin:10px 0 6px}
 
-/* ---------- campeões ---------- */
+/* campeões */
 .acct{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;background:color-mix(in srgb,var(--deep) 80%,transparent);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
 .acct.empty{border-color:var(--gold-dim);background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 8%,transparent),color-mix(in srgb,var(--deep) 80%,transparent) 60%)}
 .acct .who{flex:1;min-width:260px}
@@ -264,7 +264,7 @@ main{position:relative;overflow:hidden;overflow:clip}  /* clip: nem scrollIntoVi
 .add b{display:block;font:300 44px/1 var(--display)}
 .hint{color:var(--muted);font-size:12px;margin-top:16px}
 
-/* ---------- formulários ---------- */
+/* formulários */
 .cmp-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:18px}
 .cmp-controls .seg{margin:0 0 0 auto}
 .slot{display:flex;align-items:center;gap:10px;min-width:210px;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:6px 14px 6px 6px;cursor:pointer;text-align:left}
@@ -405,7 +405,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .toggle input:checked{background:var(--gold-dim)}
 .toggle input:checked::after{left:19px;background:var(--gold)}
 
-/* ---------- gaveta e seletor ---------- */
+/* gaveta e seletor */
 .scrim{position:fixed;inset:0;background:#02070Fb3;z-index:20;display:none}
 .scrim.on{display:block}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,92vw);background:var(--deep);border-left:1px solid var(--line);z-index:21;transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column}
@@ -474,7 +474,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 }
 .updbar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:12px;background:var(--deep2);border:1px solid var(--gold);border-radius:8px;padding:8px 10px 8px 14px;box-shadow:0 10px 30px #000a;font-size:13px}
 .updbar[hidden]{display:none}
-/* ---------- modo compacto ---------- */
+/* modo compacto */
 .expand{display:none;position:fixed;top:10px;right:10px;z-index:15;padding:5px 10px;font-size:12px}
 body.compact .expand{display:block}
 body.compact .updbar{top:auto;bottom:10px;font-size:12px;padding:6px 8px 6px 10px;gap:8px}
@@ -510,7 +510,7 @@ body.compact .waiting h2{font-size:26px}
   *{animation:none!important;transition:none!important}
 }
 
-/* ---------- efeitos ---------- */
+/* efeitos */
 @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
 
 .view{z-index:1}
@@ -557,7 +557,7 @@ body.compact .waiting h2{font-size:26px}
 ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 70%,white),#A0803F);background-clip:padding-box;border:2px solid transparent}
 ::-webkit-scrollbar-corner,::-webkit-scrollbar-button{display:none;width:0;height:0}
 
-/* ---------- acabamento hextech ---------- */
+/* acabamento hextech */
 :root{--corner:linear-gradient(var(--gold),var(--gold));
   --corners:var(--corner) top left/16px 2px,var(--corner) top left/2px 16px,var(--corner) top right/16px 2px,var(--corner) top right/2px 16px,
             var(--corner) bottom left/16px 2px,var(--corner) bottom left/2px 16px,var(--corner) bottom right/16px 2px,var(--corner) bottom right/2px 16px}
@@ -594,7 +594,7 @@ main{background:
 .inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 13%,transparent)}
 .picker{background:var(--corners),linear-gradient(170deg,var(--deep2),#081525);background-repeat:no-repeat;border-color:var(--gold-dim)}
 
-/* =================== EFEITOS 3.3 =================== */
+/* EFEITOS 3.3 */
 #fx{position:fixed;left:64px;top:0;width:calc(100vw - 64px);height:100vh;display:block;z-index:0;pointer-events:none;opacity:.9}
 .view{z-index:1}
 body.fx-lite #fx,body.fx-lite #intro{display:none}
@@ -694,7 +694,7 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
 .ct-add{margin:0 10px 10px;align-self:flex-start;border:1px dashed var(--gold-dim);background:none;color:var(--gold);border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}
 .ct-add:hover{background:color-mix(in srgb,var(--gold) 10%,transparent);border-style:solid}
 
-/* ---------- desempenho: nada de repintura contínua ---------- */
+/* desempenho: nada de repintura contínua */
 .art::before{animation:none;background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 25%,white),var(--gold) 30%,var(--gold-dim) 60%,var(--gold))}
 .adv.good-t,.adv.good{animation:none}
 .mode-badge{animation:none}
@@ -702,7 +702,7 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
 .ct-vs{animation:none;filter:none}
 .toast{backdrop-filter:none}
 
-/* ---------- página do campeão ---------- */
+/* página do campeão */
 .cp-top{display:flex;gap:10px;margin-bottom:12px}
 .cp-hero{position:relative;min-height:290px;border-radius:14px;overflow:hidden;border:1px solid var(--gold-dim);display:flex;align-items:flex-end;margin-bottom:18px;box-shadow:0 24px 60px #000a,0 0 40px color-mix(in srgb,var(--gold) 10%,transparent)}
 .cp-splash{position:absolute;inset:0}
@@ -785,7 +785,7 @@ body.fx-lite #fx,body.fx-lite #intro{display:none}
 .aug.top{border-color:color-mix(in srgb,var(--gold) 53%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--gold) 13%,transparent)}
 .aug small{color:var(--muted);font-size:11px}
 
-/* ---------- ícones animados do menu ---------- */
+/* ícones animados do menu */
 .rail{z-index:40}
 .nav .tip{z-index:60;box-shadow:0 6px 18px #000a}
 .ic *{transform-box:fill-box;transform-origin:center}
@@ -885,7 +885,7 @@ body.fx-lite .nav.play *{animation:none!important}
 .aug-t{font-style:normal;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:1px;background:var(--line);color:#BFD0E6}
 .aug-t.t3{background:#3B4656;color:#D9E1EA}.aug-t.t4{background:#5A4A1E;color:color-mix(in srgb,var(--gold) 70%,white)}.aug-t.t5{background:#4A2E66;color:#E2C6FF}
 
-/* ---------- animação de dodge ---------- */
+/* animação de dodge */
 #dodge{position:fixed;inset:0;z-index:90;display:grid;place-items:center;pointer-events:none}
 #dodge[hidden]{display:none}
 #dodge .dg-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#FF4D6A55,#05080F 70%);animation:dgFlash 3s ease forwards}
@@ -969,7 +969,7 @@ body.cmp-out .app{animation:cmpOpen .5s cubic-bezier(.2,.8,.2,1) both}
 .me-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),color-mix(in srgb,var(--gold) 70%,white));animation:barGrow 1s cubic-bezier(.2,.9,.2,1) both}
 .chal small{color:var(--muted)}
 
-/* ---------- temas ---------- */
+/* temas */
 body[data-theme="hextech"]{--gold:#C8AA6E;--gold-dim:#785A28;--good:#2FD4C0;--bad:#E84057;--abyss:#050E1A;--deep:#0B1B2E;--deep2:#10243B;--line:#1F3350;--parch:#F0E6D2;--muted:#8D9AAF}
 body[data-theme="arcane"]{--gold:#E879C9;--gold-dim:#8E3C7E;--good:#7FD8FF;--abyss:#0B0716;--deep:#170F2B;--deep2:#1F1438;--line:#3A2A5C}
 body[data-theme="shadow"]{--gold:#5FE3A1;--gold-dim:#2C7A57;--good:#B6F36A;--abyss:#040D0B;--deep:#0B1D19;--deep2:#102722;--line:#1F4239}
@@ -1592,7 +1592,7 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .fb-row .rp-sub{margin:0 auto 0 0}
 .cr-fb{margin-top:10px}
 
-/* ---------- ordem de habilidades (5.10) ---------- */
+/* ordem de habilidades (5.10) */
 .skp{display:flex;align-items:stretch;gap:8px;margin:2px 0 4px;flex-wrap:wrap}
 .skp-i{--c:var(--line);position:relative;display:grid;grid-template-columns:40px auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;
   padding:6px 12px 6px 6px;border-radius:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,var(--deep)),var(--deep));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);min-width:0}
@@ -1612,7 +1612,7 @@ body.compact .backdrop,body.compact .backdrop-shade{left:0}
 .skx-cell.on{border-color:transparent;box-shadow:inset 0 -2px 0 #0003}
 .skx-cell.on.k-Q{background:#5BA8FF}.skx-cell.on.k-W{background:#2FD4C0}.skx-cell.on.k-E{background:#C38BFF}.skx-cell.on.k-R{background:#F2C94C}
 
-/* ---------- abertura e brasão (5.10): moldura dourada e cristal hextech ---------- */
+/* abertura e brasão (5.10): moldura dourada e cristal hextech */
 #intro{background:radial-gradient(55% 55% at 50% 45%,#0E1D2E,#010A13 75%)}
 #intro:not(.go) .intro-wrap{visibility:hidden}
 .intro-wrap{display:grid;justify-items:center;gap:20px}
@@ -1650,7 +1650,7 @@ body.fx-min *,body.fx-min *::before,body.fx-min *::after{animation:none!importan
 body.fx-min #fx,body.fx-min #bgArt,body.fx-min #intro{display:none!important}
 body.fx-min .card,body.fx-min .panel,body.fx-min .cp-hero,body.fx-min .mc{box-shadow:none!important}
 
-/* ---------- partida ao vivo na janela grande (5.10) ---------- */
+/* partida ao vivo na janela grande (5.10) */
 .lg-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .lg-me{display:flex;align-items:center;gap:14px}.lg-me .face{width:56px;height:56px;border-radius:14px;overflow:hidden;border:1px solid var(--gold-dim)}
 .lg-me h1{margin:0;font:600 28px var(--display)}.lg-me p{margin:2px 0 0}
@@ -1688,7 +1688,7 @@ body.fx-min .card,body.fx-min .panel,body.fx-min .cp-hero,body.fx-min .mc{box-sh
 .lg-pit{display:flex;gap:3px;flex-wrap:wrap;margin-top:3px}
 .lg-pl em{position:absolute;right:8px;top:6px;font-style:normal;font-size:11px;color:var(--gold)}
 
-/* ---------- suas builds (5.10) ---------- */
+/* suas builds (5.10) */
 .mb{margin-bottom:16px}.mb-h{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
 .mb-list{display:grid;gap:8px;margin-top:10px}
 .mb-card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--deep);border:1px solid var(--line)}
@@ -1699,7 +1699,7 @@ body.fx-min .card,body.fx-min .panel,body.fx-min .cp-hero,body.fx-min .mc{box-sh
 .lg-mine{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.lg-mine-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lg-mine-h small{font-size:11.5px;color:var(--muted)}.lg-sel{width:auto;padding:4px 8px;font-size:12px}
 
-/* ---------- builds exóticas ---------- */
+/* builds exóticas */
 .exo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:12px}
 .exo-card{padding:14px;border-radius:14px;background:var(--deep);border:1px solid var(--line);display:grid;gap:10px}
 .exo-h{display:flex;gap:10px;align-items:center}.exo-h .face{width:44px;height:44px;border-radius:10px;overflow:hidden;flex:none}
@@ -1718,11 +1718,9 @@ body.fx-min .card,body.fx-min .panel,body.fx-min .cp-hero,body.fx-min .mc{box-sh
 .gr-why{margin:8px 0 0;padding-left:18px;font-size:12.5px;display:grid;gap:2px}
 .gr-trade{margin:6px 0 0;font-size:12.5px;color:var(--gold)}
 
-/* =====================================================================================
-   VISUAL 5.10 — superfícies limpas, cantos mais redondos, tipografia mais calma.
+/* VISUAL 5.10 — superfícies limpas, cantos mais redondos, tipografia mais calma.
    Só muda a aparência: a disposição das telas continua a mesma. Os temas continuam valendo
-   (tudo usa as variáveis --gold, --deep, --line...).
-   ===================================================================================== */
+   (tudo usa as variáveis --gold, --deep, --line...). */
 :root{
   --body:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
   --display:"Segoe UI Variable Display","Segoe UI Semibold","Segoe UI",system-ui,sans-serif;
@@ -1793,7 +1791,7 @@ body{font-feature-settings:"tnum" 1}
 .cb-bar{align-items:center}.cb-bar .seg{margin-bottom:0}
 .rail::after{left:auto;right:0;opacity:.6}
 
-/* ---------- tela dos campeões (5.10) ---------- */
+/* tela dos campeões (5.10) */
 .ch-bar2{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px;position:sticky;top:-26px;z-index:5;padding:10px 0;background:linear-gradient(180deg,var(--abyss) 70%,transparent)}
 .ch-search{position:relative;flex:1 1 240px;max-width:340px}.ch-search svg{position:absolute;left:11px;top:50%;width:17px;height:17px;transform:translateY(-50%);fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
 .ch-search .inp{padding-left:36px}
@@ -1817,7 +1815,7 @@ body{font-feature-settings:"tnum" 1}
 .has-sel .ch-t small{display:none}
 @media (max-width:980px){.ch-wrap2.has-sel{grid-template-columns:1fr}.has-sel .ch-list{position:static;max-height:280px}}
 
-/* ---------- modo tela de toque (5.10): mesmas telas, navegação embaixo, alvos grandes ---------- */
+/* modo tela de toque (5.10): mesmas telas, navegação embaixo, alvos grandes */
 body.touch .app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 72px}
 body.touch main{grid-row:1;grid-column:1}
 body.touch .rail{grid-row:2;grid-column:1;flex-direction:row;align-items:center;justify-content:flex-start;gap:4px;padding:6px 10px;overflow-x:auto;overflow-y:hidden;
@@ -1843,7 +1841,7 @@ body.touch .nav .tip,body.touch .lg-it{touch-action:manipulation}
 body.touch *{-webkit-tap-highlight-color:transparent}
 body.touch .ch-bar2{top:-16px}
 
-/* ---------- galeria de skins ---------- */
+/* galeria de skins */
 .prof-skinbtn{margin-top:10px}
 .sg-card{width:min(1100px,94vw);max-height:92vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--deep);border:1px solid var(--hair);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px #000c}
 .sg-card .vid-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--hair)}
@@ -1858,7 +1856,7 @@ body.touch .ch-bar2{top:-16px}
 .sg-t:hover img{transform:translateY(-3px)}.sg-t.on img{border-color:var(--gold)}
 .sg-t span{font-size:11px;line-height:1.2;color:var(--muted)}.sg-t.on span{color:var(--parch)}
 
-/* ---------- assinaturas dos melhores jogadores ---------- */
+/* assinaturas dos melhores jogadores */
 .exo-tabs{margin-bottom:12px}
 .pro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-top:10px}
 .pro-card{padding:14px;border-radius:14px;background:var(--deep);border:1px solid var(--hair);display:grid;gap:10px}
@@ -1869,7 +1867,7 @@ body.touch .ch-bar2{top:-16px}
 .pro-it>div:not(.it){flex:1}.pro-it .it{flex:none;width:40px;height:40px}.pro-it b{display:block;font-size:13.5px}.pro-it small{font-size:11.5px;color:var(--muted)}
 .pro-mini{position:relative;display:inline-block}.pro-mini i{position:absolute;right:-2px;bottom:-4px;font:700 9px var(--display);font-style:normal;background:var(--abyss);color:var(--parch);border-radius:4px;padding:0 3px;border:1px solid var(--hair)}
 
-/* ---------- calendário de dias jogados ---------- */
+/* calendário de dias jogados */
 .pl-cal{margin-bottom:16px}
 .cal-h{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px}
 .cal-st{display:flex;gap:8px;flex-wrap:wrap}.cal-st div{padding:8px 12px;border-radius:12px;background:#ffffff07;min-width:96px}
@@ -1889,7 +1887,7 @@ body.touch .ch-bar2{top:-16px}
 .cal-days span:nth-child(1){grid-row:2}.cal-days span:nth-child(3){grid-row:4}.cal-days span:nth-child(5){grid-row:6}.cal-days span:nth-child(7){grid-row:8}
 .cal-days span:nth-child(2n){display:none}
 
-/* ---------- barra lateral centrada (5.10.1) ---------- */
+/* barra lateral centrada (5.10.1) */
 .rail{align-items:center}
 .rail>*{flex:none}
 .logo{margin:0 auto 12px}
@@ -1905,7 +1903,7 @@ body.touch .nav .tip{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-
 body.touch #compactBtn{margin-left:0}
 @media (max-width:900px){body.touch .nav .tip{display:none}body.touch .nav{height:52px}}
 
-/* ---------- editor de build: campeão com foto e runas no estilo do cliente ---------- */
+/* editor de build: campeão com foto e runas no estilo do cliente */
 body:has(#cbDlg) .picker{z-index:95}body:has(#cbDlg) #scrim.on{z-index:90}
 .cb-champ{display:flex;align-items:center;gap:10px;width:100%;padding:6px 12px 6px 6px;border-radius:12px;border:1px solid var(--hair);background:var(--surface-2);color:var(--parch);cursor:pointer;font:inherit;text-align:left}
 .cb-champ:hover{border-color:color-mix(in srgb,var(--gold) 50%,transparent)}
@@ -1945,12 +1943,10 @@ body:has(#cbDlg) .picker{z-index:95}body:has(#cbDlg) #scrim.on{z-index:90}
 .fg-comb{margin:4px 0 2px;padding:4px 10px;font-size:11.5px}
 .fg-fee{display:block;font-size:10px;color:var(--muted)}
 
-/* =====================================================================================
-   ANIMAÇÕES 5.10 — Motion (interface) e Three.js (partículas e efeitos dos campeões).
+/* ANIMAÇÕES 5.10 — Motion (interface) e Three.js (partículas e efeitos dos campeões).
    Regras: só transform e opacity; ease-out forte na entrada; interface abaixo de 300 ms;
    nada infinito que seja só enfeite; movimento reduzido = só opacidade.
-   As animações de CSS antigas abaixo ficam desligadas: o js/animacoes.js faz o trabalho delas.
-   ===================================================================================== */
+   As animações de CSS antigas abaixo ficam desligadas: o js/animacoes.js faz o trabalho delas. */
 :root{
   --ease-out:cubic-bezier(0.23,1,0.32,1);
   --ease-in-out:cubic-bezier(0.77,0,0.175,1);
@@ -2040,11 +2036,9 @@ span.fr-p{cursor:default}.fr-p.on{border-color:var(--gold,#c8aa6e)}.fr-p .face{w
 .gb-other{margin-top:8px;font-size:12.5px;color:var(--muted)}.gb-other summary{cursor:pointer;color:var(--gold)}.gb-other .items.path{margin-top:6px}
 .gb-it{display:inline-flex}.gb-it.sw .it img{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 
-/* =====================================================================================
-   VISUAL 6.0 — "noite hextech": azul-tinta no lugar do grafite, o verde-água do cristal como cor de ação
+/* VISUAL 6.0 — "noite hextech": azul-tinta no lugar do grafite, o verde-água do cristal como cor de ação
    e o latão do brasão como segundo tom. Superfícies de vidro com luz no topo, barra lateral que cabe em
-   qualquer altura de janela e ícones que contam o que cada tela faz. Tudo segue as variáveis dos temas.
-   ===================================================================================== */
+   qualquer altura de janela e ícones que contam o que cada tela faz. Tudo segue as variáveis dos temas. */
 :root{
   --abyss:#070B15; --deep:#0D1322; --deep2:#141C31; --line:#222C45;
   --gold:#45DEC8; --gold-dim:#1B6A61; --parch:#E8EDF5; --muted:#8A96AF;
@@ -2211,7 +2205,7 @@ body:has(#simDlg) .picker{z-index:95}body:has(#simDlg) #scrim.on{z-index:90}
 body.streamer :is(.pii,#riotId,#poolRiot,#friendId,.fr-h b,.lg-fr-h b){filter:blur(6px);transition:filter .15s}
 body.streamer :is(.pii,#riotId,#poolRiot,#friendId,.fr-h b,.lg-fr-h b):hover{filter:none}
 
-/* ---------- treino de skillshots ---------- */
+/* treino de skillshots */
 .sk-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .sk-tools .seg{margin:0}
 .sk-stage{position:relative;max-width:1100px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--abyss)}

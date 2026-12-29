@@ -60,9 +60,7 @@ class Stopped(Exception):
     pass
 
 
-# --------------------------------------------------------------------------
 # Banco de dados
-# --------------------------------------------------------------------------
 class StatsDB:
     def __init__(self, path=None, shared=False):
         self.path = path or os.path.join(core.data_dir(), "stats.sqlite3")
@@ -108,7 +106,7 @@ class StatsDB:
         mine = self.db.execute("SELECT COUNT(DISTINCT match_id) FROM picks WHERE is_me=1").fetchone()[0]
         return {"total": total, "mine": mine, "versions": self.recent_versions() or []}
 
-    # ---- consultas -------------------------------------------------------
+    # consultas
     def recent_versions(self):
         """Os 2 patches mais recentes, se tiverem dados suficientes; senão None (usa tudo)."""
         rows = self.db.execute(
@@ -163,9 +161,7 @@ class StatsDB:
             "WHERE a.is_me=1 AND a.champ=? AND b.champ=?", (champ, enemy)).fetchone()
 
 
-# --------------------------------------------------------------------------
 # Cálculo
-# --------------------------------------------------------------------------
 def guess_lane_opponent(db, enemy_ids, pos):
     """Inimigo que mais provavelmente joga na sua rota (pela posição em que costuma ser jogado)."""
     best, best_share = None, 0.30
@@ -226,9 +222,7 @@ def evaluate(db, champ_id, position, enemy_ids, names):
     return pts, reasons, g, parts
 
 
-# --------------------------------------------------------------------------
 # API da Riot
-# --------------------------------------------------------------------------
 class RiotAPI:
     def __init__(self, key, limits=DEV_KEY_LIMITS, stop=None):
         self.key = key.strip()
@@ -492,9 +486,7 @@ def import_my_history(q, stop, key, platform, riot_id, install_dir, limits=DEV_K
         db.close()
 
 
-# --------------------------------------------------------------------------
 # Arena e ARAM: Caos (aprimoramentos, itens e duplas a partir de partidas reais)
-# --------------------------------------------------------------------------
 MODE_QUEUES = {"arena": (1700, 1710), "mayhem": (2400,)}
 MODE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS mmatch(id TEXT PRIMARY KEY, mode TEXT, version TEXT, ts INT);

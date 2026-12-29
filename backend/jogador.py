@@ -14,7 +14,7 @@ import tftmatches
 
 
 class JogadorMixin:
-    # ---- tela do jogador ---------------------------------------------------
+    # tela do jogador
     def player_overview(self):
         """Resumo do jogador: forma recente, rotas, campeão favorito, favoritos, duos, bans, diário e missões."""
         games = self._mm.games()
@@ -146,7 +146,7 @@ class JogadorMixin:
             return {"ok": False, "msg": "A meta precisa ser um número."}
         return {"ok": True}
 
-    # ---- você contra a média do seu elo ----------------------------------------
+    # você contra a média do seu elo
     TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"]
     TIER_LABEL = {"IRON": "Ferro", "BRONZE": "Bronze", "SILVER": "Prata", "GOLD": "Ouro", "PLATINUM": "Platina",
                   "EMERALD": "Esmeralda", "DIAMOND": "Diamante", "MASTER": "Mestre", "GRANDMASTER": "Grão-Mestre",

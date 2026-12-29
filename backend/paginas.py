@@ -16,7 +16,7 @@ from backend.comum import palette_from_image
 
 
 class PaginasMixin:
-    # ------------------------------------------------- métodos para o JS
+    # métodos para o JS
     def get_state(self):
         """Estado da tela (chamado a cada 1-2 s). Fica no log quando demora: a tela trava junto."""
         t0 = time.perf_counter()

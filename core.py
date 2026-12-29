@@ -61,9 +61,7 @@ def norm(name):
     return re.sub(r"[^a-z0-9]", "", str(name).lower())
 
 
-# --------------------------------------------------------------------------
 # Arquivos do usuário (ficam em %APPDATA%\LoLPickHelper, não na pasta do programa)
-# --------------------------------------------------------------------------
 def data_dir():
     base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
     d = os.path.join(base, "LoLPickHelper")
@@ -71,9 +69,7 @@ def data_dir():
     return d
 
 
-# --------------------------------------------------------------------------
 # Registro de erros (log.txt na pasta de dados, até 3 arquivos de 1 MB)
-# --------------------------------------------------------------------------
 log = logging.getLogger("lolpick")
 LOG_FILE = "log.txt"
 _log_lock = threading.Lock()
@@ -333,9 +329,7 @@ def save_champion_cache(id2name):
         pass
 
 
-# --------------------------------------------------------------------------
 # Recomendação
-# --------------------------------------------------------------------------
 def pool_champs(cfg, position=None):
     """Campeões da posição; sem posição (ou posição vazia), todos sem repetir."""
     if position and cfg["pool"].get(position):
@@ -400,9 +394,7 @@ def recommend(cfg, position, enemies, unavailable, stats_fn=None):
     return results
 
 
-# --------------------------------------------------------------------------
 # Data Dragon (dados oficiais e artes dos campeões)
-# --------------------------------------------------------------------------
 DDRAGON = "https://ddragon.leagueoflegends.com"
 ALIAS_SPECIAL = {"wukong": "MonkeyKing", "nunuwillump": "Nunu", "nunuewillump": "Nunu",
                  "renataglasc": "Renata", "drmundo": "DrMundo"}
@@ -496,9 +488,7 @@ def save_ddragon_cache(version, champions):
         pass
 
 
-# --------------------------------------------------------------------------
 # Cliente do LoL (somente leitura)
-# --------------------------------------------------------------------------
 class LCU:
     def __init__(self, port, password):
         self.base = f"https://127.0.0.1:{port}"

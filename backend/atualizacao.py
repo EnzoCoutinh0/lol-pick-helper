@@ -14,7 +14,7 @@ from backend.comum import log
 
 
 class AtualizacaoMixin:
-    # ---- atualização automática ----------------------------------------
+    # atualização automática
     @staticmethod
     def _version_tuple(v):
         return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3]) or (0,)
